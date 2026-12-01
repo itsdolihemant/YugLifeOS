@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>YugImage Pro Fixed</title>
+    
+    <!-- Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Cropper JS (Only needed for cropping) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --card-bg: #1a1a1a;
+            --border: rgba(255,255,255,0.1);
+            --text: #ffffff;
+            --primary: #00f2ea;
+            --secondary: #ff0050;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 242, 234, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(255, 0, 80, 0.05) 0%, transparent 20%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        /* HEADER */
+        header {
+            padding: 15px 20px;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 100;
+        }
+        .brand { font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; gap: 10px; color: var(--primary); }
+
+        /* WORKSPACE */
+        .workspace {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 20px; overflow: hidden; position: relative;
+        }
+        
+        .img-container {
+            max-width: 100%; max-height: 60vh;
+            border: 1px solid var(--border);
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            background: #000; /* Black bg for transparency check */
+            display: none; /* Hidden initially */
+        }
+        #previewImg { display: block; max-width: 100%; max-height: 60vh; }
+
+        /* UPLOAD BOX */
+        #uploadBox {
+            border: 2px dashed var(--border); padding: 40px; text-align: center;
+            border-radius: 20px; background: var(--card-bg); cursor: pointer;
+            transition: 0.3s;
+        }
+        #uploadBox:hover { border-color: var(--primary); background: rgba(0, 242, 234, 0.05); }
+
+        /* CONTROLS */
+        .controls {
+            background: var(--card-bg); border-top: 1px solid var(--border);
+            padding: 15px; width: 100%; z-index: 50;
+            display: none; /* Hidden initially */
+        }
+        .controls.active { display: block; }
+
+        /* TABS */
+        .tabs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; }
+        .tab-btn {
+            padding: 8px 15px; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+            color: #aaa; border-radius: 20px; cursor: pointer; white-space: nowrap; font-size: 0.9rem;
+        }
+        .tab-btn.active { background: var(--primary); color: black; font-weight: bold; border-color: var(--primary); }
+
+        /* PANELS */
+        .panel { display: none; animation: fadeIn 0.3s; }
+        .panel.active { display: block; }
+        @keyframes fadeIn { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)} }
+
+        .control-group { margin-bottom: 10px; }
+        label { font-size: 0.8rem; color: #888; display: block; margin-bottom: 5px; }
+        input[type=range], input[type=number], select {
+            width: 100%; padding: 8px; background: #000; border: 1px solid #333; color: white; border-radius: 5px;
+        }
+        
+        .action-btn {
+            width: 100%; padding: 12px; background: linear-gradient(90deg, var(--primary), #00c2ff);
+            border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: black;
+            margin-top: 10px;
+        }
+        
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        /* FOOTER */
+        footer { text-align: center; padding: 10px; font-size: 0.7rem; color: #555; background: #000; }
+        .rainbow-text {
+            font-weight: 800; background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff);
+            background-size: 400%; -webkit-background-clip: text; color: transparent; animation: rainbow 5s linear infinite;
+        }
+        @keyframes rainbow { 0% { background-position: 0%; } 100% { background-position: 100%; } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand"><i class="fas fa-magic"></i> YugImage Pro</div>
+        <button onclick="location.reload()" style="background:none; border:none; color:white;"><i class="fas fa-redo"></i></button>
+    </header>
+
+    <div class="workspace">
+        
+        <!-- UPLOAD -->
+        <label id="uploadBox">
+            <input type="file" id="fileInput" accept="image/*" hidden onchange="loadImage(this)">
+            <i class="fas fa-cloud-upload-alt" style="font-size: 3rem; margin-bottom: 10px; color: #555;"></i>
+            <h3>Upload Image</h3>
+            <p style="font-size: 0.8rem; color: #888;">JPG, PNG, WEBP</p>
+        </label>
+
+        <!-- IMAGE PREVIEW -->
+        <div class="img-container" id="imgContainer">
+            <img id="previewImg">
+        </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls" id="controlsArea">
+        
+        <div class="tabs">
+            <div class="tab-btn active" onclick="switchTab('resize')">Resize</div>
+            <div class="tab-btn" onclick="switchTab('compress')">Compress</div>
+            <div class="tab-btn" onclick="switchTab('convert')">Convert</div>
+            <div class="tab-btn" onclick="switchTab('crop')">Crop</div>
+        </div>
+
+        <!-- 1. RESIZE -->
+        <div id="panel-resize" class="panel active">
+            <div class="row">
+                <div class="control-group">
+                    <label>Width (px)</label>
+                    <input type="number" id="resW" placeholder="Width">
+                </div>
+                <div class="control-group">
+                    <label>Height (px)</label>
+                    <input type="number" id="resH" placeholder="Height">
+                </div>
+            </div>
+            <button class="action-btn" onclick="processImage('resize')">Apply Resize & Download</button>
+        </div>
+
+        <!-- 2. COMPRESS -->
+        <div id="panel-compress" class="panel">
+            <div class="control-group">
+                <label>Quality (10% - 100%)</label>
+                <input type="range" id="compQual" min="0.1" max="1.0" step="0.1" value="0.7">
+                <div style="text-align:right; font-size:0.8rem; color:var(--primary); margin-top:5px;" id="qualVal">70%</div>
+            </div>
+            <button class="action-btn" onclick="processImage('compress')">Compress & Download</button>
+        </div>
+
+        <!-- 3. CONVERT -->
+        <div id="panel-convert" class="panel">
+            <div class="control-group">
+                <label>Convert To:</label>
+                <select id="convFormat">
+                    <option value="image/jpeg">JPG</option>
+                    <option value="image/png">PNG</option>
+                    <option value="image/webp">WEBP</option>
+                </select>
+            </div>
+            <button class="action-btn" onclick="processImage('convert')">Convert & Save</button>
+        </div>
+
+        <!-- 4. CROP -->
+        <div id="panel-crop" class="panel">
+            <div class="row">
+                <button class="action-btn" style="background:#333; color:white; border:1px solid #555;" onclick="initCropper()">Start Cropping</button>
+                <button class="action-btn" onclick="saveCrop()">Save Crop</button>
+            </div>
+            <p style="font-size:0.7rem; color:#888; margin-top:5px;">Click 'Start', adjust box, then 'Save'.</p>
+        </div>
+
+    </div>
+
+    <footer>
+        <div class="rainbow-text">Made By YugTools</div>
+    </footer>
+
+    <script>
+        let originalImg = null; // Keeps the original file object
+        let cropper = null;
+        let fileName = "image";
+
+        // 1. LOAD IMAGE
+        function loadImage(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                fileName = file.name.split('.')[0];
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Hide Upload, Show Image
+                    document.getElementById('uploadBox').style.display = 'none';
+                    document.getElementById('imgContainer').style.display = 'block';
+                    document.getElementById('controlsArea').classList.add('active');
+
+                    const img = document.getElementById('previewImg');
+                    img.src = e.target.result;
+                    
+                    // Store original dimensions
+                    img.onload = function() {
+                        document.getElementById('resW').value = img.naturalWidth;
+                        document.getElementById('resH').value = img.naturalHeight;
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 2. TABS
+        function switchTab(tab) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('panel-'+tab).classList.add('active');
+            
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Destroy cropper if leaving crop tab
+            if(tab !== 'crop' && cropper) {
+                cropper.destroy();
+                cropper = null;
+            }
+        }
+
+        // 3. MAIN PROCESSING FUNCTION (Native Canvas)
+        function processImage(action) {
+            const img = document.getElementById('previewImg');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Set Dimensions
+            let w = img.naturalWidth;
+            let h = img.naturalHeight;
+            let quality = 0.9;
+            let format = "image/jpeg";
+            let suffix = "";
+
+            if (action === 'resize') {
+                w = parseInt(document.getElementById('resW').value) || w;
+                h = parseInt(document.getElementById('resH').value) || h;
+                suffix = "_resized";
+            } 
+            else if (action === 'compress') {
+                quality = parseFloat(document.getElementById('compQual').value);
+                suffix = "_compressed";
+            }
+            else if (action === 'convert') {
+                format = document.getElementById('convFormat').value;
+                const ext = format.split('/')[1];
+                suffix = "_converted." + ext;
+                // Remove old extension from filename for clean save
+                fileName = fileName.replace(/\.[^/.]+$/, "");
+            }
+
+            canvas.width = w;
+            canvas.height = h;
+
+            // Draw image to canvas (Native Processing)
+            // If converting to JPG, fill background white (transparency fix)
+            if(format === 'image/jpeg') {
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(0, 0, w, h);
+            }
+            
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // Export
+            // Determine extension if not converting
+            if(action !== 'convert') {
+                suffix += ".jpg"; // Default
+            }
+
+            const dataUrl = canvas.toDataURL(format, quality);
+            download(dataUrl, fileName + suffix);
+        }
+
+        // 4. CROPPER LOGIC (External Lib)
+        function initCropper() {
+            if(cropper) return;
+            const image = document.getElementById('previewImg');
+            cropper = new Cropper(image, {
+                viewMode: 1,
+                autoCropArea: 1,
+            });
+        }
+
+        function saveCrop() {
+            if(!cropper) return alert("Start cropping first!");
+            
+            const canvas = cropper.getCroppedCanvas();
+            const dataUrl = canvas.toDataURL("image/jpeg");
+            
+            // Update Preview
+            document.getElementById('previewImg').src = dataUrl;
+            
+            // Download
+            download(dataUrl, fileName + "_cropped.jpg");
+            
+            // Cleanup
+            cropper.destroy();
+            cropper = null;
+        }
+
+        // 5. HELPER: Download
+        function download(dataUrl, name) {
+            const link = document.createElement('a');
+            link.download = name;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Slider Value Update
+        document.getElementById('compQual').addEventListener('input', function(e) {
+            document.getElementById('qualVal').innerText = Math.round(e.target.value * 100) + "%";
+        });
+
+    </script>
+</body>
+</html>
