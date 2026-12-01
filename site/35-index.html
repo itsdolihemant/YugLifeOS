@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "YugTools",
+  "url": "https://yugtools.in",
+  "applicationCategory": "FinanceApplication, UtilitiesApplication",
+  "operatingSystem": "All",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "INR"
+  },
+  "featureList": "Finance Manager, EMI Calculator, SIP Calculator, PDF Tools",
+  "author": {
+    "@type": "Person",
+    "name": "YugTools Team"
+  }
+}
+    </script>
+    
+
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YugTools - All In One Dashboard</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --primary: #00f2ea;
+            --secondary: #ff0050;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --glass: rgba(255, 255, 255, 0.1);
+            --border: rgba(255, 255, 255, 0.2);
+            --text: #ffffff;
+            --sidebar-width: 250px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(255, 0, 80, 0.15) 0%, transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(0, 242, 234, 0.15) 0%, transparent 25%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            
+            /* --- LAYOUT FIX FOR DESKTOP --- */
+            display: flex;           /* Ensures Flexbox Layout */
+            flex-direction: column;  /* Stacks elements vertically */
+            width: 100%;             /* Forces full width */
+        }
+
+        /* --- SIDEBAR MENU --- */
+        .sidebar {
+            height: 100%;
+            width: 0;
+            position: fixed;
+            z-index: 2000; /* High z-index to stay on top */
+            top: 0;
+            left: 0;
+            background-color: #000000;
+            overflow-x: hidden;
+            transition: 0.3s;
+            padding-top: 60px;
+            border-right: 1px solid var(--border);
+            box-shadow: 5px 0 20px rgba(0,0,0,0.8);
+        }
+
+        .sidebar a {
+            padding: 15px 25px;
+            text-decoration: none;
+            font-size: 1.1rem;
+            color: #ccc;
+            display: block;
+            transition: 0.3s;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .sidebar a:hover {
+            color: var(--primary);
+            background: rgba(255,255,255,0.05);
+            padding-left: 35px;
+        }
+
+        .sidebar .closebtn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 30px;
+            margin-left: 50px;
+            border-bottom: none;
+            color: var(--secondary);
+            cursor: pointer;
+        }
+
+        /* --- HEADER --- */
+        header {
+            width: 100%; /* Full Width Fix */
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.6); /* Slightly darker for readability */
+            backdrop-filter: blur(15px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .menu-btn {
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .menu-btn:hover { color: var(--primary); }
+
+        .logo-text {
+            font-size: 1.8rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: linear-gradient(45deg, #ff0050, #00f2ea, #ff0050);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 3s linear infinite;
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+
+        /* Search Section */
+        .search-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-trigger-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.4rem;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .search-input-wrapper {
+            position: absolute;
+            right: 40px; 
+            width: 0;
+            overflow: hidden;
+            transition: width 0.4s ease;
+            white-space: nowrap;
+        }
+
+        .search-input-wrapper.active {
+            width: 250px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 8px 15px;
+            background: #111;
+            border: 1px solid var(--primary);
+            border-radius: 20px;
+            color: white;
+            outline: none;
+        }
+
+        /* --- 3D HERO SECTION --- */
+        .hero {
+            width: 100%; /* Full Width Fix */
+            padding: 60px 20px;
+            display: flex;
+            justify-content: center;
+            perspective: 1000px;
+        }
+
+        .hero-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02));
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            transform-style: preserve-3d;
+            animation: float 6s ease-in-out infinite;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotateX(0); }
+            50% { transform: translateY(-20px) rotateX(2deg); }
+        }
+
+        .hero h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .hero p { color: #ccc; line-height: 1.6; }
+
+        /* --- TOOLS GRID --- */
+        .grid-container {
+            width: 100%; /* Full Width Fix */
+            padding: 20px 5%;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-bottom: 60px;
+            flex: 1; /* Pushes footer down */
+        }
+
+        .tool-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px 20px;
+            text-align: center;
+            border: 1px solid var(--border);
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .tool-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.05), transparent);
+            transform: translateX(-100%);
+            transition: 0.5s;
+        }
+
+        .tool-card:hover::before { transform: translateX(100%); }
+
+        .tool-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(0, 242, 234, 0.15);
+        }
+
+        .tool-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            background: -webkit-linear-gradient(45deg, var(--secondary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            transition: 0.3s;
+        }
+
+        .tool-title { font-size: 1.5rem; margin-bottom: 10px; font-weight: 700; }
+        .tool-desc { font-size: 0.9rem; color: #888; margin-bottom: 20px; }
+
+        .launch-btn {
+            padding: 10px 25px;
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            border-radius: 30px;
+            font-weight: bold;
+            transition: 0.3s;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        .tool-card:hover .launch-btn {
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        /* --- FOOTER --- */
+        footer {
+            width: 100%; /* Full Width Fix */
+            background: #0a0a0a;
+            padding: 40px 20px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            position: relative;
+            margin-top: auto; /* Ensures it stays at bottom */
+        }
+
+        .help-btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 12px 30px;
+            background: linear-gradient(45deg, #ff0050, #ff4081);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.3s;
+            text-decoration: none;
+            box-shadow: 0 5px 20px rgba(255, 0, 80, 0.4);
+            margin-bottom: 30px;
+        }
+        .help-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(255, 0, 80, 0.6); }
+
+        .social-links { display: flex; justify-content: center; gap: 20px; margin-bottom: 30px; }
+        .social-icon {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.05);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            transition: 0.3s;
+            text-decoration: none;
+            border: 1px solid var(--border);
+        }
+        .social-icon:hover { transform: scale(1.1); background: white; color: black; }
+        .social-icon.yt:hover { color: #FF0000; }
+        .social-icon.fb:hover { color: #1877F2; }
+        .social-icon.ig:hover { color: #E4405F; }
+        .social-icon.wa:hover { color: #25D366; }
+
+        .footer-credit {
+            font-weight: 800;
+            font-size: 1.2rem;
+            animation: rainbow 4s linear infinite;
+            background: linear-gradient(to right, red, orange, yellow, green, blue, indigo, violet);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        @keyframes rainbow { to { background-position: 200% center; } }
+
+        /* --- MODAL (POPUP) STYLES --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-box {
+            background: #121212;
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border-radius: 15px;
+            padding: 30px;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 242, 234, 0.2);
+            animation: modalPop 0.3s ease-out;
+        }
+        @keyframes modalPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .modal-close {
+            position: absolute;
+            top: 15px; right: 20px;
+            font-size: 1.5rem;
+            color: #888;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .modal-close:hover { color: var(--secondary); }
+        .modal-title {
+            color: var(--primary);
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+        .modal-content p { color: #ccc; line-height: 1.6; margin-bottom: 15px; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header { padding: 15px 20px; }
+            .hero h1 { font-size: 1.8rem; }
+            .search-input-wrapper.active { width: 200px; }
+        }
+
+        /* --- COMING SOON CARDS --- */
+        .tool-card.coming-soon { cursor: default; }
+        .tool-card.coming-soon:hover {
+            transform: none;
+            border-color: var(--border);
+            box-shadow: none;
+        }
+        .tool-card.coming-soon .tool-icon,
+        .tool-card.coming-soon .tool-title,
+        .tool-card.coming-soon .tool-desc { opacity: 0.5; }
+        .coming-soon-badge {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--secondary);
+            border: 1px solid var(--secondary);
+            background: rgba(255, 0, 80, 0.12);
+            z-index: 2;
+        }
+        .tool-card.coming-soon .soon-btn,
+        .tool-card.coming-soon .soon-btn:disabled {
+            border-color: rgba(255,255,255,0.25);
+            color: #888;
+            cursor: default;
+            opacity: 1;
+        }
+        .tool-card.coming-soon:hover .soon-btn {
+            background: transparent;
+            color: #888;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="mySidebar" class="sidebar">
+        <a href="javascript:void(0)" class="closebtn" onclick="closeNav()">&times;</a>
+        <a onclick="closeNav(); openModal('aboutModal')"><i class="fas fa-info-circle"></i> About Us</a>
+        <a onclick="closeNav(); openModal('privacyModal')"><i class="fas fa-user-shield"></i> Privacy Policy</a>
+        <a href="yug-finance-manager/privacy.html"><i class="fas fa-user-shield"></i> Yug Finance Privacy</a>
+        <a href="worktime-pro/privacy.html"><i class="fas fa-user-shield"></i> WorkTime Pro Privacy</a>
+        <a onclick="closeNav(); openModal('disclaimerModal')"><i class="fas fa-exclamation-triangle"></i> Disclaimer</a>
+        <a onclick="closeNav(); openModal('termsModal')"><i class="fas fa-file-contract"></i> Terms of Use</a>
+        <a href="mailto:itsdolihemant@gmail.com"><i class="fas fa-envelope"></i> Contact Support</a>
+    </div>
+
+    <header>
+        <div class="header-left">
+            <i class="fas fa-bars menu-btn" onclick="openNav()"></i>
+            <div class="logo-text">YugTools</div>
+        </div>
+        
+        <div class="search-container">
+            <div class="search-input-wrapper" id="searchWrapper">
+                <input type="text" class="search-input" id="searchBar" placeholder="Search tools..." onkeyup="filterTools()">
+            </div>
+            <button class="search-trigger-btn" onclick="toggleSearch()">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-card">
+            <h1>Welcome to the Future</h1>
+            <p>YugTools: The Ultimate Privacy-First Utility Ecosystem. Empowering your productivity with a comprehensive suite of secure, client-side tools where your data never leaves your device.</p>
+        </div>
+    </section>
+
+    <main class="grid-container" id="toolsGrid">
+        
+        <div class="tool-card" onclick="openTool('yug-finance-manager/')">
+            <i class="fas fa-wallet tool-icon"></i>
+            <div class="tool-title">Yug Finance</div>
+            <div class="tool-desc">Personal expense tracker with charts and savings goals.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('worktime-pro/')">
+            <i class="fas fa-business-time tool-icon"></i>
+            <div class="tool-title">WorkTime Pro X</div>
+            <div class="tool-desc">Advanced HRMS, Attendance, OT & Salary Calculator.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('roomledgerx/')">
+            <i class="fas fa-house-user tool-icon"></i>
+            <div class="tool-title">RoomLedgerX</div>
+            <div class="tool-desc">Manage Room Expenses, Split Bills, and track dues Seamlessly.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('emi-calculator/')">
+            <i class="fas fa-calculator tool-icon"></i>
+            <div class="tool-title">EMI Calculator</div>
+            <div class="tool-desc">Instantly calculate your monthly installment, interest, and total payable amount.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('sip-calculator/')">
+            <i class="fas fa-chart-line tool-icon"></i>
+            <div class="tool-title">SIP & Lumpsum</div>
+            <div class="tool-desc">Estimate your future returns and plan your investments smarter.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('qr-pro/')">
+            <i class="fas fa-qrcode tool-icon"></i>
+            <div class="tool-title">QR Code Generator</div>
+            <div class="tool-desc">Create instant and secure QR codes for links, text, and more.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('resume-pro/')">
+            <i class="fas fa-file-alt tool-icon"></i>
+            <div class="tool-title">Resume Builder</div>
+            <div class="tool-desc">Create Your Professional Resume here.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('compress-pdf/')">
+            <i class="fas fa-compress-alt tool-icon"></i>
+            <div class="tool-title">Compress PDF</div>
+            <div class="tool-desc">Reduce file size without losing quality and download instantly.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('unlock-pdf/')">
+            <i class="fas fa-lock-open tool-icon"></i>
+            <div class="tool-title">Unlock PDF</div>
+            <div class="tool-desc">Remove password and access your protected files instantly.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('merge-pdf/')">
+            <i class="fas fa-layer-group tool-icon"></i>
+            <div class="tool-title">Merge PDF</div>
+            <div class="tool-desc">Combine multiple PDF files into one organized document.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('pdf-to-jpg/')">
+            <i class="fas fa-file-image tool-icon"></i>
+            <div class="tool-title">PDF to JPG Converter</div>
+            <div class="tool-desc">Turn PDF pages into clear, downloadable images.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('protect-pdf/')">
+            <i class="fas fa-file-pdf tool-icon"></i>
+            <div class="tool-title">JPG to PDF Converter </div>
+            <div class="tool-desc">Convert images into a high-quality PDF in seconds.</div>
+            <button class="launch-btn soon-btn" disabled>Coming Soon</button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('website-growth-tools/')">
+            <i class="fas fa-shield-alt tool-icon"></i>
+            <div class="tool-title">Protect your PDF </div>
+            <div class="tool-desc">Secure your PDF with a strong password in one click.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('battery-health/')">
+            <i class="fas fa-chart-line tool-icon"></i>
+            <div class="tool-title">Website Growth Tools </div>
+            <div class="tool-desc">Boost your website’s SEO, speed, and performance in one place.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('speed-test/')">
+            <i class="fas fa-battery-half tool-icon"></i>
+            <div class="tool-title">Phone Battery Health</div>
+            <div class="tool-desc">Instantly estimate your battery's capacity, cycle status, and health score.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('exif-wiper/')">
+            <i class="fas fa-tachometer-alt tool-icon"></i>
+            <div class="tool-title">Speed Test</div>
+            <div class="tool-desc">Measure your real download, upload and ping in seconds.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('image-pro/')">
+            <i class="fas fa-shield-alt tool-icon"></i>
+            <div class="tool-title">Image EXIF Wiper</div>
+            <div class="tool-desc">Remove hidden metadata like location, camera details and timestamps in one click.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('yug-text-pro/')">
+            <i class="fas fa-images tool-icon"></i>
+            <div class="tool-title">Image All In One Tools</div>
+            <div class="tool-desc">All in One: Compress, resize, crop, convert and enhance your images in one place.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('roman-devanagari/')">
+            <i class="fas fa-align-left tool-icon"></i>
+            <div class="tool-title">All in One Text Tools</div>
+            <div class="tool-desc">All in One: Convert, clean, format, count and transform text instantly.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('unit-converter/')">
+            <i class="fas fa-language tool-icon"></i>
+            <div class="tool-title">Roman-Devanagari</div>
+            <div class="tool-desc">Roman to Devanagari Transliterator – Type in Roman, get perfect Hindi instantly.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('digital-signature/')">
+            <i class="fas fa-exchange tool-icon"></i>
+            <div class="tool-title">Unit Converter</div>
+            <div class="tool-desc">Convert any unit instantly — length, weight, temperature, volume, and more.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('age-calculator/')">
+            <i class="fas fa-signature tool-icon"></i>
+            <div class="tool-title">Digital Signature Pad</div>
+            <div class="tool-desc">Draw, sign, and download your digital signature instantly.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+        <div class="tool-card" onclick="openTool('secure-zip/')">
+            <i class="fas fa-user-clock tool-icon"></i>
+            <div class="tool-title">Age Calculator</div>
+            <div class="tool-desc">Calculate your exact age in years, months, days, and seconds instantly.</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+
+
+
+<!-- Tool 22: Secure Your Zip (Placeholder) -->
+        <div class="tool-card" onclick="openTool('empty-diary/')">
+          <i class="fas fa-file-zipper tool-icon"></i>
+            <div class="tool-title">
+Secure Your Zip
+</div><div class="tool-desc">
+Create password-protected ZIP files securely — 100% offline, fast, and private.
+</div>
+            <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+
+
+
+
+<!-- Tool 23: Empty Diary  (Placeholder) -->
+<div class="tool-card coming-soon">
+            <span class="coming-soon-badge">Coming Soon</span>
+    <i class="fas fa-book tool-icon"></i>
+    <div class="tool-title">
+        Empty Diary 
+    </div>
+    <div class="tool-desc">
+        Pick up the pen or write your heart out here.
+    </div>
+    <button class="launch-btn">Launch <i class="fas fa-rocket"></i></button>
+        </div>
+
+
+
+
+<!-- Tool 23: New Tools   (Placeholder) -->
+<div class="tool-card coming-soon">
+            <span class="coming-soon-badge">Coming Soon</span>
+    <i class="fas fa-cog tool-icon"></i>
+    <div class="tool-title">
+        New Tools 
+    </div>
+    <div class="tool-desc">
+        Coming soon.
+    </div>
+    <button class="launch-btn soon-btn" disabled>Coming Soon</button>
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+    </main>
+
+    <footer>
+
+
+
+
+
+
+
+<a href="toolsStore.html" class="yug-store-float-btn">
+    <i class="fas fa-store"></i> Store
+</a>
+
+<style>
+    .yug-store-float-btn {
+        /* 1. Position (Left Side) */
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        z-index: 9999;
+        
+        /* 2. Small Size & Shape */
+        padding: 8px 18px; /* Chota Size */
+        border-radius: 30px;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        
+        /* 3. Dark Mode Style */
+        background: rgba(10, 10, 10, 0.9); /* Deep Black */
+        border: 1px solid rgba(0, 242, 234, 0.3); /* Halki Cyan Border */
+        color: #ddd; /* Light Grey Text */
+        
+        /* Font Settings */
+        font-family: 'Segoe UI', sans-serif;
+        font-weight: 600;
+        font-size: 0.85rem; /* Small Font */
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        
+        /* 4. ANIMATIONS & SHADOW */
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(5px);
+        transition: all 0.3s ease;
+        animation: 
+            floatDark 3s ease-in-out infinite,
+            borderPulse 2s infinite alternate;
+    }
+
+    /* Hover Effect (Tez Glow karega) */
+    .yug-store-float-btn:hover {
+        transform: translateY(-3px);
+        border-color: #00f2ea; /* Neon Border */
+        color: white;
+        background: black;
+        box-shadow: 0 0 15px rgba(0, 242, 234, 0.5); /* Cyan Glow */
+    }
+
+    /* Icon Style */
+    .yug-store-float-btn i {
+        color: #00f2ea; /* Icon hamesha Cyan rahega */
+        font-size: 0.9rem;
+    }
+
+    /* --- Animations --- */
+    
+    /* 1. Upar Niche Hilega */
+    @keyframes floatDark {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+    }
+
+    /* 2. Border Chamkegi */
+    @keyframes borderPulse {
+        from { border-color: rgba(0, 242, 234, 0.3); box-shadow: 0 0 5px rgba(0,242,234,0.1); }
+        to { border-color: rgba(0, 242, 234, 0.8); box-shadow: 0 0 10px rgba(0,242,234,0.3); }
+    }
+</style>
+
+
+
+
+
+
+
+
+
+
+        <a href="mailto:itsdolihemant@gmail.com?subject=Help with YugTools" class="help-btn">
+            <i class="fas fa-envelope"></i> Need Help? Contact Support
+        </a>
+
+
+
+
+
+                  
+
+
+
+        <div class="social-links">
+            <a href="#" class="social-icon yt"><i class="fab fa-youtube"></i></a>
+            <a href="#" class="social-icon ig"><i class="fab fa-instagram"></i></a>
+            <a href="#" class="social-icon fb"><i class="fab fa-facebook-f"></i></a>
+            <a href="#" class="social-icon wa"><i class="fab fa-whatsapp"></i></a>
+        </div>
+
+        <div class="footer-credit">
+            Made By YugTools <i class="fas fa-heart" style="font-size:0.8rem; color:red;"></i>
+        </div>
+        <p style="color:#555; font-size:0.7rem; margin-top:10px;">&copy; 2025 YugTools Inc. All Rights Reserved.</p>
+    </footer>
+
+    <div id="aboutModal" class="modal-overlay" onclick="closeModal('aboutModal')">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <span class="modal-close" onclick="closeModal('aboutModal')">&times;</span>
+            <div class="modal-title">About YugTools</div>
+            <div class="modal-content">
+                <p>Welcome to <strong>YugTools</strong>, your ultimate All-in-One digital utility dashboard.</p>
+                <p>Our mission is simple: To provide fast, secure, and privacy-focused tools for everyday needs.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="privacyModal" class="modal-overlay" onclick="closeModal('privacyModal')">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <span class="modal-close" onclick="closeModal('privacyModal')">&times;</span>
+            <div class="modal-title">Privacy Policy</div>
+            <div class="modal-content">
+                <p><strong>We respect your privacy.</strong></p>
+                <p>1. No data is sent to our servers. All tools run locally in your browser.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="disclaimerModal" class="modal-overlay" onclick="closeModal('disclaimerModal')">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <span class="modal-close" onclick="closeModal('disclaimerModal')">&times;</span>
+            <div class="modal-title">Disclaimer</div>
+            <div class="modal-content">
+                <p>These tools are for informational purposes only. We are not responsible for any financial loss or errors.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="termsModal" class="modal-overlay" onclick="closeModal('termsModal')">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <span class="modal-close" onclick="closeModal('termsModal')">&times;</span>
+            <div class="modal-title">Terms of Use</div>
+            <div class="modal-content">
+                <p>By using this website, you agree to use the tools responsibly and not for any illegal activities.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Redirect Function
+        function openTool(filename) {
+            window.location.href = filename;
+        }
+
+        // --- SEARCH BAR TOGGLE ---
+        function toggleSearch() {
+            const wrapper = document.getElementById('searchWrapper');
+            const input = document.getElementById('searchBar');
+            wrapper.classList.toggle('active');
+            if (wrapper.classList.contains('active')) {
+                input.focus();
+            }
+        }
+
+        // Search Functionality
+        function filterTools() {
+            const input = document.getElementById('searchBar').value.toLowerCase();
+            const cards = document.querySelectorAll('.tool-card');
+            cards.forEach(card => {
+                const title = card.querySelector('.tool-title').innerText.toLowerCase();
+                const desc = card.querySelector('.tool-desc').innerText.toLowerCase();
+                if (title.includes(input) || desc.includes(input)) {
+                    card.style.display = "block";
+                } else {
+                    card.style.display = "none";
+                }
+            });
+        }
+        
+        // --- SIDEBAR NAVIGATION ---
+        function openNav() {
+            document.getElementById("mySidebar").style.width = "250px";
+        }
+        function closeNav() {
+            document.getElementById("mySidebar").style.width = "0";
+        }
+
+        // --- MODAL FUNCTIONS ---
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = "flex";
+            document.body.style.overflow = "hidden"; 
+        }
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = "none";
+            document.body.style.overflow = "auto";
+        }
+        document.addEventListener('keydown', function(event) {
+            if (event.key === "Escape") {
+                const modals = document.querySelectorAll('.modal-overlay');
+                modals.forEach(modal => modal.style.display = "none");
+                closeNav();
+                document.body.style.overflow = "auto";
+            }
+        });
+
+        // 3D Tilt Effect
+        const cards = document.querySelectorAll('.tool-card');
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const xRot = -((y - rect.height/2) / 20);
+                const yRot = (x - rect.width/2) / 20;
+                card.style.transform = `perspective(1000px) rotateX(${xRot}deg) rotateY(${yRot}deg) scale(1.02)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>
