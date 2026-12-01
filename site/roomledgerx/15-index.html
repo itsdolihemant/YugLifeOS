@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Free Hostel & PG Rent Management Tool | Offline Room Tracker - RoomLedgerX</title>
+<meta name="description" content="Manage your Hostel, PG, or Rental Rooms effortlessly. Track tenant rent, electricity bills, and expenses offline. No internet needed. Secure & Free.">
+<meta name="keywords" content="hostel management system offline, pg rent manager, room rent tracker, tenant record book, kiraya register, offline rent app, building management tool">
+
+<meta property="og:title" content="RoomLedgerX - Best Free Hostel & Rent Manager">
+<meta property="og:description" content="Ditch the paper diary! Manage rooms, tenants, and rent collection digitally & securely on your phone.">
+<meta property="og:url" content="https://yugtools.in/RoomLedgerX.html">
+<meta property="og:type" content="website">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Room LedgerX v17</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --primary-dark: #4834d4;
+            --accent: #00cec9;
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --danger: #ff7675;
+            --success: #55efc4;
+            --warning: #fdcb6e;
+            --whatsapp: #25D366;
+            --border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background-color: var(--bg-dark); 
+            color: var(--text); 
+            height: 100vh; 
+            height: 100dvh; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+        }
+
+        /* --- CUSTOM CONFIRM MODAL --- */
+        #confirm-modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 3000;
+            display: flex; justify-content: center; align-items: center;
+            backdrop-filter: blur(5px); transition: opacity 0.2s;
+        }
+        .modal-content {
+            background: var(--card-bg); width: 85%; max-width: 320px;
+            padding: 20px; border-radius: 15px; border: 1px solid var(--accent);
+            text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-msg { font-size: 1rem; color: var(--text); margin-bottom: 5px; }
+        .modal-sub { font-size: 0.8rem; color: var(--text-muted); }
+
+        /* --- MAIN APP --- */
+        #app-view { display: flex; height: 100%; flex-direction: column; opacity: 0; transition: opacity 0.5s ease; }
+        
+        .header {
+            flex-shrink: 0; padding: 15px 20px; background: var(--card-bg); border-bottom: var(--border);
+            display: flex; justify-content: center; align-items: center; z-index: 10;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .logo { font-weight: 700; font-size: 1.2rem; color: var(--text); display: flex; align-items: center; gap: 8px; }
+        .logo i { color: var(--accent); }
+
+        .content { 
+            flex: 1; 
+            overflow-y: auto; 
+            padding: 15px; 
+            padding-bottom: 120px; 
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* --- COMPONENTS --- */
+        .card {
+            background: var(--card-bg); border-radius: 16px; padding: 15px; margin-bottom: 15px;
+            border: var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: var(--border); padding-bottom: 8px; }
+        .card-title { font-size: 1rem; font-weight: 600; color: var(--accent); }
+
+        .month-picker {
+            background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: var(--text);
+            padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; outline: none;
+        }
+
+        .custom-legend { margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 6px; }
+        .legend-left { display: flex; align-items: center; gap: 8px; }
+        .legend-color { width: 12px; height: 12px; border-radius: 3px; }
+        .legend-amt { font-weight: 600; color: var(--text); }
+
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; }
+        .form-input, .form-select {
+            width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: var(--border);
+            border-radius: 10px; color: var(--text); outline: none; font-size: 0.9rem;
+        }
+        .form-input:focus { border-color: var(--primary); }
+
+        .btn { width: 100%; padding: 12px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; margin-top: 10px; transition: 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted); }
+        .btn-danger { background: rgba(255, 118, 117, 0.1); color: var(--danger); border: 1px solid var(--danger); }
+        .btn-whatsapp { background: var(--whatsapp); color: white; border: none; }
+        
+        .analysis-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .analysis-table th { text-align: left; color: var(--text-muted); font-weight: 400; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .analysis-table td { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .val-paid { color: var(--text); font-weight: 600; }
+        .val-due { color: var(--danger); }
+        .val-adv { color: var(--success); }
+
+        .tab-group { display: flex; gap: 5px; margin-bottom: 15px; background: rgba(0,0,0,0.2); padding: 4px; border-radius: 10px; }
+        .tab { flex: 1; padding: 8px; text-align: center; font-size: 0.8rem; cursor: pointer; border-radius: 8px; color: var(--text-muted); transition:0.3s; }
+        .tab.active { background: var(--primary); color: white; }
+
+        .chart-container { position: relative; height: 180px; width: 100%; margin-bottom: 15px; }
+        
+        .hist-list { margin-top: 15px; }
+        .hist-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 12px; border-bottom: var(--border); font-size: 0.85rem; background: rgba(255,255,255,0.02); margin-bottom: 5px; border-radius: 8px;
+        }
+        .hist-left { display: flex; flex-direction: column; }
+        .hist-date { font-size: 0.7rem; color: var(--text-muted); }
+        .hist-desc { font-weight: 600; color: var(--text); }
+        .hist-amt { font-weight: 700; color: var(--accent); }
+        .hist-del { color: var(--danger); cursor: pointer; padding: 8px; margin-left: 10px; opacity: 0.7; }
+
+        .nav-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: var(--card-bg);
+            border-top: var(--border); display: flex; justify-content: space-around;
+            padding: 8px 0; z-index: 100;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.5);
+        }
+        .nav-item { 
+            display: flex; flex-direction: column; align-items: center;
+            color: var(--text-muted); font-size: 0.7rem; cursor: pointer; padding: 5px; width: 25%;
+        }
+        .nav-item i { font-size: 1.3rem; margin-bottom: 3px; transition: 0.2s; }
+        .nav-item.active { color: var(--accent); }
+        .nav-item.active i { transform: translateY(-3px); }
+
+        .yug-footer {
+            position: fixed; bottom: 60px; left: 0; width: 100%;
+            text-align: center; font-size: 0.75rem; font-weight: 700;
+            padding: 5px 0; background: rgba(15, 23, 42, 0.9);
+            z-index: 99; backdrop-filter: blur(5px); border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        .rainbow-text {
+            background: linear-gradient(to right, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: rainbow 5s ease-in-out infinite;
+            background-size: 400% 100%;
+            letter-spacing: 1px;
+        }
+        @keyframes rainbow {
+            0%,100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .hide { display: none !important; }
+        textarea { width: 100%; height: 100px; background: rgba(0,0,0,0.3); border: var(--border); color: var(--success); padding: 10px; border-radius: 10px; font-family: monospace; resize: none; margin-bottom: 10px; font-size: 0.7rem; }
+        .mem-list-container { margin-top: 15px; display: flex; flex-direction: column; gap: 8px; }
+        .mem-row { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; }
+
+    </style>
+</head>
+<body>
+
+    <div id="confirm-modal" class="hide">
+        <div class="modal-content">
+            <i class="fas fa-trash-alt" style="font-size: 2rem; color: var(--danger); margin-bottom: 10px;"></i>
+            <div class="modal-msg">Delete this Item?</div>
+            <div class="modal-sub">This action cannot be undone.</div>
+            <div class="modal-btns">
+                <button class="btn btn-outline" style="margin-top:0" onclick="App.closeModal()">Cancel</button>
+                <button class="btn btn-danger" style="margin-top:0" onclick="App.confirmDelete()">Yes, Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-view">
+        <div class="header">
+            <div class="logo"><i class="fas fa-file-invoice-dollar"></i> Room LedgerX</div>
+        </div>
+
+        <div class="content">
+            
+            <div id="view-home" class="view-section">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Analysis</span>
+                        <input type="month" id="homeMonthFilter" class="month-picker">
+                    </div>
+                    <table class="analysis-table">
+                        <thead><tr><th>Member</th><th>Paid</th><th>Status (Due/Adv)</th></tr></thead>
+                        <tbody id="analysisBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Expense Breakdown</span></div>
+                    <div class="chart-container"><canvas id="expenseChart"></canvas></div>
+                    
+                    <div style="text-align:center; margin-top:10px; margin-bottom:15px;">
+                        <span style="color:var(--text-muted); font-size:0.9rem;">Total Monthly Expense</span><br>
+                        <span style="font-size:1.5rem; font-weight:700; color:var(--text);" id="homeTotalExp">₹0</span>
+                    </div>
+
+                    <div id="expenseLegend" class="custom-legend"></div>
+                </div>
+            </div>
+
+            <div id="view-add" class="view-section hide">
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Add Expense</span></div>
+                    <div class="tab-group">
+                        <div class="tab active" onclick="App.setEntryType('FIXED')" id="tabFixed">Monthly Bills</div>
+                        <div class="tab" onclick="App.setEntryType('OTHER')" id="tabOther">Other Expense</div>
+                    </div>
+
+                    <div id="formFixed">
+                        <div style="font-size:0.75rem; color:var(--accent); margin-bottom:10px; background:rgba(0,206,201,0.1); padding:8px; border-radius:5px;">
+                            <i class="fas fa-info-circle"></i> Rent/Bills will Update if entered again for same month.
+                        </div>
+                        <div class="form-group"><input type="month" id="fixedMonth" class="form-input"></div>
+                        <div class="form-group"><input type="number" id="amtRent" class="form-input" placeholder="Room Rent Amount ₹"></div>
+                        <div class="form-group"><input type="number" id="amtEbill" class="form-input" placeholder="Electricity Bill Amount ₹"></div>
+                        <div class="form-group"><input type="number" id="amtRation" class="form-input" placeholder="Ration Store Amount ₹"></div>
+                        <button class="btn btn-primary" onclick="App.addFixedBills()">UPDATE/ADD RECORD</button>
+                    </div>
+
+                    <div id="formOther" class="hide">
+                        <div class="form-group"><input type="date" id="otherDate" class="form-input"></div>
+                        <div class="form-group"><input type="text" id="otherDesc" class="form-input" placeholder="Description (e.g. Vegetables)"></div>
+                        <div class="form-group"><input type="number" id="otherAmount" class="form-input" placeholder="Amount ₹"></div>
+                        <div class="form-group">
+                            <label class="form-label">Paid By</label>
+                            <select id="otherPayer" class="form-select"></select>
+                        </div>
+                        <button class="btn btn-primary" onclick="App.addOtherExpense()">ADD EXPENSE</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-history" class="view-section hide">
+                <div class="card">
+                    <div class="card-header"><span class="card-title">All Transactions</span></div>
+                    <div id="transList" class="hist-list"></div>
+                </div>
+            </div>
+
+            <div id="view-settings" class="view-section hide">
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Money Transfer / Settlement</span></div>
+                    <div class="tab-group">
+                        <div class="tab active" onclick="App.setPayMode('PAY')" id="btnPay">Settle/Pay</div>
+                        <div class="tab" onclick="App.setPayMode('WITHDRAW')" id="btnWith">Withdraw</div>
+                    </div>
+                    <div class="form-group"><select id="payMember" class="form-select"></select></div>
+                    <div class="form-group"><input type="number" id="payAmount" class="form-input" placeholder="Amount ₹"></div>
+                    <button class="btn btn-primary" onclick="App.processPayment()">CONFIRM TRANSACTION</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Manage Members</span></div>
+                    <div class="form-group" style="display:flex; gap:10px;">
+                        <input type="text" id="newMemName" class="form-input" placeholder="New Member Name">
+                        <button class="btn btn-primary" style="width:auto; margin-top:0;" onclick="Settings.addMember()">Add</button>
+                    </div>
+                    <div id="memberList" class="mem-list-container"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Data Control</span></div>
+                    <button class="btn btn-primary" onclick="Settings.downloadReportFile()"><i class="fas fa-file-download"></i> Download Report File</button>
+                    <div class="form-label" style="margin-top:15px">WhatsApp Backup</div>
+                    <button class="btn btn-whatsapp" onclick="Settings.shareWhatsApp()"><i class="fab fa-whatsapp"></i> Share Backup on WhatsApp</button>
+                    <div class="form-label" style="margin-top:15px">Manual Data Restore</div>
+                    <textarea id="backupText" readonly></textarea>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button class="btn btn-outline" style="flex:1" onclick="Settings.enableEdit()"><i class="fas fa-edit"></i> Edit</button>
+                        <button class="btn btn-outline" style="flex:1" onclick="Settings.copyData()"><i class="fas fa-copy"></i> Copy</button>
+                        <button class="btn btn-primary" style="flex:1; margin-top:10px;" onclick="Settings.saveFromText()">SAVE JSON</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Account</span></div>
+                    <button class="btn btn-danger" onclick="Settings.factoryReset()">Factory Reset</button>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="yug-footer">
+            <div class="rainbow-text">Made By YugTools</div>
+        </div>
+
+        <div class="nav-bar">
+            <div class="nav-item active" onclick="App.nav('home', this)"><i class="fas fa-chart-bar"></i><span>Analysis</span></div>
+            <div class="nav-item" onclick="App.nav('add', this)"><i class="fas fa-plus-circle"></i><span>Add</span></div>
+            <div class="nav-item" onclick="App.nav('history', this)"><i class="fas fa-list"></i><span>History</span></div>
+            <div class="nav-item" onclick="App.nav('settings', this)"><i class="fas fa-cog"></i><span>Settings</span></div>
+        </div>
+    </div>
+
+    <script>
+        // --- APP LOGIC ---
+        const App = {
+            db: JSON.parse(localStorage.getItem('room_data')) || { members: [], expenses: [] },
+            mode: 'PAY',
+            chartInstance: null,
+            pendingDeleteId: null,
+
+            init() {
+                const today = new Date().toISOString().slice(0, 7);
+                document.getElementById('fixedMonth').value = today;
+                document.getElementById('homeMonthFilter').value = today;
+                document.getElementById('otherDate').valueAsDate = new Date();
+                
+                this.fillSelects();
+                Settings.showData();
+                Settings.renderMembers();
+                this.renderHome(); 
+                this.renderTransactions();
+                
+                document.getElementById('homeMonthFilter').addEventListener('change', () => this.renderHome());
+            },
+
+            nav(view, el) {
+                document.querySelectorAll('.view-section').forEach(v => v.classList.add('hide'));
+                document.getElementById('view-'+view).classList.remove('hide');
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                el.classList.add('active');
+                if(view==='home') this.renderHome();
+                if(view==='history') this.renderTransactions();
+            },
+
+            save() { localStorage.setItem('room_data', JSON.stringify(this.db)); this.renderHome(); this.renderTransactions(); Settings.showData(); },
+
+            renderHome() {
+                const selectedMonth = document.getElementById('homeMonthFilter').value;
+                const stats = {};
+                this.db.members.forEach(m => stats[m] = { paid: 0, share: 0, balance: 0 });
+                let totalHouseExpense = 0;
+                let catTotals = { Rent:0, Ration:0, Bill:0, Other:0 };
+
+                this.db.expenses.forEach(e => {
+                    // Filter: Only include transactions from selected month
+                    if (selectedMonth && !e.date.startsWith(selectedMonth)) return;
+
+                    const splitCount = e.splitMembers || (this.db.members.length > 0 ? this.db.members.length : 1);
+                    const splitAmount = e.amount / splitCount;
+                    
+                    if(e.cat !== 'ADJUST') {
+                        totalHouseExpense += e.amount;
+                        if(e.cat==='RENT') catTotals.Rent += e.amount;
+                        else if(e.cat==='RATION') catTotals.Ration += e.amount;
+                        else if(e.cat==='BILL') catTotals.Bill += e.amount;
+                        else catTotals.Other += e.amount;
+                    }
+                    if(e.payer !== 'SHARED' && stats[e.payer]) stats[e.payer].paid += e.amount;
+                    this.db.members.forEach(m => { if(stats[m]) stats[m].share += splitAmount; });
+                });
+
+                this.db.members.forEach(m => stats[m].balance = stats[m].paid - stats[m].share);
+                document.getElementById('homeTotalExp').innerText = `₹${totalHouseExpense.toFixed(0)}`;
+
+                const tbody = document.getElementById('analysisBody');
+                tbody.innerHTML = '';
+                if(this.db.members.length === 0) tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:20px;">No members added.</td></tr>';
+                else {
+                    this.db.members.forEach(m => {
+                        const s = stats[m];
+                        tbody.innerHTML += `<tr><td>${m}</td><td class="val-paid">₹${s.paid.toFixed(0)}</td><td class="${s.balance>=0?'val-adv':'val-due'}">${s.balance>=0?'Advance':'Due'}: ₹${Math.abs(s.balance).toFixed(0)}</td></tr>`;
+                    });
+                }
+                this.renderChart(catTotals);
+                return stats;
+            },
+
+            renderChart(data) {
+                if(typeof Chart === 'undefined') return;
+                const ctx = document.getElementById('expenseChart');
+                if(this.chartInstance) this.chartInstance.destroy();
+                
+                const colors = ['#6c5ce7', '#00cec9', '#fdcb6e', '#ff7675'];
+                const labels = ['Rent', 'Ration', 'Bill', 'Other'];
+                const values = [data.Rent, data.Ration, data.Bill, data.Other];
+
+                this.chartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: { 
+                        labels: labels, 
+                        datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] 
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false, 
+                        plugins: { legend: { display: false } } 
+                    }
+                });
+
+                // Custom Legend
+                const legendEl = document.getElementById('expenseLegend');
+                legendEl.innerHTML = '';
+                labels.forEach((label, index) => {
+                    const amt = values[index];
+                    if(amt > 0) {
+                        legendEl.innerHTML += `
+                            <div class="legend-item">
+                                <div class="legend-left">
+                                    <div class="legend-color" style="background:${colors[index]}"></div>
+                                    <span>${label}</span>
+                                </div>
+                                <span class="legend-amt">₹${amt.toFixed(0)}</span>
+                            </div>
+                        `;
+                    }
+                });
+                if(values.reduce((a,b)=>a+b, 0) === 0) {
+                    legendEl.innerHTML = '<div style="grid-column: span 2; text-align:center; color:#666; font-size:0.8rem;">No expenses this month</div>';
+                }
+            },
+
+            renderTransactions() {
+                const list = document.getElementById('transList');
+                list.innerHTML = '';
+                const reversedExp = [...this.db.expenses].reverse();
+                if(reversedExp.length === 0) { list.innerHTML = '<div style="text-align:center; color:#666; padding:20px;">No transactions.</div>'; return; }
+                reversedExp.forEach(e => {
+                    list.innerHTML += `<div class="hist-item"><div class="hist-left"><span class="hist-desc">${e.desc}</span><span class="hist-date">${e.date} • ${e.payer==='SHARED'?'Shared':e.payer}</span></div><div style="display:flex; align-items:center;"><span class="hist-amt">₹${Math.abs(e.amount)}</span><i class="fas fa-trash hist-del" onclick="App.askDelete(${e.id})"></i></div></div>`;
+                });
+            },
+
+            setPayMode(m) { this.mode = m; document.getElementById('btnPay').classList.toggle('active', m==='PAY'); document.getElementById('btnWith').classList.toggle('active', m==='WITHDRAW'); },
+            processPayment() {
+                const mem = document.getElementById('payMember').value, amt = parseFloat(document.getElementById('payAmount').value);
+                if(!mem || !amt) return alert("Enter details");
+                const finalAmt = this.mode === 'WITHDRAW' ? -amt : amt;
+                this.pushExp(new Date().toISOString().split('T')[0], this.mode === 'WITHDRAW' ? 'Withdrawal' : 'Settlement', finalAmt, mem, 'ADJUST');
+                alert("Saved!"); document.getElementById('payAmount').value='';
+            },
+            setEntryType(t) { document.getElementById('tabFixed').classList.toggle('active', t==='FIXED'); document.getElementById('tabOther').classList.toggle('active', t==='OTHER'); document.getElementById('formFixed').classList.toggle('hide', t!=='FIXED'); document.getElementById('formOther').classList.toggle('hide', t!=='OTHER'); },
+            
+            // --- NEW: UPDATED FIXED BILL LOGIC (Upsert) ---
+            addFixedBills() {
+                const m = document.getElementById('fixedMonth').value;
+                const r = parseFloat(document.getElementById('amtRent').value) || 0;
+                const e = parseFloat(document.getElementById('amtEbill').value) || 0;
+                const ra = parseFloat(document.getElementById('amtRation').value) || 0;
+
+                if (!m) return alert("Select Month");
+                if (r + e + ra === 0) return alert("Enter amounts");
+
+                const d = `${m}-01`;
+
+                // Logic: Find existing entry for Month + Category. If found, update. Else, insert.
+                const handleEntry = (amount, label, category) => {
+                    if (amount > 0) {
+                        const existing = this.db.expenses.find(x => x.date.startsWith(m) && x.cat === category);
+                        if (existing) {
+                            existing.amount = amount;
+                            existing.desc = label; 
+                        } else {
+                            const count = this.db.members.length > 0 ? this.db.members.length : 1;
+                            this.db.expenses.push({ id: Date.now() + Math.random(), date: d, desc: label, amount: amount, payer: 'SHARED', cat: category, splitMembers: count });
+                        }
+                    }
+                };
+
+                handleEntry(r, 'Room Rent', 'RENT');
+                handleEntry(e, 'Electricity', 'BILL');
+                handleEntry(ra, 'Ration', 'RATION');
+
+                this.save();
+                alert("Bills Updated/Saved!");
+                document.getElementById('amtRent').value='';
+                document.getElementById('amtEbill').value='';
+                document.getElementById('amtRation').value='';
+            },
+
+            addOtherExpense() {
+                const d = document.getElementById('otherDate').value, desc = document.getElementById('otherDesc').value, amt = parseFloat(document.getElementById('otherAmount').value), payer = document.getElementById('otherPayer').value;
+                if(!d || !desc || !amt || !payer) return alert("Fill all");
+                this.pushExp(d, desc, amt, payer, 'OTHER'); alert("Added!"); document.getElementById('otherDesc').value = ''; document.getElementById('otherAmount').value = '';
+            },
+            pushExp(date, desc, amount, payer, cat) { this.db.expenses.push({ id: Date.now(), date, desc, amount, payer, cat, splitMembers: this.db.members.length || 1 }); this.save(); },
+            
+            askDelete(id) {
+                this.pendingDeleteId = id;
+                document.getElementById('confirm-modal').classList.remove('hide');
+            },
+            confirmDelete() {
+                if(this.pendingDeleteId) {
+                    this.db.expenses = this.db.expenses.filter(e => e.id !== this.pendingDeleteId);
+                    this.save();
+                }
+                this.closeModal();
+            },
+            closeModal() {
+                this.pendingDeleteId = null;
+                document.getElementById('confirm-modal').classList.add('hide');
+            },
+            fillSelects() { const opts = this.db.members.map(m => `<option value="${m}">${m}</option>`).join(''); ['payMember','otherPayer'].forEach(id => document.getElementById(id).innerHTML = opts); }
+        };
+
+        // --- SETTINGS ---
+        const Settings = {
+            addMember() { const nm = document.getElementById('newMemName').value; if(nm && !App.db.members.includes(nm)) { App.db.members.push(nm); App.save(); App.fillSelects(); this.renderMembers(); alert('Added'); document.getElementById('newMemName').value=''; } },
+            renderMembers() {
+                const list = document.getElementById('memberList'); if(App.db.members.length === 0) { list.innerHTML = '<small style="color:#666">No members added</small>'; return; }
+                list.innerHTML = App.db.members.map(m => `<div class="mem-row"><span>${m}</span><i class="fas fa-trash text-red" onclick="Settings.deleteMember('${m}')"></i></div>`).join('');
+            },
+            deleteMember(name) { if(confirm("Remove Member? (Uses system popup)")) { App.db.members = App.db.members.filter(m => m !== name); App.save(); App.fillSelects(); this.renderMembers(); } },
+            showData() { document.getElementById('backupText').value = JSON.stringify(App.db); },
+            shareWhatsApp() { window.open(`https://wa.me/?text=${encodeURIComponent("Backup:\n" + JSON.stringify(App.db))}`, '_blank'); },
+            downloadReportFile() {
+                if(App.db.members.length === 0) return alert("No Data");
+                const stats = App.renderHome();
+                let rows = ''; App.db.members.forEach(m => { const s = stats[m]; rows += `<tr><td>${m}</td><td>₹${s.paid}</td><td style="color:${s.balance>=0?'green':'red'}">${s.balance>=0?'Advance':'Due'} ₹${Math.abs(s.balance)}</td></tr>`; });
+                let trans = ''; [...App.db.expenses].reverse().forEach(e => { trans += `<tr><td>${e.date}</td><td>${e.desc}</td><td>${e.payer}</td><td>₹${e.amount}</td></tr>`; });
+                const html = `<html><head><title>Report</title><style>body{font-family:sans-serif;padding:20px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px}th{background:#eee}</style></head><body><h2>Room LedgerX Report</h2><p>${new Date().toLocaleString()}</p><h3>Balances</h3><table><tr><th>Member</th><th>Paid</th><th>Status</th></tr>${rows}</table><h3>Transactions</h3><table><tr><th>Date</th><th>Desc</th><th>Payer</th><th>Amt</th></tr>${trans}</table></body></html>`;
+                const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = "Ledger_Report.html"; a.click();
+            },
+            enableEdit() { document.getElementById('backupText').removeAttribute('readonly'); alert("Edit Mode ON"); },
+            copyData() { document.getElementById('backupText').select(); document.execCommand('copy'); alert('Copied'); },
+            saveFromText() { try { App.db = JSON.parse(document.getElementById('backupText').value); App.save(); App.init(); alert('Saved!'); } catch(e) { alert('Invalid JSON'); } },
+            factoryReset() { if(confirm("RESET ALL?")) { localStorage.removeItem('room_data'); location.reload(); } }
+        };
+
+        // --- DIRECT STARTUP ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const appView = document.getElementById('app-view');
+            appView.style.opacity = '1'; 
+            App.init();
+        });
+    </script>
+</body>
+</html>
