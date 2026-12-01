@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YugTools - Premium Converter</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Light Theme Variables */
+            --bg-light: #f0f4f8;
+            --text-light: #2d3748;
+            --card-bg-light: rgba(255, 255, 255, 0.75);
+            --card-border-light: rgba(255, 255, 255, 0.6);
+            --input-bg-light: rgba(255, 255, 255, 0.9);
+            --shadow-light: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            --accent-color: #667eea;
+
+            /* Dark Theme Variables */
+            --bg-dark: #0f172a;
+            --text-dark: #e2e8f0;
+            --card-bg-dark: rgba(30, 41, 59, 0.7);
+            --card-border-dark: rgba(255, 255, 255, 0.1);
+            --input-bg-dark: rgba(15, 23, 42, 0.6);
+            --shadow-dark: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-light);
+            transition: all 0.4s ease;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body.dark-mode {
+            background-color: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        /* --- Animated Background Blobs --- */
+        .background-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.5;
+            animation: float 20s infinite alternate;
+        }
+        .blob-1 { top: -10%; left: -10%; width: 600px; height: 600px; background: linear-gradient(180deg, #ff00cc, #3333ff); }
+        .blob-2 { bottom: -10%; right: -10%; width: 500px; height: 500px; background: linear-gradient(180deg, #00ffcc, #3333ff); }
+        
+        @keyframes float {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(30px, 30px) rotate(10deg); }
+        }
+
+        /* --- Header --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 5%;
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 2rem;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        /* Rainbow Text Effect */
+        .rainbow-text {
+            background: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
+            background-size: 400%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: rainbow_flow 8s linear infinite;
+            font-weight: 800;
+        }
+        @keyframes rainbow_flow { 0% { background-position: 0%; } 100% { background-position: 400%; } }
+
+        /* --- Toggle Switch --- */
+        .theme-switch-wrapper { display: flex; align-items: center; }
+        .theme-switch { position: relative; display: inline-block; width: 60px; height: 30px; }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e0; transition: .4s; border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 22px; width: 22px; left: 4px; bottom: 4px;
+            background-color: white; transition: .4s; border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        input:checked + .slider { background: linear-gradient(90deg, #667eea, #764ba2); }
+        input:checked + .slider:before { transform: translateX(30px); }
+
+        /* --- Main Content --- */
+        .container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .converter-card {
+            background: var(--card-bg-light);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: var(--shadow-light);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border-light);
+            width: 100%;
+            max-width: 480px;
+            animation: slideUp 0.8s ease-out;
+            position: relative;
+        }
+
+        body.dark-mode .converter-card {
+            background: var(--card-bg-dark);
+            box-shadow: var(--shadow-dark);
+            border: 1px solid var(--card-border-dark);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Form Elements --- */
+        .form-group { margin-bottom: 25px; position: relative; }
+        
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: block;
+            opacity: 0.8;
+        }
+
+        /* Stylish Select Box */
+        .select-wrapper {
+            position: relative;
+        }
+        .select-wrapper::after {
+            content: '\f107'; /* FontAwesome Chevron Down */
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: var(--accent-color);
+        }
+
+        select, input {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 2px solid transparent;
+            background: var(--input-bg-light);
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            color: inherit;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            appearance: none; /* Removes default arrow */
+        }
+
+        body.dark-mode select, body.dark-mode input {
+            background: var(--input-bg-dark);
+            color: #fff;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Input with Icons */
+        .input-with-icon { position: relative; display: flex; align-items: center; }
+        .input-with-icon i {
+            position: absolute; left: 15px; z-index: 2; color: var(--accent-color);
+        }
+        .input-with-icon input { padding-left: 45px; }
+
+        /* Copy Button */
+        .copy-btn {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            color: var(--accent-color);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+        .copy-btn:hover { background: rgba(102, 126, 234, 0.1); }
+
+        /* Middle Arrow */
+        .swap-icon {
+            text-align: center; margin: -10px 0 15px; color: var(--accent-color);
+            font-size: 1.2rem; opacity: 0.7; animation: bounce 2s infinite;
+        }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+
+        /* Color Preview */
+        .color-preview {
+            height: 45px; width: 100%; border-radius: 12px; margin-top: 20px;
+            border: 2px solid rgba(128,128,128,0.2); display: none; transition: 0.3s;
+        }
+
+        /* --- Footer --- */
+        footer {
+            text-align: center; padding: 20px; margin-top: auto;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        footer p.rainbow-text { margin: 0; font-size: 1.1rem; }
+        footer p.copyright {
+            margin: 5px 0 0; font-size: 0.85rem; opacity: 0.6; font-weight: 400;
+        }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden; min-width: 250px; background-color: #333; color: #fff;
+            text-align: center; border-radius: 50px; padding: 16px; position: fixed; z-index: 100;
+            left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 14px;
+        }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+
+    </style>
+</head>
+<body>
+
+    <div class="background-blob blob-1"></div>
+    <div class="background-blob blob-2"></div>
+
+    <header>
+        <div class="logo rainbow-text">YugTools</div>
+        <div class="theme-switch-wrapper">
+            <label class="theme-switch" for="checkbox">
+                <input type="checkbox" id="checkbox" />
+                <div class="slider"></div>
+            </label>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="converter-card">
+            
+            <div class="form-group">
+                <label>Select Tool</label>
+                <div class="select-wrapper">
+                    <select id="category" onchange="updateUnits()">
+                        <option value="length">📏 Length (लंबाई)</option>
+                        <option value="weight">⚖️ Weight (वजन)</option>
+                        <option value="temp">🌡️ Temperature (तापमान)</option>
+                        <option value="time">⏳ Time (समय)</option>
+                        <option value="digital">💾 Digital Storage</option>
+                        <option value="color">🎨 Color Converter</option>
+                        <option value="text">🔠 Text Tools</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>From</label>
+                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                    <div class="input-with-icon" style="flex: 2;">
+                        <i class="fas fa-keyboard"></i>
+                        <input type="text" id="inputVal" placeholder="Enter value..." oninput="convert()">
+                    </div>
+                    <div class="select-wrapper" style="flex: 1;">
+                        <select id="fromUnit" onchange="convert()"></select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="swap-icon">
+                <i class="fas fa-arrow-down-long"></i>
+            </div>
+
+            <div class="form-group">
+                <label>To (Result)</label>
+                <div style="display: flex; gap: 10px;">
+                    <div class="input-with-icon" style="flex: 2;">
+                        <i class="fas fa-calculator"></i>
+                        <input type="text" id="outputVal" readonly placeholder="Result...">
+                        <button class="copy-btn" onclick="copyResult()" title="Copy Result">
+                            <i class="far fa-copy"></i>
+                        </button>
+                    </div>
+                    <div class="select-wrapper" style="flex: 1;">
+                        <select id="toUnit" onchange="convert()"></select>
+                    </div>
+                </div>
+            </div>
+
+            <div id="colorPreviewBox" class="color-preview"></div>
+
+        </div>
+    </div>
+
+    <div id="toast">Result Copied to Clipboard!</div>
+
+    <footer>
+        <p class="rainbow-text">Made by YugTools</p>
+        <p class="copyright">© 2026 YugTools Inc. All Rights Reserved</p>
+    </footer>
+
+    <script>
+        // --- Theme Toggle ---
+        const toggleSwitch = document.querySelector('.theme-switch input[type="checkbox"]');
+        if (localStorage.getItem('theme') === 'dark-mode') {
+            document.body.classList.add('dark-mode');
+            toggleSwitch.checked = true;
+        }
+        toggleSwitch.addEventListener('change', (e) => {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('theme', e.target.checked ? 'dark-mode' : 'light');
+        });
+
+        // --- Copy to Clipboard ---
+        function copyResult() {
+            const outputText = document.getElementById("outputVal");
+            if(outputText.value) {
+                outputText.select();
+                outputText.setSelectionRange(0, 99999); /* For mobile devices */
+                navigator.clipboard.writeText(outputText.value);
+                
+                const toast = document.getElementById("toast");
+                toast.className = "show";
+                setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+            }
+        }
+
+        // --- Data & Logic ---
+        const unitsData = {
+            length: {
+                base: 'm',
+                units: {
+                    m:  { name: 'Meter', rate: 1 },
+                    km: { name: 'Kilometer', rate: 1000 },
+                    cm: { name: 'Centimeter', rate: 0.01 },
+                    mm: { name: 'Millimeter', rate: 0.001 },
+                    in: { name: 'Inch', rate: 0.0254 },
+                    ft: { name: 'Foot', rate: 0.3048 },
+                    mi: { name: 'Mile', rate: 1609.34 }
+                }
+            },
+            weight: {
+                base: 'g',
+                units: {
+                    g:  { name: 'Gram', rate: 1 },
+                    kg: { name: 'Kilogram', rate: 1000 },
+                    mg: { name: 'Milligram', rate: 0.001 },
+                    lb: { name: 'Pound', rate: 453.592 },
+                    oz: { name: 'Ounce', rate: 28.3495 }
+                }
+            },
+            time: {
+                base: 's',
+                units: {
+                    s:  { name: 'Second', rate: 1 },
+                    min:{ name: 'Minute', rate: 60 },
+                    h:  { name: 'Hour', rate: 3600 },
+                    d:  { name: 'Day', rate: 86400 }
+                }
+            },
+            digital: {
+                base: 'b',
+                units: {
+                    B:  { name: 'Byte', rate: 8 },
+                    KB: { name: 'Kilobyte', rate: 8192 },
+                    MB: { name: 'Megabyte', rate: 8388608 },
+                    GB: { name: 'Gigabyte', rate: 8589934592 }
+                }
+            },
+            temp: {
+                units: { c: { name: 'Celsius' }, f: { name: 'Fahrenheit' }, k: { name: 'Kelvin' } }
+            },
+            color: {
+                units: { hex: { name: 'HEX' }, rgb: { name: 'RGB' } }
+            },
+            text: {
+                units: { upper: { name: 'UPPER' }, lower: { name: 'lower' }, cap: { name: 'Capital' }, rev: { name: 'Reverse' } }
+            }
+        };
+
+        const categorySelect = document.getElementById('category');
+        const fromSelect = document.getElementById('fromUnit');
+        const toSelect = document.getElementById('toUnit');
+        const inputVal = document.getElementById('inputVal');
+        const outputVal = document.getElementById('outputVal');
+        const colorPreview = document.getElementById('colorPreviewBox');
+
+        updateUnits();
+
+        function updateUnits() {
+            const category = categorySelect.value;
+            const data = unitsData[category].units;
+            
+            fromSelect.innerHTML = '';
+            toSelect.innerHTML = '';
+
+            for (let key in data) {
+                fromSelect.add(new Option(data[key].name, key));
+                toSelect.add(new Option(data[key].name, key));
+            }
+
+            if (category === 'color') {
+                fromSelect.value = 'hex';
+                toSelect.value = 'rgb';
+                inputVal.placeholder = "#667eea";
+                colorPreview.style.display = 'block';
+            } else if (category === 'text') {
+                fromSelect.value = 'lower';
+                toSelect.value = 'upper';
+                inputVal.placeholder = "Type text...";
+                colorPreview.style.display = 'none';
+            } else {
+                if(toSelect.options.length > 1) toSelect.selectedIndex = 1;
+                inputVal.placeholder = "Enter value";
+                colorPreview.style.display = 'none';
+            }
+            
+            inputVal.value = "";
+            outputVal.value = "";
+            colorPreview.style.backgroundColor = 'transparent';
+        }
+
+        function convert() {
+            const category = categorySelect.value;
+            const from = fromSelect.value;
+            const to = toSelect.value;
+            let val = inputVal.value;
+
+            if (category === 'text') {
+                if (!val) { outputVal.value = ""; return; }
+                if (to === 'upper') outputVal.value = val.toUpperCase();
+                else if (to === 'lower') outputVal.value = val.toLowerCase();
+                else if (to === 'rev') outputVal.value = val.split('').reverse().join('');
+                else if (to === 'cap') outputVal.value = val.replace(/\b\w/g, c => c.toUpperCase());
+                return;
+            }
+
+            if (category === 'color') {
+                if (!val) { colorPreview.style.backgroundColor = 'transparent'; return; }
+                
+                if (from === 'hex' && to === 'rgb') {
+                    let hex = val.replace('#', '');
+                    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+                    if (hex.length === 6) {
+                        const r = parseInt(hex.substring(0,2), 16);
+                        const g = parseInt(hex.substring(2,4), 16);
+                        const b = parseInt(hex.substring(4,6), 16);
+                        const rgbStr = `rgb(${r}, ${g}, ${b})`;
+                        outputVal.value = isNaN(r) ? "Invalid HEX" : rgbStr;
+                        colorPreview.style.backgroundColor = isNaN(r) ? 'transparent' : rgbStr;
+                    }
+                } else if (from === 'rgb' && to === 'hex') {
+                    const parts = val.split(',').map(p => parseInt(p.trim()));
+                    if (parts.length === 3 && !parts.some(isNaN)) {
+                        const toHex = (c) => { const hex = c.toString(16); return hex.length == 1 ? "0" + hex : hex; };
+                        const hexStr = `#${toHex(parts[0])}${toHex(parts[1])}${toHex(parts[2])}`;
+                        outputVal.value = hexStr;
+                        colorPreview.style.backgroundColor = hexStr;
+                    }
+                } else {
+                     outputVal.value = val;
+                     colorPreview.style.backgroundColor = val;
+                }
+                return;
+            }
+
+            val = parseFloat(val);
+            if (isNaN(val)) { outputVal.value = ''; return; }
+            
+            let result;
+
+            if (category === 'temp') {
+                if (from === to) result = val;
+                else if (from === 'c') result = to === 'f' ? (val * 9/5) + 32 : val + 273.15;
+                else if (from === 'f') result = to === 'c' ? (val - 32) * 5/9 : (val - 32) * 5/9 + 273.15;
+                else if (from === 'k') result = to === 'c' ? val - 273.15 : (val - 273.15) * 9/5 + 32;
+            } else {
+                const fromRate = unitsData[category].units[from].rate;
+                const toRate = unitsData[category].units[to].rate;
+                result = (val * fromRate) / toRate;
+            }
+
+            outputVal.value = Number.isInteger(result) ? result : parseFloat(result.toFixed(6));
+        }
+    </script>
+</body>
+</html>
