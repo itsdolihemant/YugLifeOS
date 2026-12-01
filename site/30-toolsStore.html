@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YugTools - Official App Store</title>
+    <!-- Tailwind CSS for Modern Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .app-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 25px -5px rgba(0, 0, 0, 0.4);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-50 bg-slate-900/80 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-xl text-white font-bold text-xl shadow-lg shadow-indigo-500/30">
+                    <i class="fa-solid fa-store"></i>
+                </div>
+                <span class="text-xl font-extrabold tracking-wide bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">YugTools Store</span>
+            </div>
+            <div class="text-sm text-slate-400 font-medium">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>Official APK Repository
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area (Dashboard) -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-grow w-full">
+        
+        <!-- Hero Section -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl sm:text-5xl font-black tracking-tight mb-4">Explore & Download <span class="text-indigo-400">YugTools Apps</span></h1>
+            <p class="text-slate-400 max-w-2xl mx-auto text-base sm:text-lg">Get direct, secure access to all utilities and applications developed under YugTools.</p>
+        </div>
+
+        <!-- Apps Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+            <!-- App Card 1: Yug Finance Manager -->
+            <div class="app-card bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all duration-300 flex items-center justify-between cursor-pointer" onclick="openModal('modal-yug-finance')">
+                <div class="flex items-center space-x-4">
+                    <img onerror="this.style.display=\'none\'" src="yugfinancemanagerlogo.png" alt="Logo" class="w-16 h-16 rounded-2xl object-cover shadow-md border border-slate-700">
+                    <div>
+                        <h3 class="text-lg font-bold text-white hover:text-indigo-400 transition">Yug Finance Manager</h3>
+                        <span class="text-xs bg-indigo-500/20 text-indigo-400 font-semibold px-2.5 py-0.5 rounded-full border border-indigo-500/30 mt-1 inline-block">Finance & Utility</span>
+                    </div>
+                </div>
+                <div class="text-slate-500 pr-2">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </div>
+<!-- Modal 1: Yug Finance Manager -->
+    <div id="modal-yug-finance" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-2xl rounded-3xl p-6 sm:p-8 relative shadow-2xl my-auto max-h-[90vh] overflow-y-auto">
+            
+            <!-- Close Button -->
+            <button onclick="closeModal('modal-yug-finance')" class="sticky top-0 float-right z-10 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 w-10 h-10 rounded-full flex items-center justify-center transition shadow-md">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <!-- App Logo, Name & Developer -->
+            <div class="flex items-center space-x-4 mb-6 -mt-4">
+                <img onerror="this.style.display=\'none\'" src="yugfinancemanagerlogo.png" alt="Logo" class="w-16 h-16 rounded-2xl object-cover border border-slate-700 shadow-md">
+                <div>
+                    <h2 class="text-2xl font-bold text-white leading-tight">Yug Finance Manager</h2>
+                    <p class="text-xs text-indigo-400 font-medium mt-1">Developed by <span class="font-bold tracking-wide">YugTools</span></p>
+                </div>
+            </div>
+
+            <!-- Screenshots Section -->
+            <div class="mb-6">
+                <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Screenshots</h4>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <img onerror="this.style.display=\'none\'" src="yugfinancemanager01.png" alt="Screenshot 1" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                    <img onerror="this.style.display=\'none\'" src="yugfinancemanager02.png" alt="Screenshot 2" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                    <img onerror="this.style.display=\'none\'" src="yugfinancemanager03.png" alt="Screenshot 3" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                    <img onerror="this.style.display=\'none\'" src="yugfinancemanager04.png" alt="Screenshot 4" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                    <img onerror="this.style.display=\'none\'" src="yugfinancemanager05.png" alt="Screenshot 5" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                </div>
+            </div>
+
+            <!-- Download Button -->
+            <div class="mb-6">
+                <a href="https://drive.google.com/file/d/1Rer1jPuphHm7bCeo4LR5OetTlNsKJZki/view?usp=drivesdk" target="_blank" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-4 px-6 rounded-2xl transition flex items-center justify-center space-x-3 shadow-lg shadow-indigo-600/30 text-base">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download APK</span>
+                </a>
+            </div>
+
+            <!-- App Description (Cleaned & Structured Properly) -->
+            <div class="border-t border-slate-800/80 pt-5 space-y-4 text-slate-300 text-sm leading-relaxed">
+                <div>
+                    <h4 class="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-2">About App</h4>
+                    <p>
+                        <strong class="text-white">Yug Finance Manager</strong> is an advanced, lightweight, and highly secure personal finance tracking application engineered meticulously by <strong class="text-white">YugTools</strong>. Designed with an offline-first approach, it empowers users to effortlessly manage daily expenses, track income streams, and oversee monthly budgets without complex setups or cloud dependencies.
+                    </p>
+                </div>
+
+                <div class="bg-slate-950/40 p-4 rounded-2xl border border-slate-800/60">
+                    <strong class="text-indigo-300 block mb-2 font-semibold">🔒 Data Storage & Privacy Architecture</strong>
+                    <ul class="space-y-2 text-slate-400">
+                        <li class="flex items-start space-x-2">
+                            <i class="fa-solid fa-circle-check text-indigo-400 mt-1 text-xs"></i>
+                            <span><strong class="text-slate-200">100% Local Storage Security:</strong> Operates entirely offline. Your financial data is never sent to external cloud servers; it stays safely inside your device's protected internal database.</span>
+                        </li>
+                        <li class="flex items-start space-x-2">
+                            <i class="fa-solid fa-circle-check text-indigo-400 mt-1 text-xs"></i>
+                            <span><strong class="text-slate-200">Absolute Privacy Protection:</strong> Third parties, advertisers, or developers have zero access to your information, keeping your financial life completely confidential.</span>
+                        </li>
+                        <li class="flex items-start space-x-2">
+                            <i class="fa-solid fa-circle-check text-indigo-400 mt-1 text-xs"></i>
+                            <span><strong class="text-slate-200">Uninterrupted Offline Accessibility:</strong> Record transactions and review your financial health anytime, anywhere, even without an internet connection.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-950/40 p-4 rounded-2xl border border-slate-800/60">
+                    <strong class="text-cyan-300 block mb-2 font-semibold">⚙️ Device Permissions & Transparency</strong>
+                    <p class="text-slate-400 mb-2">
+                        The app follows the principle of least privilege, requiring only the bare minimum permissions:
+                    </p>
+                    <ul class="space-y-1.5 text-slate-400 pl-1">
+                        <li>• <strong class="text-slate-200">Storage Permission:</strong> Strictly used for reading and writing data locally to save your transaction logs securely.</li>
+                        <li>• <strong class="text-slate-200">Internet Permission (None / Optional):</strong> No unnecessary network access required for core tracking, reducing security risks.</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <strong class="text-white block mb-2 font-semibold">✨ Core Features & Capabilities</strong>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-400">
+                        <div class="bg-slate-950/30 p-2.5 rounded-xl border border-slate-800/40">
+                            <span class="text-slate-200 font-medium block text-xs mb-0.5">📊 Smart Tracking</span>
+                            Quickly log cash flows and categorize expenditures effortlessly.
+                        </div>
+                        <div class="bg-slate-950/30 p-2.5 rounded-xl border border-slate-800/40">
+                            <span class="text-slate-200 font-medium block text-xs mb-0.5">⚡ Offline First</span>
+                            Complete management capability without Wi-Fi or cellular data.
+                        </div>
+                        <div class="bg-slate-950/30 p-2.5 rounded-xl border border-slate-800/40">
+                            <span class="text-slate-200 font-medium block text-xs mb-0.5">🎨 Clean UI</span>
+                            An intuitive, clutter-free modern dashboard for all users.
+                        </div>
+                        <div class="bg-slate-950/30 p-2.5 rounded-xl border border-slate-800/40">
+                            <span class="text-slate-200 font-medium block text-xs mb-0.5">🔋 Lightweight</span>
+                            Optimized for low RAM and minimal battery consumption.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            <!-- App Card 2: YugTools Vault -->
+            <div class="app-card bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all duration-300 flex items-center justify-between cursor-pointer" onclick="openModal('vault')">
+                <div class="flex items-center space-x-4">
+                    <img src="vaultlogo.png" alt="Logo" class="w-16 h-16 rounded-2xl object-cover shadow-md border border-slate-700">
+                    <div>
+                        <h3 class="text-lg font-bold text-white hover:text-cyan-400 transition">YugTools Vault</h3>
+                        <span class="text-xs bg-cyan-500/20 text-cyan-400 font-semibold px-2.5 py-0.5 rounded-full border border-cyan-500/30 mt-1 inline-block">Management</span>
+                    </div>
+                </div>
+                <div class="text-slate-500 pr-2">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ================= POPUP MODALS ================= -->
+
+    
+
+    <!-- Modal 2: YugTools Vault -->
+    <div id="vault" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-2xl rounded-3xl p-6 sm:p-8 relative shadow-2xl my-auto max-h-[90vh] overflow-y-auto">
+            
+            <!-- Close Button -->
+            <button onclick="closeModal('vault')" class="sticky top-0 float-right z-10 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 w-10 h-10 rounded-full flex items-center justify-center transition shadow-md">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <!-- App Logo, Name & Developer -->
+            <div class="flex items-center space-x-4 mb-6 -mt-4">
+                <img src="vaultlogo.png" alt="Logo" class="w-16 h-16 rounded-2xl object-cover border border-slate-700 shadow-md">
+                <div>
+                    <h2 class="text-2xl font-bold text-white leading-tight">YugTools Vault</h2>
+                    <p class="text-xs text-cyan-400 font-medium mt-1">Developed by <span class="font-bold tracking-wide">YugTools</span></p>
+                </div>
+            </div>
+
+            <!-- Screenshots Section -->
+            <div class="mb-6">
+                <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Screenshots</h4>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+
+
+                    <img src="vault01.png" alt="Screenshot 1" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                    <img src="vault02.png" alt="Screenshot 2" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                    <img src="vault03.png" alt="Screenshot 1" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                    <img src="vault04.png" alt="Screenshot 2" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+
+
+
+
+                </div>
+            </div>
+
+            <!-- Download Button -->
+            <div class="mb-6">
+                <a href="https://yugtools.in/tools store.html" target="_blank" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-4 px-6 rounded-2xl transition flex items-center justify-center space-x-3 shadow-lg shadow-indigo-600/30 text-base">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download APK</span>
+                </a>
+            </div>
+
+            <!-- App Description -->
+            <div class="border-t border-slate-800/80 pt-4">
+                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">About App</h4>
+                <div class="yugtools-about-app" style="font-family: 'Inter', sans-serif; color: var(--text-main, #f8fafc); line-height: 1.6; padding: 4px;">
+    
+    <!-- Hero Banner / Header -->
+    <div style="text-align: center; margin-bottom: 24px; padding: 24px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.15)); border: 1px solid var(--border-color, #1e293b); border-radius: 16px;">
+        <i class="fa-solid fa-shield-halved" style="font-size: 3rem; background: linear-gradient(135deg, #6366f1, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 12px; display: inline-block;"></i>
+        <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 6px;">YugTools Vault — Private & Secure</h2>
+        <p style="font-size: 0.95rem; color: var(--text-muted, #94a3b8); max-width: 400px; margin: 0 auto;">The Ultimate Offline-First Encrypted Credential & Secure Data Manager</p>
+    </div>
+
+    <!-- Introduction Section -->
+    <div style="background: var(--card-bg, #131d31); border: 1px solid var(--border-color, #1e293b); padding: 16px; border-radius: 12px; margin-bottom: 16px;">
+        <h3 style="font-size: 1.05rem; font-weight: 600; color: var(--primary-color, #6366f1); margin-bottom: 8px;">
+            <i class="fa-solid fa-circle-info"></i> About The Application
+        </h3>
+        <p style="font-size: 0.88rem; color: var(--text-muted, #94a3b8); margin-bottom: 10px;">
+            Welcome to <strong>YugTools Vault</strong>, a high-performance, privacy-focused utility application meticulously engineered by the <strong>YugTools</strong> development ecosystem. In an era where digital security breaches and cloud data leaks are common, YugTools Vault offers a radically secure paradigm: complete data sovereignty on your local device.
+        </p>
+        <p style="font-size: 0.88rem; color: var(--text-muted, #94a3b8); margin: 0;">
+            Designed for developers, professionals, and privacy enthusiasts, this application requires zero cloud registration, zero server connections, and zero subscriptions. Your information remains entirely yours, protected by advanced client-side cryptographic standards.
+        </p>
+    </div>
+
+    <!-- Core Features & Highlights -->
+    <h3 style="font-size: 1.1rem; font-weight: 600; margin: 24px 0 14px 0; color: var(--primary-color, #6366f1); display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-star"></i> Core Architecture & Key Features
+    </h3>
+
+    <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
+        
+        <div style="background: var(--card-bg, #131d31); border: 1px solid var(--border-color, #1e293b); padding: 14px 16px; border-radius: 10px;">
+            <strong style="color: var(--text-main, #f8fafc); display: block; margin-bottom: 4px; font-size: 0.95rem;">
+                <i class="fa-solid fa-lock" style="color: #22c55e; margin-right: 6px;"></i> 100% Local AES-256-GCM Encryption
+            </h3>
+            <span style="font-size: 0.85rem; color: var(--text-muted, #94a3b8);">
+                Every single record inside your vault is encrypted using military-grade AES-GCM combined with PBKDF2 key derivation (100,000 iterations). Encryption and decryption occur strictly inside your browser's Web Crypto API sandbox.
+            </span>
+        </div>
+
+        <div style="background: var(--card-bg, #131d31); border: 1px solid var(--border-color, #1e293b); padding: 14px 16px; border-radius: 10px;">
+            <strong style="color: var(--text-main, #f8fafc); display: block; margin-bottom: 4px; font-size: 0.95rem;">
+                <i class="fa-solid fa-wifi-slash" style="color: #6366f1; margin-right: 6px;"></i> Complete Offline Sovereignty
+            </strong>
+            <span style="font-size: 0.85rem; color: var(--text-muted, #94a3b8);">
+                Operates entirely offline as a progressive utility tool. Once loaded, you can disconnect your internet entirely and manage your passwords, notes, and credentials seamlessly without any cloud dependency.
+            </span>
+        </div>
+
+        <div style="background: var(--card-bg, #131d31); border: 1px solid var(--border-color, #1e293b); padding: 14px 16px; border-radius: 10px;">
+            <strong style="color: var(--text-main, #f8fafc); display: block; margin-bottom: 4px; font-size: 0.95rem;">
+                <i class="fa-solid fa-key" style="color: #f59e0b; margin-right: 6px;"></i> Cryptographic Password Generator
+            </strong>
+            <span style="font-size: 0.85rem; color: var(--text-muted, #94a3b8);">
+                Never use weak passwords again. Generate ultra-secure, unpredictable randomized strings ranging from 8 to 64 characters with custom filters for uppercase letters, lowercase letters, numbers, and symbols.
+            </span>
+        </div>
+
+        <div style="background: var(--card-bg, #131d31); border: 1px solid var(--border-color, #1e293b); padding: 14px 16px; border-radius: 10px;">
+            <strong style="color: var(--text-main, #f8fafc); display: block; margin-bottom: 4px; font-size: 0.95rem;">
+                <i class="fa-solid fa-file-shield" style="color: #ec4899; margin-right: 6px;"></i> Encrypted Backups & Raw JSON Support
+            </strong>
+            <span style="font-size: 0.85rem; color: var(--text-muted, #94a3b8);">
+                Export and import encrypted <code>.ygvault</code> files for secure multi-device transfers. Plus, utilize the innovative <strong>Raw JSON Text Backup</strong> section in settings to instantly view, copy, or paste your raw encrypted text strings for offline text archiving.
+            </span>
+        </div>
+
+        <div style="background: var(--card-bg, #131d31); border: 1px solid var(--border-color, #1e293b); padding: 14px 16px; border-radius: 10px;">
+            <strong style="color: var(--text-main, #f8fafc); display: block; margin-bottom: 4px; font-size: 0.95rem;">
+                <i class="fa-solid fa-vault" style="color: #3b82f6; margin-right: 6px;"></i> Versatile Record Categories
+            </strong>
+            <span style="font-size: 0.85rem; color: var(--text-muted, #94a3b8);">
+                Store more than just passwords. Categorize your data into Standard Credentials, Secure Notes, Wi-Fi Keys, Software License Keys, Payment Cards, and Personal Identity Profiles with custom search and sorting tools.
+            </span>
+        </div>
+
+        <div style="background: var(--card-bg, #131d31); border: 1px solid var(--border-color, #1e293b); padding: 14px 16px; border-radius: 10px;">
+            <strong style="color: var(--text-main, #f8fafc); display: block; margin-bottom: 4px; font-size: 0.95rem;">
+                <i class="fa-solid fa-palette" style="color: #a855f7; margin-right: 6px;"></i> Sleek 3D UI with Dark/Light Themes
+            </strong>
+            <span style="font-size: 0.85rem; color: var(--text-muted, #94a3b8);">
+                Crafted with an immersive UI featuring 3D glowing border cards, smooth animations, a responsive mobile drawer layout, and instantaneous switching between Dark and Light display aesthetics.
+            </span>
+        </div>
+
+    </div>
+
+    <!-- Security Guarantee & Privacy Note -->
+    <div style="background: rgba(34, 197, 94, 0.05); border: 1px dashed #22c55e; padding: 16px; border-radius: 12px; margin-bottom: 20px;">
+        <h4 style="font-size: 0.98rem; color: #22c55e; margin-bottom: 6px;"><i class="fa-solid fa-shield-check"></i> Zero-Knowledge Privacy Guarantee</h4>
+        <p style="font-size: 0.83rem; color: var(--text-muted, #94a3b8); margin: 0; line-height: 1.5;">
+            YugTools adheres to a strict zero-telemetry policy. We do not collect analytics, track usage metrics, or store backups on any remote infrastructure. Your master key is never transmitted anywhere—ensuring absolute privacy and control.
+        </p>
+    </div>
+
+    <!-- Technical Specifications Footer -->
+    <div style="background: var(--card-bg, #131d31); border: 1px solid var(--border-color, #1e293b); padding: 14px 16px; border-radius: 12px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 0.82rem; color: var(--text-muted, #94a3b8); margin-bottom: 10px;">
+        <div><strong>Application Version:</strong> 1.0.0</div>
+        <div><strong>Encryption Standard:</strong> AES-256-GCM</div>
+        <div><strong>Environment:</strong> 100% Offline / Client-Side</div>
+        <div><strong>Developed By:</strong> YugTools Team</div>
+    </div>
+
+    <!-- Brand Signature -->
+    <div style="text-align: center; border-top: 1px solid var(--border-color, #1e293b); padding-top: 14px; font-size: 0.8rem; color: var(--text-muted, #94a3b8);">
+        <span>🔒 Secure Utilities Crafted with Precision by <strong>YugTools</strong></span>
+    </div>
+
+</div>
+</div>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            <!-- App Card 3: RoomLedger Pro -->
+            <div class="app-card bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all duration-300 flex items-center justify-between cursor-pointer" onclick="openModal('modal-room-ledger')">
+                <div class="flex items-center space-x-4">
+                    <img src="https://via.placeholder.com/80/06b6d4/ffffff?text=RLP" alt="Logo" class="w-16 h-16 rounded-2xl object-cover shadow-md border border-slate-700">
+                    <div>
+                        <h3 class="text-lg font-bold text-white hover:text-cyan-400 transition">RoomLedger Pro</h3>
+                        <span class="text-xs bg-cyan-500/20 text-cyan-400 font-semibold px-2.5 py-0.5 rounded-full border border-cyan-500/30 mt-1 inline-block">Management</span>
+                    </div>
+                </div>
+                <div class="text-slate-500 pr-2">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ================= POPUP MODALS ================= -->
+
+    
+
+    <!-- Modal 2: RoomLedger Pro -->
+    <div id="modal-room-ledger" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-2xl rounded-3xl p-6 sm:p-8 relative shadow-2xl my-auto max-h-[90vh] overflow-y-auto">
+            
+            <!-- Close Button -->
+            <button onclick="closeModal('modal-room-ledger')" class="sticky top-0 float-right z-10 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 w-10 h-10 rounded-full flex items-center justify-center transition shadow-md">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <!-- App Logo, Name & Developer -->
+            <div class="flex items-center space-x-4 mb-6 -mt-4">
+                <img src="https://via.placeholder.com/80/06b6d4/ffffff?text=RLP" alt="Logo" class="w-16 h-16 rounded-2xl object-cover border border-slate-700 shadow-md">
+                <div>
+                    <h2 class="text-2xl font-bold text-white leading-tight">RoomLedger Pro</h2>
+                    <p class="text-xs text-cyan-400 font-medium mt-1">Developed by <span class="font-bold tracking-wide">YugTools</span></p>
+                </div>
+            </div>
+
+            <!-- Screenshots Section -->
+            <div class="mb-6">
+                <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Screenshots</h4>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <img src="https://via.placeholder.com/150x250/1e293b/94a3b8?text=Shot+1" alt="Screenshot 1" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                    <img src="https://via.placeholder.com/150x250/1e293b/94a3b8?text=Shot+2" alt="Screenshot 2" class="rounded-xl h-40 w-full object-cover border border-slate-800">
+                </div>
+            </div>
+
+            <!-- Download Button -->
+            <div class="mb-6">
+                <a href="https://yugtools.in/tools store.html" target="_blank" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-4 px-6 rounded-2xl transition flex items-center justify-center space-x-3 shadow-lg shadow-indigo-600/30 text-base">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download APK - Coming Soon</span>
+                </a>
+            </div>
+
+            <!-- App Description -->
+            <div class="border-t border-slate-800/80 pt-4">
+                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">About App</h4>
+                <p class="text-slate-300 text-sm leading-relaxed">Track room expenses, split rent, and manage utility bills seamlessly with your roommates.</p>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <!-- Floating Home Button -->
+    <a href="https://yugtools.in/" class="fixed bottom-6 right-6 z-40 bg-indigo-600 hover:bg-indigo-500 text-white p-4 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110 shadow-indigo-600/50 group" title="Go to YugTools Home">
+        <i class="fa-solid fa-house text-lg"></i>
+        <span class="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs group-hover:ml-2 transition-all duration-300 ease-in-out text-sm font-semibold">Home</span>
+    </a>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-6 mt-12 text-center text-sm text-slate-500">
+        <p>&copy; 2026 YugTools. All rights reserved.</p>
+    </footer>
+
+    <!-- JavaScript for Modals -->
+    <script>
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; 
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            document.body.style.overflow = 'auto'; 
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('bg-black/80')) {
+                event.target.classList.add('hidden');
+                document.body.style.overflow = 'auto';
+            }
+        }
+    </script>
+
+</body>
+</html>
