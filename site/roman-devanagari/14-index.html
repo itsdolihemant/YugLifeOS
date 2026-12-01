@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Yug Roman→Devanagari Transliterator</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#050505; --card:#141414; --muted:#9aa; --text:#fff;
+    --primary:#00f2ea; --accent:#ff66aa;
+  }
+  *{box-sizing:border-box;font-family:'Outfit',sans-serif}
+  body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px}
+  .app{width:100%;max-width:980px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .logo{font-weight:900;color:var(--primary);font-size:1.15rem}
+  .card{background:var(--card);border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 6px 20px rgba(0,0,0,0.6)}
+  .row{display:flex;gap:12px}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  textarea{width:100%;min-height:180px;resize:vertical;padding:12px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .btn{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text);cursor:pointer}
+  .btn.primary{background:linear-gradient(90deg,var(--primary),var(--accent));color:#000;border:none}
+  .small{font-size:0.9rem;color:var(--muted)}
+  .options{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .example{margin-top:10px;color:var(--muted);font-size:0.9rem}
+  .footer{margin-top:14px;text-align:center;color:var(--muted);font-size:0.9rem}
+  .toggle{display:inline-flex;align-items:center;gap:8px}
+  .swap-btn{padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);cursor:pointer;background:transparent}
+  @media(max-width:700px){.split{grid-template-columns:1fr}}
+
+  /* Rainbow footer text */
+  .rainbow-text {
+    font-weight: 900;
+    background: linear-gradient(
+      90deg,
+      #ff0000, #ff7f00, #ffff00,
+      #00ff00, #00ffff, #0000ff, #8b00ff
+    );
+    background-size: 400%;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: rainbowMove 4s linear infinite;
+    display: inline-block;
+    font-size: 0.98rem;
+  }
+  @keyframes rainbowMove {
+    0% { background-position: 0%; }
+    100% { background-position: 100%; }
+  }
+
+  /* Optional subtle glow behind rainbow text for better visibility on dark bg */
+  .rainbow-wrap {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.02);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6), 0 0 18px rgba(0,0,0,0.4) inset;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo"><i class="fas fa-language"></i> Yug Transliterate</div>
+      <div class="small">Roman → देवनागरी (offline)</div>
+    </header>
+
+    <div class="card">
+      <div class="split">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-weight:700;margin-bottom:8px">Input (Roman)</div>
+            <div class="small">Type: <span id="inputLang">Roman</span></div>
+          </div>
+          <textarea id="inputBox" placeholder="eg. mera naam hemant hai, aaj mausam bahut accha hai"></textarea>
+
+          <div class="controls">
+            <button class="btn primary" onclick="convertLive()">Transliterate →</button>
+            <button class="btn" onclick="pasteClipboard()"><i class="fas fa-paste"></i> Paste</button>
+            <button class="btn" onclick="clearInput()"><i class="fas fa-trash"></i> Clear</button>
+            <button class="btn" onclick="swapBoxes()"><i class="fas fa-exchange-alt"></i> Swap</button>
+          </div>
+
+          <div class="options">
+            <label class="toggle"><input type="checkbox" id="preserveEnglish" checked> Preserve English & URLs</label>
+            <label class="toggle"><input type="checkbox" id="autoConvert" checked onchange="autoToggleChanged()"> Auto-transliterate</label>
+            <label class="toggle"><input type="checkbox" id="smartNumbers"> Keep numbers</label>
+          </div>
+
+          <div class="example">
+            Examples: <b>Mera Naam Yug</b> → मेरा नाम युग  | <b>tum kahan ho</b> → तुम कहाँ हो
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-weight:700;margin-bottom:8px">Output (देवनागरी)</div>
+            <div class="small">Script: Devanagari</div>
+          </div>
+
+          <textarea id="outputBox" readonly placeholder="Output will appear here"></textarea>
+
+          <div class="controls">
+            <button class="btn" onclick="copyOutput()"><i class="fas fa-copy"></i> Copy</button>
+            <button class="btn" onclick="downloadOutput()"><i class="fas fa-download"></i> Download</button>
+            <button class="btn" onclick="clearOutput()"><i class="fas fa-trash"></i> Clear</button>
+            <button class="btn" onclick="showHelp()"><i class="fas fa-info-circle"></i> Help</button>
+          </div>
+
+          <div class="example" id="statusSmall">Status: Ready</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:12px"></div>
+
+    <div class="card" style="margin-top:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">Advanced Options</div>
+        <div class="small">Behavior tweaks</div>
+      </div>
+
+      <div style="margin-top:10px" class="options">
+        <label class="toggle"><input type="checkbox" id="ancillaryHalant"> Use explicit halant for consonant clusters (क्)</label>
+        <label class="toggle"><input type="checkbox" id="preserveCaps"> Preserve capitalization (for English words)</label>
+      </div>
+
+      <div style="margin-top:10px;color:var(--muted);font-size:0.9rem">
+        Tip: Enable "Preserve English" to avoid transliterating URLs, emails, code or strong English words.
+      </div>
+    </div>
+
+    <!-- Updated footer with rainbow animation -->
+    <div class="footer" style="margin-top:18px;">
+      <div class="rainbow-wrap">
+        <span class="rainbow-text">Made by YugTools</span>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  Simple but practical Roman -> Devanagari Transliterator
+  - Greedy longest-match mapping
+  - Handles consonant + vowel (matra) rules
+  - Preserves punctuation & optionally preserves English tokens (URLs, emails).
+  - Works fully client-side.
+*/
+
+/* -------------------
+   Mapping tables
+   ------------------- */
+// Longest-first list: [roman, devanagari_consonant_or_vowel_or_matra, type]
+/* type: 'C' consonant, 'V' vowel (independent), 'M' matra (dependent) */
+const MAP = [
+  // conjuncts & complex consonants
+  ['ksh','क्ष','C'], ['gy','ज्ञ','C'], ['gny','ज्ञ','C'], ['tr','त्र','C'], ['shr','श्र','C'],
+  // aspirated consonants
+  ['kh','ख','C'], ['gh','घ','C'], ['chh','छ','C'], ['jh','झ','C'], ['th','थ','C'], ['dh','ध','C'],
+  ['ph','फ','C'], ['bh','भ','C'], ['sh','श','C'], ['ss','ष','C'],
+  // common 2-letter combos for consonants
+  ['ng','ङ','C'], ['ny','ञ','C'], ['kj','क्ज','C'],
+  // vowels (longer first)
+  ['aa','आ','V'], ['ai','ऐ','V'], ['au','औ','V'], ['ee','ई','V'], ['ii','ई','V'], ['oo','ऊ','V'], ['uu','ऊ','V'],
+  ['ri','ऋ','V'], ['ae','ऐ','V'], ['oi','ऒ','V'],
+  // single vowels
+  ['a','अ','V'], ['i','इ','V'], ['u','उ','V'], ['e','ए','V'], ['o','ओ','V'],
+  // single consonants
+  ['k','क','C'], ['g','ग','C'], ['c','क','C'], ['j','ज','C'], ['q','क','C'], ['x','क्स','C'],
+  ['t','त','C'], ['d','द','C'], ['n','न','C'], ['p','प','C'], ['b','ब','C'],
+  ['m','म','C'], ['y','य','C'], ['r','र','C'], ['l','ल','C'], ['v','व','C'], ['w','व','C'],
+  ['s','स','C'], ['h','ह','C'], ['f','फ','C'], ['z','ज़','C'],
+  // special signs
+  ['.','।','P'], // optionally map dot to danda (not used by default)
+];
+
+// Matra map: vowel roman -> matra char
+const MATRA = {
+  'a':'',    // implicit, no matra
+  'aa':'ा',
+  'i':'ि',
+  'ii':'ी','ee':'ी',
+  'u':'ु',
+  'uu':'ू','oo':'ू',
+  'e':'े',
+  'ai':'ै',
+  'o':'ो',
+  'au':'ौ',
+  'ri':'ृ'
+};
+
+// Helpers: create lookup of roman tokens sorted by length desc for greedy matching
+const romanTokens = MAP.map(m=>m[0]).sort((a,b)=>b.length-a.length);
+
+/* -------------------
+   Utilities
+   ------------------- */
+function isLikelyEnglishToken(tok){
+  // If token contains @, http, .com, digits with letters, uppercase inside etc -> treat as english
+  if(/[@:\/\\]/.test(tok)) return true;
+  if(/\d/.test(tok) && /[a-zA-Z]/.test(tok)) return true;
+  // long words with typical english patterns like 'ing' or 'the' don't necessarily mean english, but we keep heuristic simple
+  if(/[A-Z]/.test(tok) && !document.getElementById('preserveCaps').checked) return true;
+  // domains
+  if(/\.(com|net|org|in|edu|gov|io|app)$/i.test(tok)) return true;
+  return false;
+}
+
+function preserveEnglishCheck(tok){
+  if(!document.getElementById('preserveEnglish').checked) return false;
+  // if contains characters outside roman letters or contains digit/punctuation -> preserve
+  if(/[^a-zA-Z@0-9\.\-_:\/#]/.test(tok)) return false;
+  return isLikelyEnglishToken(tok);
+}
+
+/* -------------------
+   Core transliteration engine
+   ------------------- */
+function transliterateToken(tok){
+  // tok is lowercased roman word (no spaces)
+  if(!tok) return '';
+
+  // If preserve English heuristic triggers, return original
+  if(preserveEnglishCheck(tok)) return tok;
+
+  let i = 0;
+  let output = '';
+  // We'll build as sequence of clusters: consonant + optional matra
+  while(i < tok.length){
+    let matched = null;
+    let matchedEntry = null;
+    // try greedy matches from tokens list
+    for(const token of romanTokens){
+      const slice = tok.substr(i, token.length);
+      if(slice === token){
+        matched = token;
+        matchedEntry = MAP.find(m=>m[0]===token);
+        break;
+      }
+    }
+    if(!matched){
+      // char not mapped; copy as-is (for punctuation or unknown char)
+      output += tok[i];
+      i++;
+      continue;
+    }
+
+    const type = matchedEntry[2];
+    const dev = matchedEntry[1];
+
+    if(type === 'V'){
+      // independent vowel at word start or after space: use independent vowel sign
+      output += dev;
+      i += matched.length;
+      continue;
+    } else if(type === 'C'){
+      // it's a consonant. Default: add consonant then check next for vowel to apply matra
+      // but if next is another consonant, we may add inherent 'a' or halant handling
+      // Add base consonant
+      output += dev;
+      i += matched.length;
+
+      // Lookahead for vowel match (greedy)
+      let vowelMatched = null;
+      let vmatchEntry = null;
+      for(const vToken of Object.keys(MATRA).sort((a,b)=>b.length-a.length)){
+        const slice = tok.substr(i, vToken.length);
+        if(slice === vToken){
+          vowelMatched = vToken;
+          vmatchEntry = MATRA[vToken];
+          break;
+        }
+      }
+
+      if(vowelMatched){
+        // apply matra (if matra != empty)
+        const matra = MATRA[vowelMatched]; // '' for 'a'
+        // Special handling: 'i' matra (ि) displays before consonant but in unicode we still append matra char after base consonant and renderer will handle
+        if(matra && matra.length>0) output += matra;
+        i += vowelMatched.length;
+      } else {
+        // No vowel found => implicit 'a' is assumed. Do nothing.
+        // If user wants explicit halant between consonants, we can add '्'
+        if(document.getElementById('ancillaryHalant').checked){
+          output += '्'; // halant
+        }
+      }
+      continue;
+    } else {
+      // punctuation or other mapping
+      output += dev;
+      i += matched.length;
+      continue;
+    }
+  } // end while
+
+  // final cleanup: some mappings may produce sequences like क् + matra or double forms; simple replace fixes
+  // remove halant before matra if any (rare)
+  output = output.replace(/्([ािीुूेैोौृ])/g, '$1'); // if halant present before matra, remove halant
+
+  return output;
+}
+
+/* -------------------
+   Full text conversion
+   ------------------- */
+function convertText(str){
+  const preserveNums = document.getElementById('smartNumbers').checked;
+  // split into tokens preserving spaces and punctuation
+  // We'll split with regex that keeps words and separators
+  const parts = str.split(/(\s+)/); // keeps spaces as tokens
+  const outParts = parts.map(part => {
+    if(/\s+/.test(part)) return part;
+    // further split by punctuation so punctuation remains
+    const subParts = part.split(/([,.;:!?()"\[\]{}<>/\\])/).filter(s=>s!==undefined && s!=='');
+    return subParts.map(sp => {
+      if(/^[,.;:!?()"\[\]{}<>/\\]+$/.test(sp)) return sp;
+      // numbers
+      if(/^\d+$/.test(sp) && preserveNums) return sp;
+      // if contains non-ASCII letters etc, return as is
+      if(/[^a-zA-Z0-9\-_.@\/:]/.test(sp)) {
+        // if it already has Devanagari, don't change
+        if(/[\u0900-\u097F]/.test(sp)) return sp;
+        // otherwise try transliteration fallback
+      }
+      return transliterateToken(sp.toLowerCase());
+    }).join('');
+  });
+  return outParts.join('');
+}
+
+/* -------------------
+   UI bindings
+   ------------------- */
+const inputBox = document.getElementById('inputBox');
+const outputBox = document.getElementById('outputBox');
+const statusSmall = document.getElementById('statusSmall');
+
+// Convert live if auto toggle
+function autoToggleChanged(){
+  if(document.getElementById('autoConvert').checked) {
+    inputBox.removeEventListener('input', inputDebounced);
+    inputBox.addEventListener('input', inputDebounced);
+  } else {
+    inputBox.removeEventListener('input', inputDebounced);
+  }
+}
+let debounceTimer = null;
+function inputDebounced(){
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(()=>{ convertLive(); }, 350);
+}
+
+autoToggleChanged(); // initialize
+
+function convertLive(){
+  const text = inputBox.value || '';
+  if(!text) {
+    outputBox.value = '';
+    statusSmall.innerText = 'Status: No input';
+    return;
+  }
+  statusSmall.innerText = 'Status: Translating...';
+  setTimeout(()=>{ // tiny timeout to keep UI responsive on mobile
+    try {
+      const out = convertText(text);
+      outputBox.value = out;
+      statusSmall.innerText = 'Status: Done — ' + (out.length>0 ? 'Converted' : 'No output');
+    } catch(e){
+      console.error(e);
+      statusSmall.innerText = 'Status: Error';
+    }
+  }, 10);
+}
+
+function copyOutput(){
+  outputBox.select();
+  document.execCommand('copy');
+  statusSmall.innerText = 'Status: Copied to clipboard';
+}
+function downloadOutput(){
+  const text = outputBox.value || '';
+  if(!text) { alert('No output to download'); return; }
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'transliteration.txt';
+  a.click();
+}
+function pasteClipboard(){
+  navigator.clipboard.readText().then(txt=>{
+    inputBox.value += (inputBox.value ? '\n' : '') + txt;
+    updateInputLang();
+    if(document.getElementById('autoConvert').checked) convertLive();
+  }).catch(e=>{ alert('Paste failed: ' + e.message); });
+}
+function clearInput(){ if(confirm('Clear input?')) { inputBox.value=''; outputBox.value=''; updateInputLang(); statusSmall.innerText='Status: Cleared'; } }
+function clearOutput(){ if(confirm('Clear output?')) { outputBox.value=''; statusSmall.innerText='Status: Output cleared'; } }
+function swapBoxes(){
+  const a = inputBox.value;
+  const b = outputBox.value;
+  inputBox.value = b;
+  outputBox.value = a;
+  updateInputLang();
+  statusSmall.innerText = 'Status: Swapped';
+}
+function updateInputLang(){
+  const val = inputBox.value || '';
+  // If input contains Devanagari chars, show Devanagari; else Roman
+  if(/[\u0900-\u097F]/.test(val)) document.getElementById('inputLang').innerText = 'Devanagari (detected)';
+  else document.getElementById('inputLang').innerText = 'Roman';
+}
+function copyToClipboard(str){
+  navigator.clipboard.writeText(str).then(()=>{}, ()=>{});
+}
+
+/* -------------------
+   small help modal
+   ------------------- */
+function showHelp(){
+  alert(
+`How to use:
+- Type in Roman (e.g. "mera naam hemant hai") and click Transliterate → or enable Auto.
+- Toggle "Preserve English" to keep URLs/emails/short codes unchanged.
+- Use Swap to move output to input for re-editing.
+Notes:
+- This is rule-based transliteration (good for everyday typing). For perfect complex Sanskrit/compound words, advanced engine needed.
+- Works offline in browser.`
+  );
+}
+
+/* -------------------
+   Init: attach listeners
+   ------------------- */
+document.getElementById('autoConvert').addEventListener('change', autoToggleChanged);
+inputBox.addEventListener('input', ()=>{ updateInputLang(); if(document.getElementById('autoConvert').checked) inputDebounced(); });
+window.addEventListener('load', ()=>{ updateInputLang(); });
+
+</script>
+</body>
+</html>
