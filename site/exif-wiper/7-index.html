@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yug EXIF Wiper</title>
+    
+    <!-- Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --card-bg: #1a1a1a;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #ffffff;
+            --primary: #00f2ea;
+            --secondary: #ff0050;
+            --success: #00ff9d;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 0, 80, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 234, 0.1) 0%, transparent 20%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* HEADER */
+        header {
+            padding: 20px;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 100;
+        }
+        .brand { font-size: 1.5rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        
+        .back-btn { color: #fff; text-decoration: none; font-size: 1.1rem; display: flex; align-items: center; gap: 5px; transition: 0.3s; }
+        .back-btn:hover { color: var(--secondary); }
+
+        /* MAIN CONTENT */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            max-width: 800px; margin: 0 auto; width: 100%;
+        }
+
+        /* UPLOAD AREA */
+        .upload-card {
+            background: var(--card-bg);
+            border: 2px dashed var(--border);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            width: 100%;
+            transition: 0.3s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .upload-card:hover { border-color: var(--primary); background: rgba(0, 242, 234, 0.05); }
+        
+        .upload-icon { font-size: 4rem; color: var(--text); margin-bottom: 15px; opacity: 0.5; transition: 0.3s; }
+        .upload-card:hover .upload-icon { color: var(--primary); opacity: 1; transform: scale(1.1); }
+        
+        input[type="file"] { display: none; }
+
+        /* FILE LIST */
+        .file-list { width: 100%; margin-top: 30px; display: flex; flex-direction: column; gap: 15px; }
+        
+        .file-item {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+
+        .file-info { display: flex; align-items: center; gap: 15px; }
+        .file-thumb { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; background: #000; }
+        
+        .file-details h4 { font-size: 0.9rem; margin-bottom: 2px; max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .file-meta { font-size: 0.7rem; color: #888; }
+        .tag-clean { color: var(--success); font-weight: bold; font-size: 0.7rem; margin-left: 5px; display: none; }
+
+        .action-area { text-align: right; }
+        .btn-sm { 
+            background: var(--primary); color: #000; border: none; 
+            padding: 8px 15px; border-radius: 20px; font-weight: bold; 
+            font-size: 0.8rem; cursor: pointer; transition: 0.3s;
+        }
+        .btn-sm:hover { transform: scale(1.05); box-shadow: 0 0 10px var(--primary); }
+
+        /* FOOTER */
+        footer {
+            margin-top: auto; padding: 20px; text-align: center;
+            border-top: 1px solid var(--border); background: #0a0a0a;
+        }
+        .rainbow-text {
+            font-weight: 800;
+            background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff);
+            -webkit-background-clip: text; color: transparent;
+            animation: rainbow 5s linear infinite; background-size: 400%;
+        }
+        @keyframes rainbow { 0% {background-position: 0% 50%} 100% {background-position: 100% 50%} }
+
+        /* LOADER */
+        .loader { border: 3px solid #333; border-top: 3px solid var(--primary); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="../" class="back-btn"><i class="fas fa-arrow-left"></i> Dashboard</a>
+        <div class="brand"><i class="fas fa-eraser"></i> Yug EXIF Wiper</div>
+    </header>
+
+    <div class="main-content">
+        
+        <!-- UPLOAD AREA -->
+        <label class="upload-card">
+            <i class="fas fa-images upload-icon"></i>
+            <h3>Click to Upload Photos</h3>
+            <p style="color:#888; font-size:0.9rem; margin-top:5px;">Supports JPG, PNG, WEBP</p>
+            <input type="file" id="fileInput" accept="image/jpeg, image/png, image/webp" multiple onchange="handleFiles(this)">
+        </label>
+
+        <div style="margin-top: 20px; text-align: center; color: var(--secondary); font-size: 0.8rem;">
+            <i class="fas fa-shield-alt"></i> Privacy: Photos are processed locally. No server upload.
+        </div>
+
+        <!-- FILE LIST -->
+        <div class="file-list" id="fileList">
+            <!-- JS Items will go here -->
+        </div>
+
+    </div>
+
+    <footer>
+        <div class="rainbow-text">Made By YugTools</div>
+    </footer>
+
+    <script>
+        function handleFiles(input) {
+            const files = Array.from(input.files);
+            if (files.length === 0) return;
+
+            const list = document.getElementById('fileList');
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                
+                // Create Item UI
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.innerHTML = `
+                    <div class="file-info">
+                        <img class="file-thumb" id="thumb-${file.name}">
+                        <div class="file-details">
+                            <h4>${file.name}</h4>
+                            <span class="file-meta">Original: ${(file.size/1024).toFixed(1)} KB</span>
+                            <span class="tag-clean" id="tag-${file.name}"><i class="fas fa-check"></i> CLEANED</span>
+                        </div>
+                    </div>
+                    <div class="action-area">
+                        <div class="loader" id="load-${file.name}"></div>
+                        <button class="btn-sm" id="btn-${file.name}" onclick="processImage('${file.name}')">Clean & Save</button>
+                        <a id="link-${file.name}" style="display:none"></a>
+                    </div>
+                `;
+                list.appendChild(item);
+
+                // Load Preview & Data
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    
+                    // Set Thumb
+                    const thumb = document.getElementById(`thumb-${file.name}`);
+                    thumb.src = e.target.result;
+
+                    // Store data for processing
+                    item.dataset.imgSrc = e.target.result;
+                    item.dataset.type = file.type;
+
+                    // Auto Process (Optional: Uncomment to auto-start)
+                    // processImage(file.name);
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // Reset input to allow re-uploading same file
+            input.value = '';
+        }
+
+        function processImage(fileName) {
+            // Find Elements
+            const btn = document.getElementById(`btn-${fileName}`);
+            const loader = document.getElementById(`load-${fileName}`);
+            const tag = document.getElementById(`tag-${fileName}`);
+            const link = document.getElementById(`link-${fileName}`);
+            
+            // UI Updates
+            btn.style.display = 'none';
+            loader.style.display = 'inline-block';
+
+            // Retrieve Image Data
+            // We find the item by iterating (simple way for this scope)
+            // Ideally, use IDs, but fileName works for demo if unique
+            const items = document.querySelectorAll('.file-item');
+            let targetItem = null;
+            
+            items.forEach(el => {
+                if(el.innerHTML.includes(fileName)) targetItem = el;
+            });
+
+            if (!targetItem) return;
+
+            const img = new Image();
+            img.src = targetItem.dataset.imgSrc;
+
+            img.onload = () => {
+                // CREATE CANVAS (The Nuclear Option)
+                // Drawing to canvas strips all non-visual data (EXIF, IPTC, etc.)
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+
+                // EXPORT CLEAN IMAGE
+                // Quality 0.9 to maintain high fidelity but strip bloat
+                const type = targetItem.dataset.type === 'image/png' ? 'image/png' : 'image/jpeg';
+                const cleanData = canvas.toDataURL(type, 0.95);
+
+                // UPDATE DOWNLOAD LINK
+                link.href = cleanData;
+                link.download = `Cleaned_${fileName}`;
+                
+                // FINISH UI
+                loader.style.display = 'none';
+                btn.innerText = "Download";
+                btn.style.display = 'inline-block';
+                btn.style.background = "var(--success)";
+                btn.onclick = () => link.click();
+                
+                tag.style.display = "inline"; // Show 'Cleaned' tag
+                
+                // Auto Download
+                link.click();
+            };
+        }
+
+    </script>
+</body>
+</html>
