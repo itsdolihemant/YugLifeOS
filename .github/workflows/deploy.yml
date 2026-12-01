@@ -1,0 +1,50 @@
+name: Build and deploy to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the uploaded zip into yug-finance-manager/ (first run only)
+        run: |
+          if ls ./*yug-finance-manager*.zip >/dev/null 2>&1; then
+            mkdir -p yug-finance-manager
+            unzip -o ./*yug-finance-manager*.zip -d yug-finance-manager
+            git rm -q ./*yug-finance-manager*.zip
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add yug-finance-manager
+            git commit -m "Unpack Yug Finance Manager source"
+            git push
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        working-directory: yug-finance-manager
+        run: npm install
+      - name: Build
+        working-directory: yug-finance-manager
+        run: npx vite build --base=./
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: yug-finance-manager/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
