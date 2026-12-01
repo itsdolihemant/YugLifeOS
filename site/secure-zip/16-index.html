@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yug Secure Zip - Password Protected</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@zip.js/zip.js@2.7.42/dist/zip-full.min.js"></script>
+
+    <style>
+        /* ✅ FIX 1: Box Sizing (Isse input box bahar nahi jayega) */
+        * { box-sizing: border-box; }
+
+        :root {
+            --neon-cyan: #00f2ea;
+            --neon-pink: #ff0050;
+            --bg-dark: #050505;
+            --card-bg: rgba(20, 20, 20, 0.95);
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        header {
+            padding: 20px; text-align: center;
+            border-bottom: 1px solid rgba(0, 242, 234, 0.2);
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(10px);
+        }
+        .logo {
+            font-size: 1.8rem; font-weight: 900;
+            background: linear-gradient(to right, #fff, var(--neon-cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* Container */
+        .container {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+
+        .tool-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 242, 234, 0.3);
+            border-radius: 20px; padding: 30px;
+            width: 100%; max-width: 500px; text-align: center;
+            box-shadow: 0 0 30px rgba(0, 242, 234, 0.1);
+        }
+
+        /* Upload Box */
+        .upload-area {
+            border: 2px dashed #444; border-radius: 15px;
+            padding: 40px 20px; margin-bottom: 20px;
+            transition: 0.3s; cursor: pointer; position: relative;
+        }
+        .upload-area:hover { border-color: var(--neon-cyan); background: rgba(0, 242, 234, 0.05); }
+        .upload-area i { font-size: 3rem; color: #666; margin-bottom: 10px; }
+        
+        #fileInput { position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0; cursor: pointer; }
+        
+        .file-list { text-align: left; margin-bottom: 20px; max-height: 120px; overflow-y: auto; font-size: 0.9rem; color: #aaa; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        .file-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #222; }
+
+        /* Input Fields */
+        .input-group { text-align: left; margin-bottom: 25px; width: 100%; }
+        label { display: block; margin-bottom: 8px; font-size: 0.9rem; color: var(--neon-cyan); }
+        
+        .password-wrapper { position: relative; width: 100%; }
+        
+        /* ✅ FIX 2: Correct Input Width */
+        input[type="text"], input[type="password"] {
+            width: 100%; 
+            padding: 12px; 
+            padding-right: 45px; /* Eye Icon Space */
+            background: #111; 
+            border: 1px solid #333; 
+            border-radius: 8px;
+            color: white; 
+            font-size: 1rem; 
+            outline: none; 
+            transition: 0.3s;
+        }
+        input:focus { border-color: var(--neon-cyan); }
+
+        .toggle-password {
+            position: absolute; right: 15px; top: 50%;
+            transform: translateY(-50%); color: #888; cursor: pointer; z-index: 10;
+        }
+        .toggle-password:hover { color: var(--neon-cyan); }
+
+        /* Button */
+        .btn-zip {
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-cyan));
+            border: none; padding: 15px 30px;
+            color: white; font-size: 1.1rem; font-weight: bold;
+            border-radius: 50px; cursor: pointer; width: 100%;
+            box-shadow: 0 5px 15px rgba(255, 0, 80, 0.3); transition: transform 0.2s;
+        }
+        .btn-zip:active { transform: scale(0.98); }
+        .btn-zip:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .status { margin-top: 20px; font-size: 0.9rem; min-height: 20px; }
+        .success { color: #00f2ea; } .error { color: #ff0050; } .loading { color: #ffe600; }
+
+        /* ✅ FIX 3: Rainbow Footer Styling */
+        .rainbow-footer {
+            padding: 20px;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: auto; /* Push to bottom */
+            background: rgba(0,0,0,0.8);
+        }
+        .rainbow-text {
+            font-size: 1.1rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000);
+            background-size: 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: rainbowFlow 5s linear infinite;
+        }
+        @keyframes rainbowFlow { 0% { background-position: 0% 50%; } 100% { background-position: 400% 50%; } }
+
+        /* Razorpay Area Style (Optional) */
+        .buy-now-section { margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">Yug Secure Zip</div>
+    </header>
+
+    <div class="container">
+        <div class="tool-card">
+            <h2 style="margin-top:0;">🔒 Password Protect Files</h2>
+            <p style="color:#aaa; font-size:0.9rem; margin-bottom:20px;">
+                Create secure Zip files instantly.<br>
+                <span style="color:var(--neon-cyan);">100% Offline • AES Encryption</span>
+            </p>
+
+            <div class="upload-area">
+                <i class="fas fa-file-archive"></i>
+                <p>Click here to select files</p>
+                <div id="selectedCount" style="color: var(--neon-cyan); font-weight:bold; margin-top:5px;"></div>
+                <input type="file" id="fileInput" multiple accept="*/*">
+            </div>
+
+            <div class="file-list" id="fileList"></div>
+
+            <div class="input-group">
+                <label><i class="fas fa-key"></i> Set Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="zipPassword" placeholder="Enter a strong password">
+                    <i class="fas fa-eye toggle-password" onclick="togglePassword(this)"></i>
+                </div>
+            </div>
+
+            <button class="btn-zip" id="generateBtn" onclick="createZip()">
+                <i class="fas fa-cog"></i> Generate Secure ZIP
+            </button>
+
+            <div class="status" id="statusMsg"></div>
+        </div>
+    </div>
+
+    <div class="rainbow-footer">
+        <div class="buy-now-section">
+            </div>
+
+        Made by <span class="rainbow-text">YugTools</span> © 2026
+    </div>
+    <script>
+        let selectedFiles = [];
+
+        // 1. File Selection
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            selectedFiles = Array.from(e.target.files);
+            updateFileList();
+        });
+
+        function updateFileList() {
+            const list = document.getElementById('fileList');
+            const count = document.getElementById('selectedCount');
+            list.innerHTML = '';
+            
+            if (selectedFiles.length > 0) {
+                count.innerText = `${selectedFiles.length} files selected`;
+                selectedFiles.forEach(file => {
+                    const div = document.createElement('div');
+                    div.className = 'file-item';
+                    div.innerHTML = `<span>${file.name}</span> <span style="color:#666">${(file.size/1024).toFixed(1)} KB</span>`;
+                    list.appendChild(div);
+                });
+            } else {
+                count.innerText = '';
+                list.innerHTML = '<div style="text-align:center;">No files selected</div>';
+            }
+        }
+
+        // 2. Toggle Password Eye
+        function togglePassword(el) {
+            const input = document.getElementById('zipPassword');
+            if (input.type === 'password') {
+                input.type = 'text';
+                el.classList.remove('fa-eye');
+                el.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                el.classList.remove('fa-eye-slash');
+                el.classList.add('fa-eye');
+            }
+        }
+
+        // 3. Create Zip (zip.js)
+        async function createZip() {
+            if (selectedFiles.length === 0) {
+                showStatus("Please select files first!", "error");
+                return;
+            }
+
+            const password = document.getElementById('zipPassword').value;
+            if (!password) {
+                showStatus("Please enter a password!", "error");
+                return;
+            }
+
+            const btn = document.getElementById('generateBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Encrypting...';
+            btn.disabled = true;
+            showStatus("Encrypting files...", "loading");
+
+            try {
+                const zipWriter = new zip.ZipWriter(
+                    new zip.BlobWriter("application/zip"),
+                    { password: password }
+                );
+
+                for (const file of selectedFiles) {
+                    await zipWriter.add(file.name, new zip.BlobReader(file));
+                }
+
+                const blob = await zipWriter.close();
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `YugSecure_${Date.now()}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showStatus("Zip Protected & Downloaded! ✅", "success");
+                btn.innerHTML = '<i class="fas fa-check"></i> Done';
+
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="fas fa-cog"></i> Generate Secure ZIP';
+                    btn.disabled = false;
+                    document.getElementById('zipPassword').value = ''; // Auto Clear Password
+                    showStatus("", "");
+                }, 3000);
+
+            } catch (error) {
+                console.error(error);
+                showStatus("Error: " + error.message, "error");
+                btn.disabled = false;
+            }
+        }
+
+        function showStatus(msg, type) {
+            const el = document.getElementById('statusMsg');
+            el.innerText = msg;
+            el.className = 'status ' + type;
+        }
+    </script>
+</body>
+</html>
