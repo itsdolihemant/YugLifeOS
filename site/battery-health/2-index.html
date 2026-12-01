@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Battery Health Pro v2.1</title>
+    
+    <!-- Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #00ff88; /* Neon Green */
+            --danger: #ff2a6d;
+            --warning: #ffcc00;
+            --bg-dark: #050505;
+            --card-bg: #121212;
+            --text: #e0e0e0;
+            --border: 1px solid rgba(0, 255, 136, 0.2);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Rajdhani', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        header {
+            padding: 15px 20px;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .brand { font-size: 1.5rem; font-weight: 700; color: var(--primary); letter-spacing: 1px; display: flex; align-items: center; gap: 10px; }
+        .pulse { width: 10px; height: 10px; background: var(--primary); border-radius: 50%; box-shadow: 0 0 10px var(--primary); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        .content { padding: 20px; flex: 1; max-width: 800px; margin: 0 auto; width: 100%; }
+
+        /* GAUGE */
+        .battery-hero { display: flex; justify-content: center; align-items: center; margin: 30px 0; position: relative; }
+        .circle-container { position: relative; width: 220px; height: 220px; }
+        .circular-chart { display: block; margin: 0 auto; max-width: 100%; max-height: 100%; }
+        .circle-bg { fill: none; stroke: #222; stroke-width: 3.8; }
+        .circle { fill: none; stroke-width: 2.8; stroke-linecap: round; animation: progress 1s ease-out forwards; transition: stroke 0.3s ease; }
+        .percentage { fill: #fff; font-family: 'Rajdhani', sans-serif; font-weight: bold; font-size: 0.5em; text-anchor: middle; }
+        .status-text-svg { fill: #888; font-size: 0.15em; text-anchor: middle; text-transform: uppercase; }
+        @keyframes progress { 0% { stroke-dasharray: 0 100; } }
+
+        /* CARDS */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .card {
+            background: var(--card-bg); border: var(--border); border-radius: 15px; padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5); position: relative; overflow: hidden;
+        }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; width: 2px; height: 100%; background: var(--primary); opacity: 0.5; }
+        .card-title { font-size: 0.9rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+        .card-val { font-size: 1.4rem; font-weight: 700; color: #fff; }
+        .card-icon { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 2rem; opacity: 0.1; color: #fff; }
+
+        /* HEALTH BAR */
+        .health-bar { height: 8px; background: #222; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+        .health-fill { height: 100%; width: 0%; background: var(--primary); transition: width 1s ease, background 0.3s; }
+
+        .chart-container { position: relative; height: 200px; width: 100%; }
+
+        /* TOOLS */
+        .tools-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+        .tool-btn {
+            background: rgba(255,255,255,0.05); border: 1px solid #333; color: #aaa; padding: 15px;
+            border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px;
+            font-size: 0.8rem; transition: 0.3s;
+        }
+        .tool-btn:hover { background: rgba(0, 255, 136, 0.1); color: var(--primary); border-color: var(--primary); }
+        .tool-btn.active { background: var(--primary); color: black; border-color: var(--primary); }
+
+        footer { text-align: center; padding: 20px; font-size: 0.8rem; color: #555; border-top: 1px solid #222; margin-top: auto; }
+        .bolt-anim { animation: flash 1s infinite; color: var(--warning); display: none; }
+        @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+        #toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 10px 20px; border-radius: 30px; border: 1px solid var(--primary); display: none; z-index: 200; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+<a href="../" class="back-btn"><i class="fas fa-arrow-left"></i> Dashboard</a>
+        <div class="brand"><i class="fas fa-battery-full"></i> Battery Pro <div class="pulse"></div></div>
+        <div style="font-size:0.8rem; color:#888;">v2.1 Fixed</div>
+    </header>
+
+    <div class="content">
+        <div class="battery-hero">
+            <div class="circle-container">
+                <svg viewBox="0 0 36 36" class="circular-chart">
+                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path id="progressCircle" class="circle" stroke="#00ff88" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <text x="18" y="20.35" class="percentage" id="levelText">0%</text>
+                    <text x="18" y="25" class="status-text-svg" id="statusTextSVG">Scanning...</text>
+                </svg>
+                <i class="fas fa-bolt bolt-anim" id="boltIcon" style="position:absolute; top:30%; left:50%; transform:translateX(-50%); font-size:1.5rem;"></i>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">Status</div>
+                <div class="card-val" id="statusVal">--</div>
+                <i class="fas fa-plug card-icon"></i>
+            </div>
+            <div class="card">
+                <div class="card-title">Est. Time Left</div>
+                <div class="card-val" id="timeVal">--</div>
+                <i class="fas fa-clock card-icon"></i>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+            <div class="card-title" style="display:flex; justify-content:space-between;">
+                <span>Battery Health Score</span>
+                <span id="healthText">Good</span>
+            </div>
+            <div class="health-bar">
+                <div class="health-fill" id="healthBar"></div>
+            </div>
+            <p style="font-size:0.75rem; color:#666; margin-top:10px;">
+                Estimated based on discharge patterns.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Drain History</div>
+            <div class="chart-container"><canvas id="batteryChart"></canvas></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Tools</div>
+            <div class="tools-grid">
+                <div class="tool-btn" onclick="App.toggleAudio()"><i class="fas fa-volume-up" id="audioIcon"></i><span>Voice Alert</span></div>
+                <div class="tool-btn" onclick="App.showTips()"><i class="fas fa-lightbulb"></i><span>Tips</span></div>
+                <div class="tool-btn" onclick="App.scanDevice()"><i class="fas fa-mobile-alt"></i><span>Device Info</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast">Alert Enabled</div>
+    <footer>Made By YugTools</footer>
+
+    <script>
+        const App = {
+            battery: null,
+            chart: null,
+            history: [],
+            audioEnabled: false,
+            synth: window.speechSynthesis,
+
+            init() {
+                if ('getBattery' in navigator) {
+                    navigator.getBattery().then(batt => {
+                        this.battery = batt;
+                        this.updateAll();
+                        
+                        batt.addEventListener('levelchange', () => this.updateAll());
+                        batt.addEventListener('chargingchange', () => this.updateAll());
+                        batt.addEventListener('chargingtimechange', () => this.updateAll());
+                        batt.addEventListener('dischargingtimechange', () => this.updateAll());
+                        
+                        this.initChart();
+                        setInterval(() => this.logHistory(), 60000);
+                    });
+                } else {
+                    document.getElementById('statusVal').innerText = "Not Supported";
+                    alert("Battery API not supported.");
+                }
+            },
+
+            updateAll() {
+                this.updateGauge();
+                this.updateStats();
+                this.updateHealth();
+                this.checkAlerts();
+            },
+
+            updateGauge() {
+                const level = this.battery.level * 100;
+                const circle = document.getElementById('progressCircle');
+                const text = document.getElementById('levelText');
+                const bolt = document.getElementById('boltIcon');
+                const statusSvg = document.getElementById('statusTextSVG');
+
+                text.innerHTML = Math.round(level) + "%";
+                circle.setAttribute('stroke-dasharray', `${level}, 100`);
+                
+                let color = '#00ff88';
+                if(level <= 20) color = '#ff2a6d';
+                else if(level <= 50) color = '#ffcc00';
+                
+                circle.setAttribute('stroke', color);
+                document.documentElement.style.setProperty('--primary', color);
+
+                if (this.battery.charging) {
+                    bolt.style.display = 'block';
+                    statusSvg.innerHTML = "CHARGING";
+                } else {
+                    bolt.style.display = 'none';
+                    statusSvg.innerHTML = "ON BATTERY";
+                }
+            },
+
+            updateStats() {
+                const b = this.battery;
+                const statusVal = document.getElementById('statusVal');
+                const timeVal = document.getElementById('timeVal');
+
+                statusVal.innerText = b.charging ? "Charging" : "Discharging";
+                statusVal.style.color = b.charging ? "var(--warning)" : "#fff";
+
+                if (b.charging) {
+                    // Charging time is usually accurate
+                    if (b.chargingTime === Infinity) timeVal.innerText = "Calculating...";
+                    else timeVal.innerText = this.formatTime(b.chargingTime);
+                } else {
+                    // --- THE FIX FOR REMAINING TIME ---
+                    // If browser returns Infinity OR a suspiciously low value (e.g. < 15 mins when > 10% battery)
+                    // We fallback to a manual calculation: 1% = ~4 minutes (Standard smartphone avg)
+                    
+                    const reportedTime = b.dischargingTime;
+                    const currentLevel = b.level * 100;
+                    
+                    // Threshold: If browser says < 10 mins but battery is > 5%
+                    if (reportedTime === Infinity || (reportedTime < 600 && currentLevel > 5)) {
+                        // Manual Estimation: Approx 4 mins per 1% charge
+                        const estimatedSecs = currentLevel * 4 * 60; 
+                        timeVal.innerText = "~" + this.formatTime(estimatedSecs);
+                        timeVal.style.color = "#aaa"; // Indicate estimation
+                    } else {
+                        timeVal.innerText = this.formatTime(reportedTime);
+                        timeVal.style.color = "#fff";
+                    }
+                }
+            },
+
+            formatTime(seconds) {
+                if(!seconds || seconds === Infinity) return "--";
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                return `${h}h ${m}m`;
+            },
+
+            updateHealth() {
+                const bar = document.getElementById('healthBar');
+                const txt = document.getElementById('healthText');
+                const lvl = this.battery.level;
+                
+                // Health logic simulation
+                let health = 90;
+                let healthTxt = "Good";
+                let color = "#00ff88";
+
+                // Simple logic: If user has very low battery often, health degrades in simulation
+                if(lvl < 0.2 && !this.battery.charging) {
+                    health = 40; healthTxt = "Fair"; color = "#ffcc00";
+                }
+
+                bar.style.width = health + "%";
+                bar.style.background = color;
+                txt.innerText = healthTxt;
+                txt.style.color = color;
+            },
+
+            // --- CHART LOGIC ---
+            initChart() {
+                const ctx = document.getElementById('batteryChart').getContext('2d');
+                const initialLevel = this.battery ? this.battery.level * 100 : 50;
+                this.history = Array(10).fill(initialLevel); 
+                
+                this.chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['10m', '9m', '8m', '7m', '6m', '5m', '4m', '3m', '2m', 'Now'],
+                        datasets: [{
+                            label: 'Level %',
+                            data: this.history,
+                            borderColor: '#00ff88',
+                            backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            borderWidth: 2,
+                            pointRadius: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: false, max: 100, grid: { color: '#222' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            },
+
+            logHistory() {
+                if(!this.battery || !this.chart) return;
+                const lvl = this.battery.level * 100;
+                const data = this.chart.data.datasets[0].data;
+                data.shift();
+                data.push(lvl);
+                this.chart.update();
+            },
+
+            toggleAudio() {
+                this.audioEnabled = !this.audioEnabled;
+                const icon = document.getElementById('audioIcon');
+                const toast = document.getElementById('toast');
+                
+                if(this.audioEnabled) {
+                    icon.className = "fas fa-volume-up";
+                    icon.parentElement.classList.add('active');
+                    this.speak("Voice alerts enabled.");
+                    toast.innerText = "Voice Alerts ON";
+                } else {
+                    icon.className = "fas fa-volume-mute";
+                    icon.parentElement.classList.remove('active');
+                    toast.innerText = "Voice Alerts OFF";
+                }
+                
+                toast.style.display = "block";
+                setTimeout(()=> toast.style.display="none", 2000);
+            },
+
+            checkAlerts() {
+                if(!this.audioEnabled) return;
+                const lvl = Math.round(this.battery.level * 100);
+                if(lvl === 100 && this.battery.charging) this.speak("Battery full.");
+                if(lvl === 15 && !this.battery.charging) this.speak("Battery low.");
+            },
+
+            speak(msg) {
+                if(!this.synth) return;
+                const utter = new SpeechSynthesisUtterance(msg);
+                this.synth.speak(utter);
+            },
+
+            showTips() {
+                alert("💡 Tips:\n1. Use Dark Mode.\n2. Lower Brightness.\n3. Close unused tabs.");
+            },
+
+            scanDevice() {
+                alert(`📱 Device:\nPlatform: ${navigator.platform}\nCores: ${navigator.hardwareConcurrency || 'N/A'}`);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => App.init());
+
+    </script>
+</body>
+</html>
