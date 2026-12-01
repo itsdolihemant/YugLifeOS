@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YugTools - Age Calculator</title>
+    <style>
+        /* --- 3D DARK THEME STANDARD --- */
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background: linear-gradient(to bottom, #141E30, #243B55);
+            min-height: 100vh; margin: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding-top: 60px; padding-bottom: 50px; overflow-x: hidden;
+        }
+
+        /* Background Animation */
+        .background { position: fixed; width: 100vw; height: 100vh; top: 0; left: 0; z-index: -1; pointer-events: none; }
+        .background li {
+            position: absolute; display: block; list-style: none; width: 20px; height: 20px;
+            background: rgba(255, 255, 255, 0.1); animation: animate 25s linear infinite; bottom: -150px;
+        }
+        .background li:nth-child(1) { left: 25%; width: 80px; height: 80px; animation-delay: 0s; }
+        .background li:nth-child(2) { left: 10%; width: 20px; height: 20px; animation-delay: 2s; animation-duration: 12s; }
+        .background li:nth-child(3) { left: 70%; width: 20px; height: 20px; animation-delay: 4s; }
+        @keyframes animate { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(-1000px) rotate(720deg); opacity: 0; } }
+
+        /* Header */
+        .app-header { 
+            position: fixed; top: 0; width: 100%; text-align: center; 
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(10px); padding: 15px; z-index: 100; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .rainbow-text {
+            font-size: 24px; font-weight: 900; letter-spacing: 2px; margin: 0;
+            background: linear-gradient(to right, #f12711, #f5af19);
+            -webkit-background-clip: text; color: transparent;
+        }
+
+        /* Glass Container */
+        .container {
+            background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); padding: 30px;
+            border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 90%; max-width: 450px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        h2 { color: #fff; margin-top: 0; font-weight: 300; }
+
+        /* Inputs */
+        .input-group { margin-bottom: 25px; text-align: left; }
+        label { color: #aaa; font-size: 14px; margin-left: 5px; display: block; margin-bottom: 5px;}
+        
+        input[type="date"] {
+            width: 100%; padding: 15px; border-radius: 10px; border: none; outline: none;
+            background: rgba(0,0,0,0.3); color: white; border: 1px solid rgba(255,255,255,0.1);
+            font-size: 16px; font-family: sans-serif;
+            text-transform: uppercase;
+        }
+        /* Mobile Date Picker Dark Mode Fix */
+        ::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+
+        /* Button */
+        button {
+            width: 100%; padding: 14px; border: none; border-radius: 50px; font-weight: bold; cursor: pointer;
+            background: linear-gradient(45deg, #FF512F, #DD2476); color: white; font-size: 16px;
+            box-shadow: 0 5px 15px rgba(221, 36, 118, 0.4); transition: 0.3s;
+        }
+        button:active { transform: scale(0.96); }
+
+        /* Results Grid */
+        .result-grid {
+            display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 30px;
+            opacity: 0; transform: translateY(20px); transition: 0.5s;
+        }
+        .result-grid.show { opacity: 1; transform: translateY(0); }
+
+        .res-box {
+            background: rgba(255,255,255,0.1); padding: 15px 5px; border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .res-box span { display: block; }
+        .res-num { font-size: 28px; font-weight: bold; color: #f5af19; margin-bottom: 5px; }
+        .res-label { font-size: 12px; color: #ccc; text-transform: uppercase; }
+
+        /* Footer */
+        .footer { position: fixed; bottom: 0; width: 100%; text-align: center; color: #666; font-size: 12px; padding: 10px; background: rgba(0,0,0,0.8); }
+        .footer span { color: #DD2476; }
+    </style>
+</head>
+<body>
+
+    <ul class="background"><li></li><li></li><li></li><li></li><li></li></ul>
+
+    <header class="app-header">
+        <h1 class="rainbow-text">YugTools</h1>
+    </header>
+
+    <div class="container">
+        <h2>Age Calculator 📅</h2>
+        
+        <div class="input-group">
+            <label>Select Your Birth Date</label>
+            <input type="date" id="dob">
+        </div>
+
+        <button onclick="calculateAge()">Calculate Age</button>
+
+        <div class="result-grid" id="result">
+            <div class="res-box">
+                <span class="res-num" id="years">-</span>
+                <span class="res-label">Years</span>
+            </div>
+            <div class="res-box">
+                <span class="res-num" id="months">-</span>
+                <span class="res-label">Months</span>
+            </div>
+            <div class="res-box">
+                <span class="res-num" id="days">-</span>
+                <span class="res-label">Days</span>
+            </div>
+        </div>
+        
+        <p id="msg" style="color: #aaa; font-size: 14px; margin-top: 20px; min-height: 20px;"></p>
+    </div>
+
+    <div class="footer">Made by <span><b></>YugTools</b></></span></div>
+
+    <script>
+        function calculateAge() {
+            const dobInput = document.getElementById('dob').value;
+            const resultGrid = document.getElementById('result');
+            const msg = document.getElementById('msg');
+            
+            if(!dobInput) {
+                msg.innerText = "Please select a date first!";
+                msg.style.color = "#ff4757";
+                return;
+            }
+
+            const dob = new Date(dobInput);
+            const today = new Date();
+
+            if(dob > today) {
+                msg.innerText = "Future dates are not allowed!";
+                msg.style.color = "#ff4757";
+                resultGrid.classList.remove('show');
+                return;
+            }
+
+            let years = today.getFullYear() - dob.getFullYear();
+            let months = today.getMonth() - dob.getMonth();
+            let days = today.getDate() - dob.getDate();
+
+            // Adjust negative days
+            if (days < 0) {
+                months--;
+                // Get days in previous month
+                const prevMonth = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+                days += prevMonth;
+            }
+
+            // Adjust negative months
+            if (months < 0) {
+                years--;
+                months += 12;
+            }
+
+            // Animation for Numbers
+            animateValue("years", 0, years, 1000);
+            animateValue("months", 0, months, 1000);
+            animateValue("days", 0, days, 1000);
+
+            resultGrid.classList.add('show');
+            msg.innerText = "You are exactly " + years + " years old.";
+            msg.style.color = "#aaa";
+        }
+
+        // Number Counter Animation Function
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerHTML = Math.floor(progress * (end - start) + start);
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+    </script>
+</body>
+</html>
