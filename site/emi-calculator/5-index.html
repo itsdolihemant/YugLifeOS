@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>EMI Calculator with PDF Download | Home, Car & Personal Loan - YugTools</title>
+<meta name="description" content="Calculate your Home, Car, or Personal Loan EMI instantly with Yug EMI Pro. Get monthly breakdown, total interest details, and download Amortization Schedule PDF for Free.">
+<meta name="keywords" content="emi calculator, loan calculator india, home loan emi calculator, car loan emi, amortization schedule pdf, personal loan interest calculator, free emi tool">
+
+<link rel="canonical" href="https://yugtools.in/emicalculator.html" />
+
+<meta property="og:title" content="Fastest EMI Calculator with PDF Schedule - YugTools">
+<meta property="og:description" content="Plan your loan easily! Calculate EMI, check total interest, and download your full repayment schedule in PDF. 100% Free & Offline capable.">
+<meta property="og:url" content="https://yugtools.in/emicalculator.html">
+<meta property="og:type" content="website">
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yug EMI Pro</title>
+    
+    <!-- Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #f59e0b; /* Gold/Orange */
+            --secondary: #3b82f6;
+            --accent: #10b981;
+            --border: rgba(255,255,255,0.1);
+            --gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* HEADER */
+        header {
+            padding: 15px 20px;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .brand { font-size: 1.2rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+
+        .content { flex: 1; padding: 20px; padding-bottom: 20px; }
+
+        /* CARDS */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* INPUT SLIDERS */
+        .input-group { margin-bottom: 25px; }
+        .label-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.9rem; color: var(--text-muted); align-items: center; }
+        
+        /* Input Box Style */
+        .val-box { 
+            background: rgba(0,0,0,0.3); border: 1px solid var(--border); 
+            color: var(--primary); font-weight: bold; padding: 5px 10px; 
+            border-radius: 5px; width: 100px; text-align: center;
+            font-size: 1rem; outline: none;
+        }
+        .val-box:focus { border-color: var(--primary); }
+        
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none; width: 100%; height: 6px; 
+            background: rgba(255,255,255,0.1); border-radius: 5px; outline: none; margin-top: 5px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 20px; height: 20px;
+            background: var(--primary); border-radius: 50%; cursor: pointer;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+            transition: transform 0.2s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+        /* TOGGLE SWITCH (Year/Month) */
+        .toggle-container { display: flex; background: rgba(0,0,0,0.3); border-radius: 20px; padding: 2px; width: fit-content; border: 1px solid var(--border); margin-left: auto; margin-right: 10px; }
+        .toggle-btn { padding: 5px 15px; border-radius: 18px; font-size: 0.8rem; cursor: pointer; color: var(--text-muted); transition: 0.3s; }
+        .toggle-btn.active { background: var(--primary); color: #000; font-weight: bold; }
+
+        /* RESULT SECTION */
+        .result-box { text-align: center; margin-bottom: 20px; }
+        .emi-label { font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .emi-value { 
+            font-size: 2.5rem; font-weight: 900; color: var(--primary); 
+            text-shadow: 0 0 20px rgba(245, 158, 11, 0.3); margin: 5px 0;
+        }
+        
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .summary-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; text-align: center; border-left: 3px solid var(--text-muted); }
+        .summary-item.interest { border-color: var(--secondary); }
+        .summary-item.total { border-color: var(--accent); }
+        .sum-lbl { font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 5px; }
+        .sum-val { font-size: 1.1rem; font-weight: bold; }
+
+        /* CHART */
+        .chart-container { position: relative; height: 220px; width: 100%; display: flex; justify-content: center; margin-bottom: 20px; }
+
+        /* TABLE */
+        .table-container { overflow-x: auto; max-height: 400px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { text-align: left; color: var(--primary); padding: 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--card-bg); }
+        td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); }
+        
+        /* BUTTONS */
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 1rem; margin-top: 10px; transition: 0.3s; }
+        .btn-primary { background: var(--gradient); color: white; box-shadow: 0 5px 15px rgba(245, 158, 11, 0.3); }
+        .btn-outline { background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted); }
+        
+        /* FOOTER - FIXED VISIBILITY */
+        footer {
+            margin-top: auto; padding: 20px; text-align: center;
+            border-top: 1px solid var(--border); background: #050505;
+            padding-bottom: 80px; /* Added padding to clear nav bar */
+        }
+        .rainbow-text {
+            font-weight: 800;
+            background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff);
+            -webkit-background-clip: text; color: transparent;
+            animation: rainbow 5s linear infinite;
+            background-size: 400%;
+        }
+        @keyframes rainbow { 0% {background-position: 0% 50%} 100% {background-position: 100% 50%} }
+
+        /* TABS */
+        .view { display: none; animation: fadeIn 0.4s; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* NAV BAR */
+        .nav-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: rgba(20, 20, 20, 0.9); backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+            padding: 10px 0; z-index: 100;
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); font-size: 0.7rem; padding: 5px; cursor: pointer; transition: 0.3s; }
+        .nav-item i { font-size: 1.3rem; margin-bottom: 3px; }
+        .nav-item.active { color: var(--primary); transform: translateY(-3px); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand"><i class="fas fa-calculator"></i> Yug EMI Pro</div>
+    </header>
+
+    <div class="content">
+
+        <!-- VIEW 1: CALCULATOR -->
+        <div id="view-calc" class="view active">
+            
+            <!-- INPUT CARD -->
+            <div class="card">
+                <!-- Amount -->
+                <div class="input-group">
+                    <div class="label-row">
+                        <span>Loan Amount (₹)</span>
+                        <input type="number" class="val-box" id="inputAmount" value="1000000">
+                    </div>
+                    <input type="range" id="rangeAmount" min="10000" max="10000000" step="10000" value="1000000">
+                </div>
+
+                <!-- Interest -->
+                <div class="input-group">
+                    <div class="label-row">
+                        <span>Interest Rate (% P.A)</span>
+                        <div class="val-box" style="background:transparent; border:none; text-align:right; width:auto;" id="dispRate">10.5</div>
+                    </div>
+                    <input type="range" id="rangeRate" min="1" max="30" step="0.1" value="10.5">
+                </div>
+
+                <!-- Tenure -->
+                <div class="input-group">
+                    <div class="label-row">
+                        <span>Tenure</span>
+                        <div class="toggle-container">
+                            <div class="toggle-btn active" id="btnYr" onclick="setTenureMode('YR')">Yr</div>
+                            <div class="toggle-btn" id="btnMo" onclick="setTenureMode('MO')">Mo</div>
+                        </div>
+                        <input type="number" class="val-box" id="inputTenure" value="5">
+                    </div>
+                    <input type="range" id="rangeTenure" min="1" max="30" step="1" value="5">
+                </div>
+            </div>
+
+            <!-- RESULT CARD -->
+            <div class="card">
+                <div class="result-box">
+                    <div class="emi-label">Your Monthly EMI</div>
+                    <div class="emi-value" id="resEMI">₹0</div>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="emiChart"></canvas>
+                </div>
+
+                <div class="summary-grid">
+                    <div class="summary-item interest">
+                        <span class="sum-lbl">Total Interest</span>
+                        <div class="sum-val" id="resInterest" style="color:var(--secondary)">₹0</div>
+                    </div>
+                    <div class="summary-item total">
+                        <span class="sum-lbl">Total Payment</span>
+                        <div class="sum-val" id="resTotal" style="color:var(--accent)">₹0</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- VIEW 2: SCHEDULE TABLE -->
+        <div id="view-table" class="view">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h3 style="color:var(--primary)">Amortization Schedule</h3>
+                    <button class="btn-outline" style="width:auto; font-size:0.8rem; padding:5px 10px;" onclick="exportPDF()">
+                        <i class="fas fa-file-pdf"></i> PDF
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table id="scheduleTable">
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Principal</th>
+                                <th>Interest</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody><!-- JS Populated --></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        <div class="rainbow-text">Made By YugTools</div>
+        <p style="font-size:0.7rem; color:#555; margin-top:5px;">© 2025 YugTools Inc.</p>
+    </footer>
+
+    <!-- NAV BAR -->
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="nav('calc', this)">
+            <i class="fas fa-sliders-h"></i><span>Calculator</span>
+        </div>
+        <div class="nav-item" onclick="nav('table', this)">
+            <i class="fas fa-table"></i><span>Schedule</span>
+        </div>
+    </div>
+
+    <script>
+        // STATE
+        let loanAmount = 1000000;
+        let interestRate = 10.5;
+        let tenure = 5;
+        let tenureMode = 'YR'; // YR or MO
+        let myChart = null;
+
+        // DOM ELEMENTS
+        const elRangeAmt = document.getElementById('rangeAmount');
+        const elInputAmt = document.getElementById('inputAmount');
+        
+        const elRangeRate = document.getElementById('rangeRate');
+        const dispRate = document.getElementById('dispRate');
+        
+        const elRangeTenure = document.getElementById('rangeTenure');
+        const elInputTenure = document.getElementById('inputTenure');
+
+        // INIT
+        window.onload = () => {
+            updateCalculation();
+            setupListeners();
+        };
+
+        function setupListeners() {
+            // Amount Logic
+            elRangeAmt.addEventListener('input', (e) => { 
+                loanAmount = parseInt(e.target.value); 
+                elInputAmt.value = loanAmount;
+                updateCalculation(); 
+            });
+            elInputAmt.addEventListener('input', (e) => {
+                loanAmount = parseInt(e.target.value) || 0;
+                elRangeAmt.value = loanAmount;
+                updateCalculation();
+            });
+
+            // Rate Logic
+            elRangeRate.addEventListener('input', (e) => { 
+                interestRate = parseFloat(e.target.value); 
+                updateCalculation(); 
+            });
+
+            // Tenure Logic
+            elRangeTenure.addEventListener('input', (e) => { 
+                tenure = parseInt(e.target.value); 
+                elInputTenure.value = tenure;
+                updateCalculation(); 
+            });
+            elInputTenure.addEventListener('input', (e) => {
+                tenure = parseInt(e.target.value) || 0;
+                elRangeTenure.value = tenure;
+                updateCalculation();
+            });
+        }
+
+        function setTenureMode(mode) {
+            tenureMode = mode;
+            document.getElementById('btnYr').className = mode === 'YR' ? 'toggle-btn active' : 'toggle-btn';
+            document.getElementById('btnMo').className = mode === 'MO' ? 'toggle-btn active' : 'toggle-btn';
+            
+            // Adjust Slider Limits
+            if(mode === 'YR') {
+                elRangeTenure.max = 30;
+                if(tenure > 30) tenure = 30;
+            } else {
+                elRangeTenure.max = 360;
+                if(tenure < 30) tenure = tenure * 12; // Convert existing year to month logic if reasonable
+            }
+            elRangeTenure.value = tenure;
+            elInputTenure.value = tenure;
+            updateCalculation();
+        }
+
+        function updateCalculation() {
+            // Update Static Displays
+            dispRate.innerText = interestRate;
+
+            // EMI Formula
+            const P = loanAmount;
+            const R = (interestRate / 12) / 100;
+            const N = tenureMode === 'YR' ? (tenure * 12) : tenure;
+
+            let emi = 0;
+            if (interestRate === 0) {
+                emi = P / N;
+            } else {
+                if(N > 0) emi = (P * R * Math.pow(1 + R, N)) / (Math.pow(1 + R, N) - 1);
+            }
+
+            const totalPay = emi * N;
+            const totalInt = totalPay - P;
+
+            // Update Results
+            document.getElementById('resEMI').innerText = "₹" + Math.round(emi).toLocaleString('en-IN');
+            document.getElementById('resInterest').innerText = "₹" + Math.round(totalInt).toLocaleString('en-IN');
+            document.getElementById('resTotal').innerText = "₹" + Math.round(totalPay).toLocaleString('en-IN');
+
+            updateChart(P, totalInt);
+            generateTable(P, R, N, emi);
+        }
+
+        function updateChart(principal, interest) {
+            const ctx = document.getElementById('emiChart').getContext('2d');
+            
+            if(myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Principal Amount', 'Total Interest'],
+                    datasets: [{
+                        data: [principal, interest],
+                        backgroundColor: ['#f59e0b', '#3b82f6'], // Gold & Blue
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#94a3b8', font: { family: 'Outfit' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateTable(P, R, N, emi) {
+            const tbody = document.querySelector('#scheduleTable tbody');
+            tbody.innerHTML = '';
+
+            let balance = P;
+            let totalIntY = 0;
+            let totalPrinY = 0;
+            let currentYear = new Date().getFullYear();
+
+            // Loop month by month, but summarize by year for the table to keep it short
+            for(let i = 1; i <= N; i++) {
+                const interest = balance * R;
+                const principal = emi - interest;
+                balance -= principal;
+                if(balance < 0) balance = 0;
+
+                totalIntY += interest;
+                totalPrinY += principal;
+
+                // End of year or End of Loan
+                if (i % 12 === 0 || i === N) {
+                    const tr = `
+                        <tr>
+                            <td>${currentYear}</td>
+                            <td style="color:var(--accent)">₹${Math.round(totalPrinY).toLocaleString()}</td>
+                            <td style="color:var(--secondary)">₹${Math.round(totalIntY).toLocaleString()}</td>
+                            <td>₹${Math.round(balance).toLocaleString()}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += tr;
+                    currentYear++;
+                    totalIntY = 0;
+                    totalPrinY = 0;
+                }
+            }
+        }
+
+        // --- NAVIGATION ---
+        function nav(view, el) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById('view-'+view).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // --- PDF EXPORT ---
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(22);
+            doc.setTextColor(245, 158, 11); // Primary Color
+            doc.text("YugTools EMI Report", 105, 20, { align: 'center' });
+
+            doc.setFontSize(12);
+            doc.setTextColor(0, 0, 0);
+            doc.text(`Loan Amount: Rs. ${loanAmount.toLocaleString()}`, 20, 40);
+            doc.text(`Interest Rate: ${interestRate}%`, 20, 48);
+            doc.text(`Tenure: ${tenure} ${tenureMode}`, 20, 56);
+            
+            doc.setFontSize(14);
+            doc.text(`Monthly EMI: ${document.getElementById('resEMI').innerText}`, 20, 70);
+
+            // Table Data
+            const tableRows = [];
+            document.querySelectorAll('#scheduleTable tbody tr').forEach(tr => {
+                const row = [];
+                tr.querySelectorAll('td').forEach(td => row.push(td.innerText));
+                tableRows.push(row);
+            });
+
+            doc.autoTable({
+                startY: 80,
+                head: [['Year', 'Principal Paid', 'Interest Paid', 'Balance']],
+                body: tableRows,
+                theme: 'grid',
+                headStyles: { fillColor: [245, 158, 11] }
+            });
+
+            // Footer
+            doc.setFontSize(10);
+            doc.setTextColor(150);
+            doc.text("Generated by Yug EMI Pro - Powered by YugTools", 105, 280, { align: 'center' });
+
+            doc.save('EMI_Schedule.pdf');
+        }
+
+    </script>
+</body>
+</html>
+
+
