@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Growth Tools - YugTools</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --card-bg: rgba(20, 20, 20, 0.6);
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #ffffff;
+            --text-muted: #aaa;
+            --primary: #00f2ea;
+            --secondary: #ff0050;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* --- ANIMATED BACKGROUND --- */
+        .bg-anim {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #111 0%, #000 100%);
+        }
+        .orb {
+            position: absolute; width: 300px; height: 300px;
+            background: var(--primary); filter: blur(120px); opacity: 0.15;
+            animation: float 10s infinite alternate; border-radius: 50%;
+        }
+        .orb:nth-child(2) { right: 10%; top: 20%; background: var(--secondary); animation-delay: -5s; }
+        @keyframes float { 0% { transform: translate(0, 0); } 100% { transform: translate(30px, 50px); } }
+
+        /* --- HEADER & FOOTER --- */
+        header {
+            padding: 20px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
+        }
+
+        .logo-text, .footer-text {
+            font-size: 1.8rem; font-weight: 900; text-transform: uppercase; letter-spacing: 2px;
+            background: linear-gradient(90deg, #ff0000, #ff7a00, #ffd600, #00e676, #00b0ff, #6200ea, #ff0000);
+            background-size: 400%; -webkit-background-clip: text; color: transparent;
+            animation: rainbow 6s linear infinite;
+        }
+        
+        @keyframes rainbow { 0% { background-position: 0%; } 100% { background-position: 100%; } }
+
+        footer {
+            text-align: center; padding: 30px 20px; background: #000;
+            border-top: 1px solid var(--border); margin-top: auto;
+        }
+
+        /* --- LAYOUT --- */
+        .main-container { padding: 40px 5%; flex: 1; }
+        
+        .back-btn {
+            background: none; border: 1px solid var(--border); color: var(--text-muted);
+            padding: 8px 15px; border-radius: 20px; cursor: pointer; transition: 0.3s;
+            display: flex; align-items: center; gap: 8px; font-size: 0.9rem;
+        }
+        .back-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* --- DASHBOARD GRID --- */
+        .tools-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px; margin-top: 20px;
+        }
+
+        .tool-card {
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 20px; padding: 30px 20px; text-align: center;
+            transition: 0.3s; cursor: pointer; position: relative; overflow: hidden;
+        }
+        .tool-card:hover {
+            transform: translateY(-5px); border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(0, 242, 234, 0.15);
+        }
+        .tool-card i { font-size: 2.5rem; margin-bottom: 15px; color: var(--text-muted); transition: 0.3s; }
+        .tool-card:hover i { color: var(--primary); transform: scale(1.1); }
+        .tool-card h3 { font-size: 1.2rem; margin-bottom: 5px; }
+        .tool-card p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
+        
+        .open-btn {
+            padding: 10px 25px; border: 1px solid var(--border); background: transparent;
+            color: var(--text); border-radius: 30px; font-size: 0.8rem; cursor: pointer; transition: 0.3s;
+        }
+        .tool-card:hover .open-btn { background: var(--primary); color: black; border-color: var(--primary); font-weight: bold; }
+
+        /* --- TOOL INTERFACE --- */
+        .tool-view { display: none; max-width: 800px; margin: 0 auto; animation: fadeUp 0.4s ease; }
+        .tool-view.active { display: block; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .tool-header { display: flex; align-items: center; gap: 15px; margin-bottom: 30px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+        .tool-header i { font-size: 2rem; color: var(--primary); }
+        .tool-header h2 { font-size: 1.8rem; }
+
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-size: 0.9rem; color: var(--text-muted); }
+        input, select, textarea {
+            width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+            border-radius: 10px; color: white; outline: none; font-size: 1rem; transition: 0.3s;
+        }
+        input:focus, textarea:focus { border-color: var(--primary); }
+        
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        
+        .action-btn {
+            width: 100%; padding: 12px; background: linear-gradient(90deg, var(--primary), #00c2ff);
+            border: none; border-radius: 10px; color: black; font-weight: bold; font-size: 1rem;
+            cursor: pointer; transition: 0.3s; margin-top: 10px;
+        }
+        .action-btn:hover { transform: scale(1.02); box-shadow: 0 0 15px rgba(0,242,234,0.4); }
+
+        .result-box {
+            background: #111; padding: 15px; border-radius: 10px; border: 1px solid var(--border);
+            margin-top: 20px; font-family: monospace; color: #0f0; white-space: pre-wrap; word-break: break-all;
+            position: relative; min-height: 50px;
+        }
+        .copy-btn {
+            position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.1);
+            border: none; color: white; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.7rem;
+        }
+
+        /* Tool Specifics */
+        .color-picker { height: 50px; padding: 5px; }
+        .preview-card { background: #fff; color: #333; border-radius: 10px; overflow: hidden; max-width: 500px; margin: 20px auto; display: none; }
+        .og-img { width: 100%; height: 200px; object-fit: cover; background: #eee; }
+        .og-content { padding: 15px; }
+        .og-title { font-weight: bold; font-size: 1.1rem; margin-bottom: 5px; }
+        .og-desc { font-size: 0.9rem; color: #666; }
+        .og-url { font-size: 0.8rem; color: #888; text-transform: uppercase; margin-top: 10px; }
+
+        @media (max-width: 768px) { .row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <!-- BG Animation -->
+    <div class="bg-anim"><div class="orb"></div><div class="orb"></div></div>
+
+    <!-- Header -->
+    <header>
+        <h1 class="logo-text">YugTools</h1>
+        <button class="back-btn" onclick="goHome()" id="homeBtn" style="display:none;">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </button>
+    </header>
+
+    <div class="main-container">
+        
+        <!-- DASHBOARD GRID -->
+        <div id="dashboard" class="tools-grid">
+            
+            <!-- 1. Meta Tag -->
+            <div class="tool-card" onclick="openTool('meta-gen')">
+                <i class="fas fa-tags"></i>
+                <h3>Meta Tag Generator</h3>
+                <p>SEO titles, descriptions & keywords.</p>
+                <button class="open-btn">Open Tool</button>
+            </div>
+
+            <!-- 2. Robots.txt -->
+            <div class="tool-card" onclick="openTool('robots-gen')">
+                <i class="fas fa-robot"></i>
+                <h3>Robots.txt Generator</h3>
+                <p>Control crawler access easily.</p>
+                <button class="open-btn">Open Tool</button>
+            </div>
+
+            <!-- 3. Sitemap -->
+            <div class="tool-card" onclick="openTool('sitemap-gen')">
+                <i class="fas fa-sitemap"></i>
+                <h3>XML Sitemap Builder</h3>
+                <p>Create XML sitemaps for Google.</p>
+                <button class="open-btn">Open Tool</button>
+            </div>
+
+            <!-- 4. UTM Builder -->
+            <div class="tool-card" onclick="openTool('utm-builder')">
+                <i class="fas fa-bullhorn"></i>
+                <h3>UTM Link Builder</h3>
+                <p>Track marketing campaigns.</p>
+                <button class="open-btn">Open Tool</button>
+            </div>
+
+            <!-- 5. OG Preview -->
+            <div class="tool-card" onclick="openTool('og-preview')">
+                <i class="fas fa-eye"></i>
+                <h3>Open Graph Preview</h3>
+                <p>Visualize social media shares.</p>
+                <button class="open-btn">Open Tool</button>
+            </div>
+
+            <!-- 6. Favicon -->
+            <div class="tool-card" onclick="openTool('favicon-gen')">
+                <i class="fas fa-file-image"></i>
+                <h3>Favicon Generator</h3>
+                <p>Create website icons instantly.</p>
+                <button class="open-btn">Open Tool</button>
+            </div>
+
+            <!-- 7. Keyword Extractor -->
+            <div class="tool-card" onclick="openTool('keyword-ex')">
+                <i class="fas fa-key"></i>
+                <h3>Keyword Extractor</h3>
+                <p>Find top words in text.</p>
+                <button class="open-btn">Open Tool</button>
+            </div>
+
+            <!-- 8. Text to HTML -->
+            <div class="tool-card" onclick="openTool('text-html')">
+                <i class="fas fa-code"></i>
+                <h3>Text to HTML</h3>
+                <p>Format plain text for web.</p>
+                <button class="open-btn">Open Tool</button>
+            </div>
+
+        </div>
+
+        <!-- TOOLS CONTAINER -->
+        <div id="tools-wrapper">
+
+            <!-- 1. META TAG GENERATOR -->
+            <div id="meta-gen" class="tool-view">
+                <div class="tool-header"><i class="fas fa-tags"></i><h2>Meta Tag Generator</h2></div>
+                <div class="form-group"><label>Site Title</label><input type="text" id="metaTitle" oninput="genMeta()"></div>
+                <div class="form-group"><label>Description</label><textarea id="metaDesc" oninput="genMeta()"></textarea></div>
+                <div class="form-group"><label>Keywords (comma separated)</label><input type="text" id="metaKey" oninput="genMeta()"></div>
+                <div class="form-group"><label>Author</label><input type="text" id="metaAuth" oninput="genMeta()"></div>
+                <div class="result-box" id="metaOut"></div>
+                <button class="action-btn" onclick="copyText('metaOut')">Copy Code</button>
+            </div>
+
+            <!-- 2. ROBOTS.TXT -->
+            <div id="robots-gen" class="tool-view">
+                <div class="tool-header"><i class="fas fa-robot"></i><h2>Robots.txt Generator</h2></div>
+                <div class="form-group"><label>Default Access</label><select id="robDef" onchange="genRob()"><option value="Allow">Allow All</option><option value="Disallow">Disallow All</option></select></div>
+                <div class="form-group"><label>Crawl Delay (Seconds)</label><input type="number" id="robDelay" oninput="genRob()"></div>
+                <div class="form-group"><label>Sitemap URL</label><input type="text" id="robSite" oninput="genRob()"></div>
+                <div class="result-box" id="robOut">User-agent: *<br>Allow: /</div>
+                <button class="action-btn" onclick="copyText('robOut')">Copy Code</button>
+            </div>
+
+            <!-- 3. XML SITEMAP -->
+            <div id="sitemap-gen" class="tool-view">
+                <div class="tool-header"><i class="fas fa-sitemap"></i><h2>Sitemap Generator</h2></div>
+                <div class="form-group"><label>Enter URLs (One per line)</label><textarea id="siteUrls" rows="5" placeholder="https://example.com/page1"></textarea></div>
+                <button class="action-btn" onclick="genSitemap()">Generate XML</button>
+                <div class="result-box" id="siteOut"></div>
+                <button class="action-btn" onclick="copyText('siteOut')">Copy XML</button>
+            </div>
+
+            <!-- 4. UTM BUILDER -->
+            <div id="utm-builder" class="tool-view">
+                <div class="tool-header"><i class="fas fa-bullhorn"></i><h2>UTM Link Builder</h2></div>
+                <div class="form-group"><label>Website URL</label><input type="text" id="utmUrl" oninput="genUTM()"></div>
+                <div class="row">
+                    <div class="form-group"><label>Source (e.g. google)</label><input type="text" id="utmSrc" oninput="genUTM()"></div>
+                    <div class="form-group"><label>Medium (e.g. cpc)</label><input type="text" id="utmMed" oninput="genUTM()"></div>
+                </div>
+                <div class="form-group"><label>Campaign Name</label><input type="text" id="utmCamp" oninput="genUTM()"></div>
+                <div class="result-box" id="utmOut"></div>
+                <button class="action-btn" onclick="copyText('utmOut')">Copy Link</button>
+            </div>
+
+            <!-- 5. OG PREVIEW -->
+            <div id="og-preview" class="tool-view">
+                <div class="tool-header"><i class="fas fa-eye"></i><h2>Open Graph Preview</h2></div>
+                <div class="form-group"><label>Title</label><input type="text" id="ogTitle" oninput="updateOG()"></div>
+                <div class="form-group"><label>Description</label><textarea id="ogDesc" oninput="updateOG()"></textarea></div>
+                <div class="form-group"><label>Image URL</label><input type="text" id="ogImg" oninput="updateOG()" placeholder="https://..."></div>
+                <div class="form-group"><label>Site URL</label><input type="text" id="ogUrl" oninput="updateOG()"></div>
+                
+                <div class="preview-card" id="ogCard">
+                    <img src="" id="ogPImg" class="og-img" style="display:none">
+                    <div class="og-content">
+                        <div class="og-title" id="ogPTitle">Title Here</div>
+                        <div class="og-desc" id="ogPDesc">Description...</div>
+                        <div class="og-url" id="ogPUrl">EXAMPLE.COM</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. FAVICON GEN -->
+            <div id="favicon-gen" class="tool-view">
+                <div class="tool-header"><i class="fas fa-file-image"></i><h2>Favicon Generator</h2></div>
+                <div class="row">
+                    <div class="form-group"><label>Text / Initial</label><input type="text" id="favText" maxlength="2" value="Y"></div>
+                    <div class="form-group"><label>Background</label><input type="color" id="favBg" class="color-picker" value="#00f2ea"></div>
+                </div>
+                <button class="action-btn" onclick="genFavicon()">Preview & Download</button>
+                <div style="margin-top:20px; text-align:center;">
+                    <canvas id="favCanvas" width="64" height="64" style="border:1px solid #fff; border-radius:10px;"></canvas>
+                </div>
+                <button class="action-btn" onclick="downloadFav()">Download .ICO</button>
+            </div>
+
+            <!-- 7. KEYWORD EXTRACTOR -->
+            <div id="keyword-ex" class="tool-view">
+                <div class="tool-header"><i class="fas fa-key"></i><h2>Keyword Extractor</h2></div>
+                <div class="form-group"><label>Paste Text</label><textarea id="keyText" rows="5"></textarea></div>
+                <button class="action-btn" onclick="extractKeys()">Extract Keywords</button>
+                <div class="result-box" id="keyOut"></div>
+            </div>
+
+            <!-- 8. TEXT TO HTML -->
+            <div id="text-html" class="tool-view">
+                <div class="tool-header"><i class="fas fa-code"></i><h2>Text to HTML</h2></div>
+                <div class="form-group"><label>Paste Text</label><textarea id="rawText" rows="5" oninput="convHtml()"></textarea></div>
+                <div class="result-box" id="htmlOut"></div>
+                <button class="action-btn" onclick="copyText('htmlOut')">Copy HTML</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <footer>
+        <div class="footer-text">Made by YugTools</div>
+    </footer>
+
+    <script>
+        // Navigation
+        function openTool(id) {
+            document.getElementById('dashboard').style.display = 'none';
+            document.querySelectorAll('.tool-view').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.getElementById('homeBtn').style.display = 'flex';
+        }
+
+        function goHome() {
+            document.querySelectorAll('.tool-view').forEach(el => el.classList.remove('active'));
+            document.getElementById('dashboard').style.display = 'grid';
+            document.getElementById('homeBtn').style.display = 'none';
+        }
+
+        function copyText(id) {
+            const txt = document.getElementById(id).innerText;
+            navigator.clipboard.writeText(txt);
+            alert("Copied to clipboard!");
+        }
+
+        // 1. Meta Gen Logic
+        function genMeta() {
+            const t = document.getElementById('metaTitle').value;
+            const d = document.getElementById('metaDesc').value;
+            const k = document.getElementById('metaKey').value;
+            const a = document.getElementById('metaAuth').value;
+            let code = `<meta charset="UTF-8">\n`;
+            if(t) code += `<title>${t}</title>\n`;
+            if(d) code += `<meta name="description" content="${d}">\n`;
+            if(k) code += `<meta name="keywords" content="${k}">\n`;
+            if(a) code += `<meta name="author" content="${a}">`;
+            document.getElementById('metaOut').innerText = code;
+        }
+
+        // 2. Robots Logic
+        function genRob() {
+            const def = document.getElementById('robDef').value;
+            const del = document.getElementById('robDelay').value;
+            const site = document.getElementById('robSite').value;
+            let code = "User-agent: *\n";
+            code += def === 'Allow' ? "Allow: /\n" : "Disallow: /\n";
+            if(del) code += `Crawl-delay: ${del}\n`;
+            if(site) code += `Sitemap: ${site}`;
+            document.getElementById('robOut').innerText = code;
+        }
+
+        // 3. Sitemap Logic
+        function genSitemap() {
+            const urls = document.getElementById('siteUrls').value.split('\n');
+            let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
+            urls.forEach(u => {
+                if(u.trim()) xml += `  <url>\n    <loc>${u.trim()}</loc>\n    <priority>0.8</priority>\n  </url>\n`;
+            });
+            xml += `</urlset>`;
+            document.getElementById('siteOut').innerText = xml;
+        }
+
+        // 4. UTM Logic
+        function genUTM() {
+            const u = document.getElementById('utmUrl').value;
+            const s = document.getElementById('utmSrc').value;
+            const m = document.getElementById('utmMed').value;
+            const c = document.getElementById('utmCamp').value;
+            if(u) {
+                let final = `${u}?utm_source=${s}&utm_medium=${m}&utm_campaign=${c}`;
+                document.getElementById('utmOut').innerText = final;
+            }
+        }
+
+        // 5. OG Preview Logic
+        function updateOG() {
+            document.getElementById('ogCard').style.display = 'block';
+            document.getElementById('ogPTitle').innerText = document.getElementById('ogTitle').value || 'Title';
+            document.getElementById('ogPDesc').innerText = document.getElementById('ogDesc').value || 'Description...';
+            document.getElementById('ogPUrl').innerText = (document.getElementById('ogUrl').value || 'example.com').toUpperCase();
+            const img = document.getElementById('ogImg').value;
+            const imgEl = document.getElementById('ogPImg');
+            if(img) { imgEl.src = img; imgEl.style.display='block'; } else { imgEl.style.display='none'; }
+        }
+
+        // 6. Favicon Logic
+        function genFavicon() {
+            const c = document.getElementById('favCanvas');
+            const ctx = c.getContext('2d');
+            const txt = document.getElementById('favText').value;
+            const bg = document.getElementById('favBg').value;
+            
+            ctx.fillStyle = bg;
+            ctx.fillRect(0,0,64,64);
+            ctx.fillStyle = "white";
+            ctx.font = "bold 40px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(txt, 32, 32);
+        }
+        function downloadFav() {
+            const link = document.createElement('a');
+            link.download = 'favicon.png';
+            link.href = document.getElementById('favCanvas').toDataURL();
+            link.click();
+        }
+
+        // 7. Keyword Logic
+        function extractKeys() {
+            const txt = document.getElementById('keyText').value.toLowerCase();
+            const words = txt.match(/\b\w+\b/g);
+            const counts = {};
+            if(words) {
+                words.forEach(w => { if(w.length>3) counts[w] = (counts[w]||0)+1; });
+                const sorted = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]).slice(0,10);
+                document.getElementById('keyOut').innerText = "Top Keywords:\n" + sorted.join(', ');
+            }
+        }
+
+        // 8. Text to HTML
+        function convHtml() {
+            const t = document.getElementById('rawText').value;
+            const html = t.split('\n').map(line => line.trim() ? `<p>${line}</p>` : '<br>').join('\n');
+            document.getElementById('htmlOut').innerText = html;
+        }
+
+    </script>
+</body>
+</html>
