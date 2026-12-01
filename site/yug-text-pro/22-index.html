@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Yug Text Pro</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --card-bg: #121212;
+            --border: rgba(255,255,255,0.08);
+            --text: #e0e0e0;
+            --primary: #00f2ea;
+            --secondary: #ff0050;
+            --accent: #7000ff;
+            --muted: #888;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Outfit',sans-serif}
+        body{background:var(--bg-dark);color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+            background-image:radial-gradient(circle at 10% 20%, rgba(0,242,234,0.04) 0%, transparent 20%),radial-gradient(circle at 90% 80%, rgba(112,0,255,0.03) 0%, transparent 20%);}
+        header{padding:15px 20px;background:rgba(0,0,0,0.8);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);display:flex;justify-content:center;align-items:center;position:sticky;top:0;z-index:100}
+        .brand{font-size:1.4rem;font-weight:800;background:linear-gradient(90deg,var(--primary),var(--secondary));-webkit-background-clip:text;color:transparent}
+        .container{flex:1;padding:20px;max-width:1200px;margin:0 auto;width:100%;display:grid;grid-template-columns:1fr 320px;gap:20px}
+        .editor-section{display:flex;flex-direction:column;gap:14px;height:calc(100vh - 160px)}
+        .text-box-wrapper{flex:1;display:flex;flex-direction:column;background:var(--card-bg);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+        .box-header{padding:10px 14px;background:rgba(255,255,255,0.03);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:0.85rem}
+        .box-actions i{cursor:pointer;margin-left:12px;transition:0.2s}
+        .box-actions i:hover{color:var(--primary)}
+        textarea{flex:1;width:100%;background:transparent;border:none;color:var(--text);padding:14px;resize:none;outline:none;font-family:'Courier New',monospace;font-size:1rem}
+        .tools-sidebar{background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:12px;overflow-y:auto;height:calc(100vh - 160px)}
+        .tool-category{font-size:0.75rem;color:var(--primary);text-transform:uppercase;margin:12px 0 8px 0;font-weight:700;letter-spacing:1px}
+        .tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .btn-tool{padding:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:#ccc;border-radius:8px;cursor:pointer;font-size:0.85rem;display:flex;align-items:center;gap:8px}
+        .btn-tool:hover{background:rgba(0,242,234,0.06);border-color:var(--primary);color:white}
+        .btn-tool i{width:16px}
+        .stats-bar{background:#000;border-top:1px solid var(--border);padding:10px 20px;display:flex;gap:20px;font-size:0.85rem;color:var(--muted)}
+        .stat b{color:var(--text);margin-right:6px}
+        .rainbow-text{font-weight:900;background:linear-gradient(90deg,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff);background-size:400%;-webkit-background-clip:text;color:transparent;animation:rainbow 5s linear infinite;display:block;text-align:center;padding:12px;font-size:0.85rem}
+        @keyframes rainbow{0%{background-position:0%}100%{background-position:100%}}
+        @media(max-width:900px){.container{grid-template-columns:1fr;height:auto}.editor-section{height:auto}.tools-sidebar{height:auto;max-height:420px}}
+        /* small modal for freq */
+        .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index:2000; background: rgba(0,0,0,0.6); }
+        .modal.open { display:flex; }
+        .modal-box { background: #111; border: 1px solid var(--border); padding: 16px; border-radius: 10px; width: 90%; max-width: 600px; color: var(--text); max-height: 80vh; overflow:auto }
+        .modal-box h3{margin-bottom:10px}
+        .modal-close{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer}
+        .small-btn{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer}
+    </style>
+</head>
+<body>
+
+<header><div class="brand"><i class="fas fa-align-left"></i> Yug Text Pro</div></header>
+
+<div class="container">
+    <div class="editor-section">
+
+        <!-- Input -->
+        <div class="text-box-wrapper">
+            <div class="box-header">
+                <span><i class="fas fa-pen"></i> INPUT</span>
+                <div class="box-actions">
+                    <i class="fas fa-paste" onclick="pasteText()" title="Paste"></i>
+                    <i class="fas fa-undo" onclick="restoreAutosave()" title="Restore Autosaved"></i>
+                    <i class="fas fa-trash-alt" onclick="confirmClear('input')" title="Clear"></i>
+                </div>
+            </div>
+            <textarea id="inputText" placeholder="Type or paste your text here..." oninput="updateStats()"></textarea>
+        </div>
+
+        <!-- Output -->
+        <div class="text-box-wrapper">
+            <div class="box-header">
+                <span><i class="fas fa-code"></i> OUTPUT</span>
+                <div class="box-actions">
+                    <i class="fas fa-play" id="ttsPlay" onclick="speakOutput()" title="Play (TTS)"></i>
+                    <i class="fas fa-stop" id="ttsStop" onclick="stopSpeech()" title="Stop (TTS)"></i>
+                    <i class="fas fa-copy" onclick="copyText()" title="Copy"></i>
+                    <i class="fas fa-download" onclick="downloadText()" title="Download"></i>
+                </div>
+            </div>
+            <textarea id="outputText" placeholder="Result will appear here..." readonly></textarea>
+        </div>
+
+    </div>
+
+    <!-- Sidebar -->
+    <div class="tools-sidebar">
+
+        <div class="tool-category">Case Converters</div>
+        <div class="tool-grid">
+            <button class="btn-tool" onclick="transform('upper')"><i class="fas fa-arrow-up"></i> UPPERCASE</button>
+            <button class="btn-tool" onclick="transform('lower')"><i class="fas fa-arrow-down"></i> lowercase</button>
+            <button class="btn-tool" onclick="transform('title')"><i class="fas fa-heading"></i> Title Case</button>
+            <button class="btn-tool" onclick="transform('sentence')"><i class="fas fa-font"></i> Sentence case</button>
+        </div>
+
+        <div class="tool-category">Cleaners</div>
+        <div class="tool-grid">
+            <button class="btn-tool" onclick="transform('trimSpace')"><i class="fas fa-ruler-horizontal"></i> Trim Spaces</button>
+            <button class="btn-tool" onclick="transform('removeLines')"><i class="fas fa-level-up-alt"></i> Remove Lines</button>
+            <button class="btn-tool" onclick="transform('stripHtml')"><i class="fas fa-code"></i> Strip HTML</button>
+            <button class="btn-tool" onclick="transform('removePunct')"><i class="fas fa-ban"></i> Remove Punctuation</button>
+        </div>
+
+        <div class="tool-category">Encoders / Decoders</div>
+        <div class="tool-grid">
+            <button class="btn-tool" onclick="transform('b64enc')"><i class="fas fa-lock"></i> Base64 Enc</button>
+            <button class="btn-tool" onclick="transform('b64dec')"><i class="fas fa-lock-open"></i> Base64 Dec</button>
+            <button class="btn-tool" onclick="transform('urlEnc')"><i class="fas fa-globe"></i> URL Enc</button>
+            <button class="btn-tool" onclick="transform('urlDec')"><i class="fas fa-globe-americas"></i> URL Dec</button>
+        </div>
+
+        <div class="tool-category">Developer</div>
+        <div class="tool-grid">
+            <button class="btn-tool" onclick="transform('jsonFmt')"><i class="fas fa-brackets-curly"></i> JSON Format</button>
+            <button class="btn-tool" onclick="transform('jsonMin')"><i class="fas fa-compress"></i> JSON Minify</button>
+            <button class="btn-tool" onclick="transform('binEnc')"><i class="fas fa-microchip"></i> Text to Bin</button>
+            <button class="btn-tool" onclick="transform('binDec')"><i class="fas fa-language"></i> Bin to Text</button>
+        </div>
+
+        <div class="tool-category">Lines & Words</div>
+        <div class="tool-grid">
+            <button class="btn-tool" onclick="removeDuplicateLines()"><i class="fas fa-filter"></i> Remove Duplicate Lines</button>
+            <button class="btn-tool" onclick="sortLines('asc')"><i class="fas fa-sort-alpha-down"></i> Sort Lines A→Z</button>
+            <button class="btn-tool" onclick="sortLines('desc')"><i class="fas fa-sort-alpha-down-alt"></i> Sort Lines Z→A</button>
+            <button class="btn-tool" onclick="removeDuplicateWords()"><i class="fas fa-eraser"></i> Remove Duplicate Words</button>
+        </div>
+
+        <div class="tool-category">Find / Replace / Misc</div>
+        <div class="tool-grid">
+            <button class="btn-tool" onclick="openFindReplace()"><i class="fas fa-search"></i> Find & Replace</button>
+            <button class="btn-tool" onclick="transform('reverse')"><i class="fas fa-history"></i> Reverse Text</button>
+            <button class="btn-tool" onclick="transform('flip')"><i class="fas fa-retweet"></i> Flip Text</button>
+            <button class="btn-tool" onclick="transform('slugify')"><i class="fas fa-link"></i> Slugify</button>
+        </div>
+
+        <div class="tool-category">Security & Fun</div>
+        <div class="tool-grid">
+            <button class="btn-tool" onclick="transform('sha256')"><i class="fas fa-shield-alt"></i> SHA-256 Hash</button>
+            <button class="btn-tool" onclick="transform('morse')"><i class="fas fa-broadcast-tower"></i> Text → Morse</button>
+            <button class="btn-tool" onclick="transform('morseDecode')"><i class="fas fa-broadcast-tower"></i> Morse → Text</button>
+            <button class="btn-tool" onclick="transform('morseTest')"><i class="fas fa-check-circle"></i> Morse Test</button>
+        </div>
+
+        <div class="tool-category">Analytics</div>
+        <div class="tool-grid">
+            <button class="btn-tool" onclick="showWordFrequency()"><i class="fas fa-chart-bar"></i> Word Frequency</button>
+            <button class="btn-tool" onclick="transform('keywordDensity')"><i class="fas fa-key"></i> Keyword Density</button>
+            <button class="btn-tool" onclick="transform('readTime')"><i class="fas fa-clock"></i> Reading Time</button>
+            <button class="btn-tool" onclick="clearAllData()"><i class="fas fa-broom"></i> Clear Autosave</button>
+        </div>
+
+    </div>
+</div>
+
+<div class="stats-bar">
+    <div class="stat"><b id="charCount">0</b> Characters</div>
+    <div class="stat"><b id="wordCount">0</b> Words</div>
+    <div class="stat"><b id="lineCount">0</b> Lines</div>
+    <div class="stat"><b id="avgWord">0</b> Avg Word Len</div>
+    <div class="stat"><b id="readTime">0</b> min read</div>
+</div>
+
+<div class="rainbow-text">Made By YugTools</div>
+
+<!-- Modal for Word Frequency & Find/Replace -->
+<div id="modal" class="modal">
+    <div class="modal-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3 id="modalTitle">Top Words</h3>
+            <button class="modal-close" onclick="closeModal()">Close ✕</button>
+        </div>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+/* ============================
+   Core References
+   ============================ */
+const inputEl = document.getElementById('inputText');
+const outputEl = document.getElementById('outputText');
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+
+let autosaveTimer = null;
+let speechUtterance = null;
+
+/* ============================
+   Autosave / Restore
+   ============================ */
+function autosave() {
+    try {
+        localStorage.setItem('yug_text_autosave', inputEl.value);
+        //console.log('autosaved');
+    } catch(e){}
+}
+function restoreAutosave(){
+    const v = localStorage.getItem('yug_text_autosave');
+    if(v){
+        inputEl.value = v;
+        updateStats();
+        alert('Autosave restored.');
+    } else alert('No autosave found.');
+}
+function clearAllData(){
+    if(confirm('Clear autosaved data permanently?')) {
+        localStorage.removeItem('yug_text_autosave');
+        alert('Autosave cleared.');
+    }
+}
+
+/* autosave every 10s */
+setInterval(autosave, 10000);
+
+/* ============================
+   Stats & Helpers
+   ============================ */
+function updateStats(){
+    const text = inputEl.value || '';
+    const chars = text.length;
+    const words = text.trim()==='' ? 0 : text.trim().split(/\s+/).length;
+    const lines = text === '' ? 0 : text.split(/\r\n|\r|\n/).length;
+    const avgWord = words === 0 ? 0 : (text.replace(/\s+/g,'').length / words).toFixed(2);
+    const readMin = Math.max(0, Math.round(words / 200)); // approximated at 200 wpm
+    
+    document.getElementById('charCount').innerText = chars;
+    document.getElementById('wordCount').innerText = words;
+    document.getElementById('lineCount').innerText = lines;
+    document.getElementById('avgWord').innerText = avgWord;
+    document.getElementById('readTime').innerText = readMin;
+
+    // autosave small state (not too often)
+}
+
+/* ============================
+   Transform Dispatcher
+   ============================ */
+async function transform(type){
+    const text = inputEl.value || '';
+    if(!text && ['morse','morseDecode','morseTest','readTime','keywordDensity'].indexOf(type) === -1) return alert('Please add input text first.');
+
+    let result = '';
+
+    try {
+        switch(type){
+            // Cases
+            case 'upper': result = text.toUpperCase(); break;
+            case 'lower': result = text.toLowerCase(); break;
+            case 'title': result = toTitleCase(text); break;
+            case 'sentence': result = toSentenceCase(text); break;
+
+            // Cleaners
+            case 'trimSpace': result = text.replace(/\s+/g,' ').trim(); break;
+            case 'removeLines': result = text.replace(/(\r\n|\n|\r)/gm, " "); break;
+            case 'stripHtml': result = text.replace(/<\/?[^>]+(>|$)/g, ""); break;
+            case 'removePunct': result = text.replace(/[^\w\s]|_/g, '').replace(/\s+/g,' '); break;
+
+            // Encoders
+            case 'b64enc': result = btoa(unescape(encodeURIComponent(text))); break;
+            case 'b64dec': result = decodeURIComponent(escape(atob(text))); break;
+            case 'urlEnc': result = encodeURIComponent(text); break;
+            case 'urlDec': result = decodeURIComponent(text); break;
+
+            // Dev
+            case 'jsonFmt': result = JSON.stringify(JSON.parse(text), null, 4); break;
+            case 'jsonMin': result = JSON.stringify(JSON.parse(text)); break;
+            case 'binEnc': result = text.split('').map(c=>c.charCodeAt(0).toString(2).padStart(8,'0')).join(' '); break;
+            case 'binDec': result = text.split(' ').map(b=>String.fromCharCode(parseInt(b,2))).join(''); break;
+
+            // Fun
+            case 'reverse': result = text.split('').reverse().join(''); break;
+            case 'flip': result = flipText(text); break;
+
+            // Security
+            case 'sha256': result = await sha256Hex(text); break;
+
+            // Morse
+            case 'morse': result = textToMorse(text); break;
+            case 'morseDecode': result = morseToText(text); break;
+            case 'morseTest': result = 'Morse decode ready — use Morse → Text button.'; break;
+
+            // Analytics / misc that operate on input and show in output
+            case 'keywordDensity':
+                result = computeKeywordDensity(text); // returns string
+                break;
+            case 'readTime':
+                result = `Approx. reading time: ${Math.max(0, Math.round((text.trim()===''?0:text.trim().split(/\s+/).length)/200))} min`;
+                break;
+            default:
+                result = 'Operation not supported.';
+        }
+    } catch(e){
+        result = 'Error: Invalid input or operation - ' + (e.message || e);
+    }
+
+    outputEl.value = result;
+    updateStats();
+}
+
+/* ============================
+   New Utility Functions
+   ============================ */
+function toTitleCase(str){
+    return str.toLowerCase().replace(/\b\w/g, s=>s.toUpperCase());
+}
+function toSentenceCase(str){
+    return str.toLowerCase().replace(/(^\s*\w|[\.\!\?]\s*\w)/g, c => c.toUpperCase());
+}
+function flipText(text){
+    const flipTable = { 'a':'ɐ','b':'q','c':'ɔ','d':'p','e':'ǝ','f':'ɟ','g':'ƃ','h':'ɥ','i':'ᴉ','j':'ɾ','k':'ʞ','l':'l','m':'ɯ','n':'u','o':'o','p':'d','q':'b','r':'ɹ','s':'s','t':'ʇ','u':'n','v':'ʌ','w':'ʍ','x':'x','y':'ʎ','z':'z','.':'˙',',':'\'','?':'¿','!':'¡','"':',,',"'":',','<':'>','>':'<','_':'‾' };
+    return text.toLowerCase().split('').map(c => flipTable[c] || c).reverse().join('');
+}
+async function sha256Hex(msg){
+    const buf = new TextEncoder().encode(msg);
+    const hash = await crypto.subtle.digest('SHA-256', buf);
+    const hex = Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2,'0')).join('');
+    return hex;
+}
+
+/* ============================
+   Morse: encode/decode
+   ============================ */
+const MORSE_TABLE = {
+ 'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
+ 'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
+ 'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..',
+ '1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.','0':'-----',
+ '.':'.-.-.-',',':'--..--','?':'..--..','!':'-.-.--','/':'-..-.','(':'-.--.',')':'-.--.-','&':'.-...',':':'---...',';':'-.-.-.','=':'-...-','+':'.-.-.','-':'-....-','_':'..--.-','"':'.-..-.','$':'...-..-','@':'.--.-.'
+};
+
+const REVERSE_MORSE = Object.fromEntries(Object.entries(MORSE_TABLE).map(([k,v]) => [v,k]));
+
+function textToMorse(text){
+    return text.toUpperCase().split('').map(ch => {
+        if(ch === ' ') return '/';
+        return MORSE_TABLE[ch] || '?';
+    }).join(' ');
+}
+
+function morseToText(morse) {
+    // Accepts . and - with spaces; words separated by '/' or '   '.
+    morse = morse.trim().replace(/\s{3,}/g, ' / '); // convert multiple spaces to word separator
+    const parts = morse.split(' ');
+    const out = parts.map(token => {
+        if(token === '/' ) return ' ';
+        if(REVERSE_MORSE[token]) return REVERSE_MORSE[token];
+        return '?';
+    }).join('');
+    return out.replace(/\s+/g,' ').trim();
+}
+
+/* ============================
+   Line / Word Utilities
+   ============================ */
+function removeDuplicateLines(){
+    const text = inputEl.value;
+    if(!text) return alert('No input');
+    const lines = text.split(/\r\n|\n|\r/);
+    const seen = new Set();
+    const res = lines.filter(l => {
+        const key = l.trim();
+        if(seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+    inputEl.value = res.join('\n');
+    updateStats();
+    alert('Duplicate lines removed.');
+}
+function sortLines(order='asc'){
+    const text = inputEl.value;
+    if(!text) return alert('No input');
+    const lines = text.split(/\r\n|\n|\r/).filter(Boolean);
+    lines.sort((a,b) => a.localeCompare(b));
+    if(order === 'desc') lines.reverse();
+    inputEl.value = lines.join('\n');
+    updateStats();
+    alert('Lines sorted: ' + (order==='asc'?'A→Z':'Z→A'));
+}
+function removeDuplicateWords(){
+    const text = inputEl.value;
+    if(!text) return alert('No input');
+    const words = text.split(/\s+/);
+    const seen = new Set();
+    const out = [];
+    for(const w of words){
+        const k = w.toLowerCase();
+        if(!seen.has(k)){ seen.add(k); out.push(w); }
+    }
+    inputEl.value = out.join(' ');
+    updateStats();
+    alert('Duplicate words removed.');
+}
+
+/* ============================
+   Find & Replace (small UI prompts)
+   ============================ */
+function openFindReplace(){
+    const find = prompt('Find (regex allowed)?', '');
+    if(find === null) return;
+    const replace = prompt('Replace with:', '');
+    if(replace === null) return;
+    try {
+        const re = new RegExp(find, 'g');
+        inputEl.value = inputEl.value.replace(re, replace);
+        updateStats();
+        alert('Replace done.');
+    } catch(e){
+        alert('Invalid regex or input: ' + e.message);
+    }
+}
+
+/* ============================
+   Word Frequency & Keyword Density
+   ============================ */
+function getWordCounts(text){
+    const words = text.toLowerCase().replace(/[^\w\s']/g,' ').split(/\s+/).filter(Boolean);
+    const map = new Map();
+    for(const w of words){
+        map.set(w, (map.get(w) || 0) + 1);
+    }
+    return Array.from(map.entries()).sort((a,b) => b[1]-a[1]);
+}
+function showWordFrequency(){
+    const text = inputEl.value || '';
+    if(!text) return alert('No input');
+    const arr = getWordCounts(text);
+    modalTitle.innerText = 'Top Words';
+    modalBody.innerHTML = `<p>Total unique words: <b>${arr.length}</b></p>` + 
+        `<ol>${arr.slice(0,50).map(([w,c]) => `<li><b>${escapeHtml(w)}</b> — ${c}</li>`).join('')}</ol>`;
+    openModal();
+}
+function computeKeywordDensity(text){
+    const arr = getWordCounts(text);
+    const totalWords = text.trim()===''?0:text.trim().split(/\s+/).length;
+    if(totalWords === 0) return 'No text';
+    const top = arr.slice(0,10).map(([w,c]) => `${w}: ${(c/totalWords*100).toFixed(2)}% (${c})`).join('\n');
+    return `Total words: ${totalWords}\n\nTop keywords:\n${top}`;
+}
+
+/* ============================
+   Modal controls
+   ============================ */
+function openModal(){ modal.classList.add('open'); }
+function closeModal(){ modal.classList.remove('open'); }
+
+/* ============================
+   Copy / Paste / Download / Clear
+   ============================ */
+function copyText(){
+    outputEl.select();
+    document.execCommand('copy');
+    alert('Copied to clipboard.');
+}
+async function pasteText(){
+    try {
+        const txt = await navigator.clipboard.readText();
+        inputEl.value = txt;
+        updateStats();
+    } catch(e){
+        alert('Paste failed: ' + e.message);
+    }
+}
+function confirmClear(target){
+    if(confirm('Clear text?')) {
+        if(target === 'input') inputEl.value = '';
+        else outputEl.value = '';
+        updateStats();
+    }
+}
+function downloadText(){
+    const text = outputEl.value || '';
+    if(!text) return alert('No output to download');
+    const blob = new Blob([text], {type:'text/plain'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'YugText_Output.txt';
+    a.click();
+}
+
+/* ============================
+   Text-to-Speech (TTS)
+   ============================ */
+function speakOutput(){
+    const text = outputEl.value || inputEl.value || '';
+    if(!text) return alert('No text to speak');
+    stopSpeech();
+    speechUtterance = new SpeechSynthesisUtterance(text);
+    speechUtterance.rate = 1;
+    speechUtterance.pitch = 1;
+    speechUtterance.lang = 'en-US';
+    window.speechSynthesis.speak(speechUtterance);
+}
+function stopSpeech(){
+    try { window.speechSynthesis.cancel(); } catch(e){}
+}
+
+/* ============================
+   Misc Helpers
+   ============================ */
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ============================
+   Initialize
+   ============================ */
+(function init(){
+    const saved = localStorage.getItem('yug_text_autosave');
+    if(saved) inputEl.value = saved;
+    updateStats();
+})();
+</script>
+
+</body>
+</html>
