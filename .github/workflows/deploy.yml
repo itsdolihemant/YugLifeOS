@@ -32,7 +32,7 @@ jobs:
           node-version: 20
       - name: Install
         working-directory: yug-finance-manager
-        run: npm install
+        run: npm install --legacy-peer-deps
       - name: Build
         working-directory: yug-finance-manager
         run: npx vite build --base=./
