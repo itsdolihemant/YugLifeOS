@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>SIP Calculator: Calculate Mutual Fund Returns & Wealth Gain | YugTools</title>
+<meta name="description" content="Calculate the future value of your Monthly SIP investments instantly. Check total investment, estimated returns, and total wealth gain for Mutual Funds. Free & Easy to use.">
+<meta name="keywords" content="sip calculator, mutual fund return calculator, systematic investment plan, wealth calculator, monthly investment calculator, sip return estimator, free finance tools">
+
+<link rel="canonical" href="https://yugtools.in/sipcalculator.html" />
+
+<meta property="og:title" content="SIP Return Calculator - Check Your Wealth Growth">
+<meta property="og:description" content="Invest small, grow big! Calculate how much your monthly SIP can grow over 5, 10, or 20 years. Try it free on YugTools.">
+<meta property="og:url" content="https://yugtools.in/sipcalculator.html">
+<meta property="og:type" content="website">
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yug SIP & Lumpsum Pro</title>
+    
+    <!-- Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #10b981; /* Emerald Green for Wealth */
+            --secondary: #3b82f6; /* Blue for Investment */
+            --border: rgba(255,255,255,0.1);
+            --gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* HEADER */
+        header {
+            padding: 15px 20px;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .brand { font-size: 1.2rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+
+        .content { flex: 1; padding: 20px; padding-bottom: 80px; }
+
+        /* MODE SWITCHER */
+        .mode-switch {
+            display: flex; background: rgba(0,0,0,0.3);
+            border-radius: 30px; padding: 4px; margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+        .mode-btn {
+            flex: 1; padding: 10px; text-align: center;
+            border-radius: 25px; cursor: pointer; font-weight: bold;
+            color: var(--text-muted); transition: 0.3s;
+        }
+        .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); }
+
+        /* CARDS */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* INPUTS */
+        .input-group { margin-bottom: 25px; }
+        .label-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.9rem; color: var(--text-muted); align-items: center; }
+        
+        .val-box { 
+            background: rgba(0,0,0,0.3); border: 1px solid var(--border); 
+            color: var(--primary); font-weight: bold; padding: 8px 12px; 
+            border-radius: 8px; width: 120px; text-align: center;
+            font-size: 1rem; outline: none;
+        }
+        .val-box:focus { border-color: var(--primary); }
+        
+        input[type=range] {
+            -webkit-appearance: none; width: 100%; height: 6px; 
+            background: rgba(255,255,255,0.1); border-radius: 5px; outline: none; margin-top: 5px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 20px; height: 20px;
+            background: var(--primary); border-radius: 50%; cursor: pointer;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+
+        /* RESULTS */
+        .result-header { text-align: center; margin-bottom: 20px; }
+        .res-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+        .res-value { font-size: 2.5rem; font-weight: 900; color: var(--primary); margin: 5px 0; text-shadow: 0 0 20px rgba(16, 185, 129, 0.3); }
+        
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 15px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 12px; }
+        .sum-item { text-align: center; flex: 1; }
+        .sum-item:first-child { border-right: 1px solid var(--border); }
+        .sum-tit { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; }
+        .sum-num { font-size: 1.1rem; font-weight: bold; }
+
+        /* CHART */
+        .chart-container { position: relative; height: 220px; width: 100%; display: flex; justify-content: center; margin-bottom: 20px; }
+
+        /* TABLE */
+        .table-responsive { overflow-x: auto; max-height: 400px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { text-align: left; color: var(--primary); padding: 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--card-bg); }
+        td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); }
+
+        /* BUTTONS */
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 1rem; margin-top: 10px; transition: 0.3s; }
+        .btn-primary { background: var(--gradient); color: white; box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3); }
+        .btn-outline { background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted); }
+
+        /* FOOTER */
+        footer { margin-top: auto; padding: 20px; text-align: center; border-top: 1px solid var(--border); background: #050505; padding-bottom: 80px; }
+        .rainbow-text { font-weight: 800; background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff); -webkit-background-clip: text; color: transparent; animation: rainbow 5s linear infinite; background-size: 400%; }
+        @keyframes rainbow { 0% {background-position: 0% 50%} 100% {background-position: 100% 50%} }
+
+        /* NAV */
+        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(20, 20, 20, 0.9); backdrop-filter: blur(10px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0; z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); font-size: 0.7rem; padding: 5px; cursor: pointer; transition: 0.3s; }
+        .nav-item i { font-size: 1.3rem; margin-bottom: 3px; }
+        .nav-item.active { color: var(--primary); transform: translateY(-3px); }
+
+        .view { display: none; animation: fadeIn 0.4s; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand"><i class="fas fa-chart-pie"></i> Yug SIP Pro</div>
+    </header>
+
+    <div class="content">
+
+        <!-- VIEW 1: CALCULATOR -->
+        <div id="view-calc" class="view active">
+            
+            <!-- Mode Switch -->
+            <div class="mode-switch">
+                <div class="mode-btn active" id="modeSIP" onclick="setMode('SIP')">SIP (Monthly)</div>
+                <div class="mode-btn" id="modeLump" onclick="setMode('LUMP')">Lumpsum (One-Time)</div>
+            </div>
+
+            <div class="card">
+                <!-- Investment -->
+                <div class="input-group">
+                    <div class="label-row">
+                        <span id="lblAmt">Monthly Invest (₹)</span>
+                        <input type="number" class="val-box" id="inAmt" value="5000">
+                    </div>
+                    <input type="range" id="rnAmt" min="500" max="100000" step="500" value="5000">
+                </div>
+
+                <!-- Rate -->
+                <div class="input-group">
+                    <div class="label-row">
+                        <span>Expected Return (%)</span>
+                        <input type="number" class="val-box" id="inRate" value="12">
+                    </div>
+                    <input type="range" id="rnRate" min="1" max="30" step="0.1" value="12">
+                </div>
+
+                <!-- Time -->
+                <div class="input-group">
+                    <div class="label-row">
+                        <span>Time Period (Years)</span>
+                        <input type="number" class="val-box" id="inTime" value="10">
+                    </div>
+                    <input type="range" id="rnTime" min="1" max="40" step="1" value="10">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="result-header">
+                    <div class="res-label">Total Value</div>
+                    <div class="res-value" id="resTotal">₹0</div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="wealthChart"></canvas>
+                </div>
+
+                <div class="summary-row">
+                    <div class="sum-item">
+                        <span class="sum-tit">Invested Amount</span>
+                        <div class="sum-num" id="resInvested" style="color:var(--secondary)">₹0</div>
+                    </div>
+                    <div class="sum-item">
+                        <span class="sum-tit">Est. Returns</span>
+                        <div class="sum-num" id="resGains" style="color:var(--primary)">₹0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: TABLE -->
+        <div id="view-table" class="view">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h3 style="color:var(--primary)">Growth Table</h3>
+                    <button class="btn-outline" style="width:auto; padding:5px 10px; font-size:0.8rem;" onclick="exportPDF()">
+                        <i class="fas fa-file-pdf"></i> PDF
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table id="growthTable">
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Invested</th>
+                                <th>Profit</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        <div class="rainbow-text">Made By YugTools</div>
+        <p style="font-size:0.7rem; color:#555; margin-top:5px;">© 2025 YugTools Inc.</p>
+    </footer>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="nav('calc', this)">
+            <i class="fas fa-calculator"></i><span>Calculate</span>
+        </div>
+        <div class="nav-item" onclick="nav('table', this)">
+            <i class="fas fa-list-alt"></i><span>Table</span>
+        </div>
+    </div>
+
+    <script>
+        // STATE
+        let mode = 'SIP';
+        let amount = 5000;
+        let rate = 12;
+        let years = 10;
+        let chartInstance = null;
+
+        // DOM
+        const inAmt = document.getElementById('inAmt');
+        const rnAmt = document.getElementById('rnAmt');
+        const inRate = document.getElementById('inRate');
+        const rnRate = document.getElementById('rnRate');
+        const inTime = document.getElementById('inTime');
+        const rnTime = document.getElementById('rnTime');
+        const lblAmt = document.getElementById('lblAmt');
+
+        // INIT
+        window.onload = () => {
+            setupListeners();
+            calculate();
+        };
+
+        function setupListeners() {
+            // Amount
+            const updateAmt = (val) => { amount = parseInt(val)||0; inAmt.value=amount; rnAmt.value=amount; calculate(); };
+            inAmt.addEventListener('input', (e) => updateAmt(e.target.value));
+            rnAmt.addEventListener('input', (e) => updateAmt(e.target.value));
+
+            // Rate
+            const updateRate = (val) => { rate = parseFloat(val)||0; inRate.value=rate; rnRate.value=rate; calculate(); };
+            inRate.addEventListener('input', (e) => updateRate(e.target.value));
+            rnRate.addEventListener('input', (e) => updateRate(e.target.value));
+
+            // Time
+            const updateTime = (val) => { years = parseInt(val)||0; inTime.value=years; rnTime.value=years; calculate(); };
+            inTime.addEventListener('input', (e) => updateTime(e.target.value));
+            rnTime.addEventListener('input', (e) => updateTime(e.target.value));
+        }
+
+        function setMode(m) {
+            mode = m;
+            document.getElementById('modeSIP').className = m==='SIP'?'mode-btn active':'mode-btn';
+            document.getElementById('modeLump').className = m==='LUMP'?'mode-btn active':'mode-btn';
+            
+            if(m === 'SIP') {
+                lblAmt.innerText = "Monthly Invest (₹)";
+                rnAmt.max = 100000;
+                if(amount > 100000) { amount=5000; inAmt.value=5000; rnAmt.value=5000; }
+            } else {
+                lblAmt.innerText = "Total Investment (₹)";
+                rnAmt.max = 10000000; // 1 Cr for Lumpsum
+                if(amount < 5000) { amount=100000; inAmt.value=100000; rnAmt.value=100000; }
+            }
+            calculate();
+        }
+
+        function calculate() {
+            const r = rate / 100;
+            let invested = 0;
+            let totalValue = 0;
+
+            if(mode === 'SIP') {
+                // SIP Formula: P * [ (1+i)^n - 1 ] / i * (1+i)
+                const monthlyRate = r / 12;
+                const months = years * 12;
+                invested = amount * months;
+                if(rate > 0) {
+                    totalValue = amount * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) * (1 + monthlyRate);
+                } else {
+                    totalValue = invested;
+                }
+            } else {
+                // Lumpsum: P * (1+r)^n
+                invested = amount;
+                totalValue = amount * Math.pow(1 + r, years);
+            }
+
+            const gains = totalValue - invested;
+
+            // Update UI
+            document.getElementById('resTotal').innerText = "₹" + Math.round(totalValue).toLocaleString('en-IN');
+            document.getElementById('resInvested').innerText = "₹" + Math.round(invested).toLocaleString('en-IN');
+            document.getElementById('resGains').innerText = "₹" + Math.round(gains).toLocaleString('en-IN');
+
+            renderChart(invested, gains);
+            renderTable(invested, totalValue);
+        }
+
+        function renderChart(invested, gains) {
+            const ctx = document.getElementById('wealthChart').getContext('2d');
+            if(chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Invested', 'Profit'],
+                    datasets: [{
+                        data: [invested, gains],
+                        backgroundColor: ['#3b82f6', '#10b981'], // Blue & Green
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { family:'Outfit' } } }
+                    }
+                }
+            });
+        }
+
+        function renderTable(totalInv, totalVal) {
+            const tbody = document.querySelector('#growthTable tbody');
+            tbody.innerHTML = '';
+            
+            const r = rate / 100;
+            let currentVal = mode === 'LUMP' ? amount : 0;
+            let totalInvestedSoFar = mode === 'LUMP' ? amount : 0;
+
+            for(let i=1; i<=years; i++) {
+                if(mode === 'SIP') {
+                    // Approx yearly calc for table display
+                    const monthlyRate = r/12;
+                    for(let m=0; m<12; m++) {
+                        currentVal = (currentVal + amount) * (1 + monthlyRate);
+                        totalInvestedSoFar += amount;
+                    }
+                } else {
+                    currentVal = currentVal * (1 + r);
+                }
+
+                const profit = currentVal - totalInvestedSoFar;
+                
+                const row = `
+                    <tr>
+                        <td>${i}</td>
+                        <td style="color:var(--secondary)">₹${Math.round(totalInvestedSoFar).toLocaleString()}</td>
+                        <td style="color:var(--primary)">₹${Math.round(profit).toLocaleString()}</td>
+                        <td>₹${Math.round(currentVal).toLocaleString()}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            }
+        }
+
+        function nav(view, el) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById('view-'+view).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(22); doc.setTextColor(16, 185, 129);
+            doc.text(`Yug ${mode} Report`, 105, 20, {align:'center'});
+
+            doc.setFontSize(12); doc.setTextColor(0,0,0);
+            doc.text(`Invested: ${document.getElementById('resInvested').innerText}`, 20, 40);
+            doc.text(`Profit: ${document.getElementById('resGains').innerText}`, 20, 50);
+            doc.setFontSize(16); doc.setTextColor(16, 185, 129);
+            doc.text(`Maturity Value: ${document.getElementById('resTotal').innerText}`, 20, 65);
+
+            const rows = [];
+            document.querySelectorAll('#growthTable tbody tr').forEach(tr => {
+                const row = [];
+                tr.querySelectorAll('td').forEach(td => row.push(td.innerText));
+                rows.push(row);
+            });
+
+            doc.autoTable({
+                startY: 75,
+                head: [['Year', 'Invested', 'Profit', 'Value']],
+                body: rows,
+                theme: 'grid',
+                headStyles: { fillColor: [16, 185, 129] }
+            });
+
+            doc.setFontSize(10); doc.setTextColor(150);
+            doc.text("Powered by YugTools", 105, 280, {align:'center'});
+            doc.save('Wealth_Report.pdf');
+        }
+
+    </script>
+</body>
+</html>
