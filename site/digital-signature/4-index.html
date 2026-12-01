@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YugTools - Pro Signature</title>
+    <style>
+        /* --- CORE SETTINGS --- */
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent; /* Mobile tap color remove */
+        }
+
+        body {
+            background: #0f0c29;  /* Fallback */
+            background: linear-gradient(to bottom, #24243e, #302b63, #0f0c29);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden; /* Scroll rokne ke liye */
+            padding-top: 60px;
+            padding-bottom: 50px;
+        }
+
+        /* --- 3D ANIMATED BACKGROUND (Floating Cubes) --- */
+        .background {
+            position: fixed;
+            width: 100vw;
+            height: 100vh;
+            top: 0;
+            left: 0;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            z-index: -1; /* Sabse piche */
+        }
+
+        .background li {
+            position: absolute;
+            display: block;
+            list-style: none;
+            width: 20px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            animation: animate 25s linear infinite;
+            bottom: -150px;
+            border-radius: 4px;
+            box-shadow: 0 0 10px rgba(255,255,255,0.1);
+        }
+
+        /* Cubes ki alag alag positions aur speed */
+        .background li:nth-child(1) { left: 25%; width: 80px; height: 80px; animation-delay: 0s; }
+        .background li:nth-child(2) { left: 10%; width: 20px; height: 20px; animation-delay: 2s; animation-duration: 12s; }
+        .background li:nth-child(3) { left: 70%; width: 20px; height: 20px; animation-delay: 4s; }
+        .background li:nth-child(4) { left: 40%; width: 60px; height: 60px; animation-delay: 0s; animation-duration: 18s; }
+        .background li:nth-child(5) { left: 65%; width: 20px; height: 20px; animation-delay: 0s; }
+        .background li:nth-child(6) { left: 75%; width: 110px; height: 110px; animation-delay: 3s; }
+        .background li:nth-child(7) { left: 35%; width: 150px; height: 150px; animation-delay: 7s; }
+        .background li:nth-child(8) { left: 50%; width: 25px; height: 25px; animation-delay: 15s; animation-duration: 45s; }
+        .background li:nth-child(9) { left: 20%; width: 15px; height: 15px; animation-delay: 2s; animation-duration: 35s; }
+        .background li:nth-child(10){ left: 85%; width: 150px; height: 150px; animation-delay: 0s; animation-duration: 11s; }
+
+        @keyframes animate {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; border-radius: 0; }
+            100% { transform: translateY(-1000px) rotate(720deg); opacity: 0; border-radius: 50%; }
+        }
+
+        /* --- HEADER --- */
+        .app-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .rainbow-text {
+            font-size: 26px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, #00C9FF 0%, #92FE9D 100%); 
+            /* Rainbow effect optional, maine Neon Cyan/Green rakha hai dark mode ke liye */
+            background: linear-gradient(to right, #ff00cc, #333399, #00ccff, #00ff00);
+            background-size: 200%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: rainbowMove 5s linear infinite;
+        }
+
+        @keyframes rainbowMove { 
+            0% {background-position: 0% 50%;}
+            50% {background-position: 100% 50%;}
+            100% {background-position: 0% 50%;}
+        }
+
+        /* --- MAIN GLASS CARD --- */
+        .container {
+            position: relative;
+            background: rgba(255, 255, 255, 0.05); /* Glass Effect */
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 25px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        h2 {
+            color: #fff;
+            margin: 0 0 15px 0;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+
+        /* --- CANVAS (The Paper) --- */
+        .canvas-container {
+            width: 100%;
+            height: 220px;
+            background-color: #fff; /* Paper white hi hona chahiye signature ke liye */
+            border-radius: 12px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+            touch-action: none;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+        /* --- CONTROLS --- */
+        .controls-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .tool-group { display: flex; align-items: center; gap: 8px; color: white; font-size: 14px; }
+        
+        input[type="color"] {
+            border: none; width: 30px; height: 30px; 
+            border-radius: 50%; overflow: hidden; cursor: pointer;
+        }
+        
+        select {
+            padding: 5px; border-radius: 5px; border: none; outline: none;
+            background: #eee; font-weight: bold;
+        }
+
+        /* --- NEON BUTTONS --- */
+        .buttons { display: flex; gap: 15px; }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            flex: 1;
+            transition: 0.3s;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn-clear {
+            background: linear-gradient(45deg, #ff416c, #ff4b2b);
+        }
+        .btn-clear:hover { box-shadow: 0 0 15px #ff4b2b; transform: translateY(-2px); }
+
+        .btn-save {
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+        }
+        .btn-save:hover { box-shadow: 0 0 15px #38ef7d; transform: translateY(-2px); }
+
+        /* --- FOOTER --- */
+        .app-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px;
+            text-align: center;
+            background: rgba(0,0,0,0.8);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #888;
+            font-size: 12px;
+            z-index: 100;
+        }
+        .app-footer span { color: #38ef7d; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <ul class="background">
+        <li></li><li></li><li></li><li></li><li></li>
+        <li></li><li></li><li></li><li></li><li></li>
+    </ul>
+
+    <header class="app-header">
+        <h1 class="rainbow-text">YugTools</h1>
+    </header>
+
+    <div class="container">
+        <h2>Digital Signature</h2>
+        
+        <div class="canvas-container">
+            <canvas id="sig-canvas"></canvas>
+        </div>
+
+        <div class="controls-wrapper">
+            <div class="tool-group">
+                <span>Ink:</span>
+                <input type="color" id="pen-color" value="#000000">
+            </div>
+            <div class="tool-group">
+                <span>Size:</span>
+                <select id="pen-size">
+                    <option value="1">Thin</option>
+                    <option value="2" selected>Normal</option>
+                    <option value="4">Bold</option>
+                    <option value="6">Marker</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="btn-clear" onclick="clearPad()">Clear</button>
+            <button class="btn-save" onclick="saveSignature()">Save PNG</button>
+        </div>
+    </div>
+
+    <footer class="app-footer">
+        Made by - <span>YugTools</span>
+    </footer>
+
+    <script>
+        const canvas = document.getElementById('sig-canvas');
+        const ctx = canvas.getContext('2d');
+        const colorInput = document.getElementById('pen-color');
+        const sizeInput = document.getElementById('pen-size');
+        
+        let isDrawing = false;
+        let lastX = 0; let lastY = 0;
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            // Context settings reset on resize, so set them again
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.lineWidth = sizeInput.value;
+            ctx.strokeStyle = colorInput.value;
+        }
+        
+        // Initial setup
+        window.addEventListener('resize', resizeCanvas);
+        setTimeout(resizeCanvas, 100); // Small delay to ensure CSS loads
+
+        // Coordinates helper
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            let cx, cy;
+            if (e.type.includes('touch')) {
+                cx = e.touches[0].clientX;
+                cy = e.touches[0].clientY;
+            } else {
+                cx = e.clientX;
+                cy = e.clientY;
+            }
+            return { x: cx - rect.left, y: cy - rect.top };
+        }
+
+        // Draw functions
+        function startDrawing(e) {
+            isDrawing = true;
+            const pos = getPos(e);
+            lastX = pos.x; lastY = pos.y;
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            if(e.type.includes('touch')) e.preventDefault(); // Stop scrolling
+            
+            const pos = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+            lastX = pos.x; lastY = pos.y;
+        }
+
+        function stopDrawing() { isDrawing = false; }
+
+        // Event Listeners
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('touchstart', startDrawing, { passive: false });
+        canvas.addEventListener('touchmove', draw, { passive: false });
+        canvas.addEventListener('touchend', stopDrawing);
+
+        // Update settings dynamically
+        colorInput.addEventListener('change', () => ctx.strokeStyle = colorInput.value);
+        sizeInput.addEventListener('change', () => ctx.lineWidth = sizeInput.value);
+
+        // Actions
+        function clearPad() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function saveSignature() {
+            const link = document.createElement('a');
+            link.download = 'Signature_YugTools.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+    </script>
+</body>
+</html>
