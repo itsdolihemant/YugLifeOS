@@ -15,20 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Install Yug Finance Manager
-        working-directory: yug-finance-manager
-        run: npm install --legacy-peer-deps
-      - name: Build Yug Finance Manager
-        working-directory: yug-finance-manager
-        run: npx vite build --base=/YugTools/yug-finance-manager/
       - name: Assemble site
         run: |
           mkdir -p _site
           cp -r site/. _site/
-          cp -r yug-finance-manager/dist _site/yug-finance-manager
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
