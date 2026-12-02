@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Website Growth Tools - YugTools</title>
+    <title>Free Website Growth Tools - Meta Tag, Sitemap & Robots.txt Generator</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
 
@@ -148,6 +148,26 @@
 
         @media (max-width: 768px) { .row { grid-template-columns: 1fr; } }
     </style>
+
+    <link rel="canonical" href="https://itsdolihemant.github.io/YugTools/website-growth-tools/">
+    <meta property="og:title" content="Free Website Growth Tools - Meta Tag, Sitemap &amp; Robots.txt Generator">
+    <meta property="og:description" content="Free tools for website owners: meta tag generator, robots.txt builder, XML sitemap maker, UTM link builder, Open Graph preview and a favicon generator.">
+    <meta property="og:url" content="https://itsdolihemant.github.io/YugTools/website-growth-tools/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="YugTools">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Free Website Growth Tools - Meta Tag, Sitemap &amp; Robots.txt Generator">
+    <meta name="twitter:description" content="Free tools for website owners: meta tag generator, robots.txt builder, XML sitemap maker, UTM link builder, Open Graph preview and a favicon generator.">
+    <style>
+.ygseo-wrap{max-width:820px;margin:48px auto 24px;padding:0 20px;color:#c9ced4;font-family:'Outfit',system-ui,-apple-system,sans-serif;line-height:1.65}
+.ygseo-wrap h2{color:#fff;font-size:1.35rem;margin:0 0 10px}
+.ygseo-about p{margin:0 0 8px}
+.ygseo-faq h2{margin:26px 0 12px}
+.ygseo-faq details{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px 16px;margin:0 0 10px;background:rgba(255,255,255,.04)}
+.ygseo-faq summary{cursor:pointer;font-weight:600;color:#fff;outline:none}
+.ygseo-faq details p{margin:10px 0 0}
+    </style>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What tools are included?", "acceptedAnswer": {"@type": "Answer", "text": "Meta tag generator, robots.txt generator, XML sitemap builder, UTM link builder, Open Graph preview, favicon generator, keyword extractor and text-to-HTML."}}, {"@type": "Question", "name": "Who are these tools for?", "acceptedAnswer": {"@type": "Answer", "text": "Bloggers, small business owners and developers who want to improve their site's SEO without paid software."}}, {"@type": "Question", "name": "Are these tools free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, every tool is free with no sign-up, and everything runs in your browser."}}]}</script>
 </head>
 <body>
 
@@ -363,9 +383,9 @@
             const k = document.getElementById('metaKey').value;
             const a = document.getElementById('metaAuth').value;
             let code = `<meta charset="UTF-8">\n`;
-            if(t) code += `<title>${t}</title>\n`;
-            if(d) code += `<meta name="description" content="${d}">\n`;
-            if(k) code += `<meta name="keywords" content="${k}">\n`;
+            if(t) code += `\n`;
+            if(d) code += `<meta name="description" content="Free tools for website owners: meta tag generator, robots.txt builder, XML sitemap maker, UTM link builder, Open Graph preview and a favicon generator.">\n`;
+            if(k) code += `<meta name="keywords" content="meta tag generator, robots.txt generator, xml sitemap builder, utm link builder, favicon generator, free seo tools">\n`;
             if(a) code += `<meta name="author" content="${a}">`;
             document.getElementById('metaOut').innerText = code;
         }
@@ -458,5 +478,18 @@
         }
 
     </script>
-</body>
+
+    <section class="ygseo-wrap">
+      <div class="ygseo-about">
+        <h2>About Free Website Growth Tools</h2>
+        <p>A free toolkit for website owners and bloggers: generate meta tags, robots.txt and XML sitemaps, build UTM links, preview Open Graph cards and create favicons.</p>
+      </div>
+      <div class="ygseo-faq">
+        <h2>Frequently Asked Questions</h2>
+      <details><summary>What tools are included?</summary><p>Meta tag generator, robots.txt generator, XML sitemap builder, UTM link builder, Open Graph preview, favicon generator, keyword extractor and text-to-HTML.</p></details>
+      <details><summary>Who are these tools for?</summary><p>Bloggers, small business owners and developers who want to improve their site's SEO without paid software.</p></details>
+      <details><summary>Are these tools free?</summary><p>Yes, every tool is free with no sign-up, and everything runs in your browser.</p></details>
+      </div>
+    </section>
+    </body>
 </html>
