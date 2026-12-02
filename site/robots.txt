@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://yugtools.in/sitemap.xml
+Sitemap: https://itsdolihemant.github.io/YugTools/sitemap.xml
