@@ -37,7 +37,7 @@
     <a href="#" onclick="showView('help');return false">❓ Help &amp; Support</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
-  <div class="ver">v2.1.0</div>
+  <div class="ver">v2.2.0</div>
 </aside>
 <div class="maincol">
   <div class="topbar">
@@ -230,6 +230,8 @@
   <!-- SETTINGS -->
   <section id="view-settings" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Settings</h2>
+    <section class="panel"><h3>🤖 Gemini (optional, general sawal + PDF/photo)</h3><p class="muted">Apni free key aistudio.google.com se banao aur yahan paste karo. Key sirf is browser me rehti hai. Finance, duty, vault aur notes ke commands kabhi Gemini ko nahi jaate - wo hamesha is device par hi chalte hain. Sirf general sawal (jaise news, jankari) Gemini ko jaate hain.</p><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="paste key"></label><label>Model (khali = auto) <input id="gemModelIn" placeholder="auto"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="testGem()">Test</button><button class="ghost" onclick="removeGemKey()">Key hatao</button></div><p class="muted" id="gemStatus"></p></section>
+    <section class="panel"><h3>📎 PDF / photo samjhao</h3><p class="muted">File chunne ke baad poochhunga ki bhejni hai ya nahi. Haan kahoge tabhi Gemini ko jayegi.</p><input id="docFile" type="file" accept="application/pdf,image/*,text/plain"><label>Sawal (optional) <input id="docQ" placeholder="jaise: isme total kitna hai?"></label><button class="primary" onclick="analyzeDocPick()">Samjhao</button><p id="docOut" style="white-space:pre-wrap"></p></section>
     <section class="panel"><label>Language <select id="setLang"><option value="hi">Hindi / Hinglish</option><option value="en">English</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
   </div></section>
 
