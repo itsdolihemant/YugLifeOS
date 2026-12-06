@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YugLife OS — Your Life. Your Control.</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="light">
+<div class="layout">
+<aside id="sidebar" class="sidebar">
+  <div class="logo">🌱 YugLife OS<small>Your Life. Your Control.</small></div>
+  <nav id="menu">
+    <a href="#" class="active" onclick="showView('dashboard');return false">🏠 Home</a>
+    <a href="#" onclick="showView('dashboard');return false">🗂️ All Apps</a>
+    <a href="#" onclick="showView('dashboard');return false">📊 My Dashboard</a>
+    <a href="#" onclick="showView('calendar');return false">📅 Calendar</a>
+    <a href="#" onclick="showView('tasks');return false">✅ Tasks</a>
+    <a href="#" onclick="showView('finance');return false">💰 Finance</a>
+    <a href="#" onclick="showView('docs');return false">📄 Documents</a>
+    <a href="#" onclick="openSubApp('vault.html');return false">🔒 Vault</a>
+    <a href="#" onclick="openSubApp('../worktime-pro/');return false">⏰ WorkTime Pro</a>
+    <a href="#" onclick="openSubApp('../yugpdf/');return false">📕 YugPDF</a>
+    <a href="#" onclick="showView('notes');return false">📝 Notes</a>
+    <a href="#" onclick="showView('health');return false">❤️ Health</a>
+    <a href="#" onclick="showView('learn');return false">🎓 Learn</a>
+    <a href="#" onclick="showView('home');return false">🏠 Home &amp; Family</a>
+    <a href="#" onclick="showView('contacts');return false">👥 Contacts</a>
+    <a href="#" onclick="showView('scan');return false">🔍 Scan</a>
+    <a href="#" onclick="showView('translate');return false">🌐 Translate</a>
+    <a href="#" onclick="showView('search');return false">🔎 Search</a>
+    <a href="#" onclick="showView('notifications');return false">🔔 Notifications</a>
+    <a href="#" onclick="showView('security');return false">🛡️ Security</a>
+    <a href="#" onclick="showView('settings');return false">⚙️ Settings</a>
+    <a href="#" onclick="showView('backup');return false">💾 Backup</a>
+    <a href="#" onclick="showView('help');return false">❓ Help &amp; Support</a>
+  </nav>
+  <div class="free-pill">Open Source<br>Forever Free ❤️</div>
+  <div class="ver">v2.1.0</div>
+</aside>
+<div class="maincol">
+  <div class="topbar">
+    <button id="menuBtn" class="iconbtn" onclick="toggleSidebar()">☰</button>
+    <b>YugLife OS</b><span class="muted">Your Life. Your Control.</span>
+    <span class="spacer"></span>
+    <select id="langSel" onchange="setLang()" aria-label="Language"><option value="en">EN</option><option value="hi">HI</option></select>
+    <button id="bellBtn" class="iconbtn" onclick="showView('notifications')" aria-label="Alerts">🔔 <span id="bellCount">0</span></button>
+    <button id="themeBtn" class="iconbtn">Theme</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section id="view-dashboard" class="view active">
+    <div class="hero">
+      <div><h1>YugLife OS</h1><div class="tag">Your Life. Your Control.</div><p>Sab data sirf is device me. Bina login, bina server, bina paisa kharcha. Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login.</p></div>
+      <div class="live">YUGMIND AI<br>Online<small style="font-size:13px;font-style:normal">Secure | Local First | No Login Required</small></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>💰 This Month Income</small><b id="statIncome">₹0</b><small>Finance se live</small></div>
+      <div class="stat"><small>💳 This Month Expenses</small><b id="statExpense">₹0</b><small>Finance se live</small></div>
+      <div class="stat"><small>✅ Pending Tasks</small><b id="statTasks">0</b><small>Tasks se live</small></div>
+      <div class="stat"><small>📅 Upcoming Events</small><b id="statEvents">0</b><small>Calendar se live</small></div>
+      <div class="stat"><small>⏰ Duty Hours (month)</small><b id="statDuty">0h</b><small>WorkTime se live</small></div>
+    </div>
+
+    <div class="section"><h2>🗂️ All Applications</h2>
+      <div class="apps" id="appsGrid">
+        <button class="app" style="background:#16a34a" onclick="openSubApp('../yug-finance-manager/')"><b>💰 Yug Finance Manager</b><small>Plan • Save • Grow</small></button>
+        <button class="app" style="background:#2563eb" onclick="openSubApp('vault.html')"><b>🛡️ YugTools Vault</b><small>Secure • Lock • Protect</small></button>
+        <button class="app" style="background:#f59e0b" onclick="openSubApp('../worktime-pro/')"><b>⏰ WorkTime Pro</b><small>Track • Manage • Analyze</small></button>
+        <button class="app" style="background:#ef4444" onclick="openSubApp('../yugpdf/')"><b>📕 YugPDF</b><small>Create • Edit • Convert</small></button>
+        <button class="app" style="background:#9333ea" onclick="showView('assistant')"><b>🧠 YUGMIND AI</b><small>Chat • Search • Act</small></button>
+        <button class="app" style="background:#0d9488" onclick="showView('health')"><b>❤️ YugHealth</b><small>Fitness • Wellness • Care</small></button>
+        <button class="app" style="background:#3b82f6" onclick="showView('learn')"><b>🎓 YugLearn</b><small>Learn • Practice • Grow</small></button>
+        <button class="app" style="background:#6366f1" onclick="showView('home')"><b>🏠 YugHome</b><small>Manage • Organize • Live</small></button>
+        <button class="app" style="background:#22c55e" onclick="showView('family')"><b>👥 YugFamily</b><small>Together • Forever</small></button>
+        <button class="app" style="background:#a855f7" onclick="showView('docs')"><b>🧩 YugTools Hub</b><small>All Tools • Utilities</small></button>
+        <button class="app" style="background:#06b6d4" onclick="showView('notes')"><b>📝 YugNotes</b><small>Write • Organize • Find</small></button>
+        <button class="app" style="background:#0ea5e9" onclick="showView('calendar')"><b>📅 YugCalendar</b><small>Plan • Remind • Organize</small></button>
+        <button class="app" style="background:#65a30d" onclick="showView('contacts')"><b>👥 YugContacts</b><small>Save • Manage • Connect</small></button>
+        <button class="app" style="background:#8b5cf6" onclick="showView('scan')"><b>🔍 YugScan</b><small>Scan • Extract • Share</small></button>
+        <button class="app" style="background:#f97316" onclick="showView('translate')"><b>🌐 YugTranslate</b><small>Convert • Language</small></button>
+        <button class="app" style="background:#14b8a6" onclick="showView('tasks')"><b>✅ YugTasks</b><small>Plan • Track • Finish</small></button>
+      </div>
+    </div>
+
+    <div class="trio">
+      <section class="panel"><b>Today's Overview</b> <a href="#" onclick="showView('calendar');return false">View Details →</a><div id="todayOverview"><p class="muted">Abhi aaj ka koi plan nahi hai.</p></div></section>
+      <section class="panel"><b>Quick Actions</b>
+        <div class="quick">
+          <button onclick="quickScan()">📷 Scan Document</button>
+          <button onclick="quickAddExpense()">Add Expense</button>
+          <button onclick="quickCreateTask()">✅ Create Task</button>
+          <button onclick="quickSetReminder()">🔔 Set Reminder</button>
+          <button onclick="backupAllUI()">💾 Backup Data</button>
+          <button onclick="quickOpenMore()">🗂️ Open More</button>
+        </div>
+        <p id="quickMsg" class="muted"></p>
+      </section>
+      <section class="panel"><b>Your Goals</b> <a href="#" onclick="showView('finance');return false">View All →</a>
+        <div class="ring" id="goalRing"><span id="goalPct">0%</span></div>
+        <p style="text-align:center">Financial Goal<br><b id="goalText">₹0 / ₹1,00,000</b><br><small class="muted">Local Save</small></p>
+        <p id="goalMsg" style="text-align:center;background:#dcfce7;padding:6px;border-radius:10px">Data add karo to progress dikhega.</p>
+      </section>
+    </div>
+
+    <section class="panel"><b>Backup</b><p class="muted">JSON backup local file me save hota hai. Upload nahi hota.</p>
+      <div class="flexrow"><button class="ghost" onclick="backupAllUI()">Backup download</button><label class="ghost">Restore <input type="file" accept=".json" onchange="restoreAllUI(event)"></label></div>
+      <p id="storageInfo" class="muted"></p>
+    </section>
+    <div style="display:none"><span id="dashFinance"></span><span id="dashDuty"></span></div>
+  </section>
+
+  <!-- FINANCE -->
+  <section id="view-finance" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button>
+    <h2>Yug Finance</h2>
+    <section class="panel"><label>Mahina <input id="finMonth" type="month" onchange="renderFinance()"></label><p id="finSummary" class="muted"></p><div id="finCats"></div></section>
+    <section class="panel"><label>Amount <input id="finAmount" type="number" placeholder="500"></label><label>Type <select id="finType"><option value="expense">Kharcha</option><option value="income">Income</option></select></label><label>Category <select id="finCat"><option value="food">Food</option><option value="travel">Travel</option><option value="bill">Bill</option><option value="salary">Salary</option><option value="recharge">Recharge</option><option value="other">Other</option></select></label><label>Date <input id="finDate" type="date"></label><label>Note <input id="finNote" placeholder="Chai, petrol..."></label><button class="primary" onclick="addFinance()">Add Transaction</button><div class="flexrow"><button class="ghost" onclick="exportFinance()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importFinance(event)"></label></div></section>
+    <section class="panel"><b>Budgets</b><label>Category <input id="budCat" placeholder="food"></label><label>Limit <input id="budLimit" type="number" placeholder="3000"></label><button class="ghost" onclick="addBudget()">Set Budget</button><div id="budList"></div></section>
+    <section class="panel"><b>Goals</b><label>Name <input id="goalName" placeholder="Phone / Bike..."></label><label>Target <input id="goalTarget" type="number" placeholder="100000"></label><label>Current <input id="goalCurrent" type="number" placeholder="10000"></label><button class="ghost" onclick="addGoal()">Add Goal</button><div id="goalList"></div></section>
+    <section class="panel"><div id="finList"></div></section>
+  </div></section>
+
+  <!-- DUTY -->
+  <section id="view-duty" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>WorkTime — Duty Hisab</h2>
+    <section class="panel"><label>Mahina <input id="dutyMonth" type="month" onchange="renderDuty()"></label><p id="dutySummary" class="muted"></p></section>
+    <section class="panel"><label>Date <input id="dutyDate" type="date"></label><label>Hours (e.g. 9) <input id="dutyHours" type="number" step="0.5" placeholder="9"></label><label>Note <input id="dutyNote" placeholder="SMMIPL shift..."></label><button class="primary" onclick="addDuty()">Add Duty</button><p class="muted">Rule: Normal 8.5h (8h + 30min lunch). Uske upar overtime, half-hour me ginna.</p></section>
+    <section class="panel"><div id="dutyList"></div></section>
+  </div></section>
+
+  <!-- PDF / HUB -->
+  <section id="view-pdf" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugPDF</h2>
+    <section class="panel"><p class="muted">Full PDF tools ke liye embedded YugPDF kholo (merge, split, compress, rotate, reorder + 40 se zyada tools, offline vendored libraries ke saath).</p><button class="primary" onclick="openSubApp('../yugpdf/')">YugPDF kholo</button></section>
+  </div></section>
+
+  <!-- NOTES -->
+  <section id="view-notes" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugNotes</h2>
+    <section class="panel"><label>Note <input id="noteText" placeholder="Idea ya note likho..."></label><label>Tags (comma) <input id="noteTags" placeholder="idea, kaam"></label><button class="primary" onclick="addNote()">Save Note</button></section>
+    <section class="panel"><div id="notesList"></div></section>
+  </div></section>
+
+  <!-- CALENDAR -->
+  <section id="view-calendar" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugCalendar</h2>
+    <section class="panel"><label>Date <input id="calDate" type="date"></label><label>Reminder <input id="calText" placeholder="Dentist, bill due..."></label><button class="primary" onclick="addCal()">Add Reminder</button></section>
+    <section class="panel"><div id="calList"></div></section>
+  </div></section>
+
+  <!-- TASKS -->
+  <section id="view-tasks" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTasks</h2>
+    <section class="panel"><label>Task <input id="taskText" placeholder="Task likho..."></label><label>Due <input id="taskDue" type="date"></label><label>Priority <select id="taskPri"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><button class="primary" onclick="addTask()">Add Task</button></section>
+    <section class="panel"><div id="tasksList"></div></section>
+  </div></section>
+
+  <!-- CONTACTS -->
+  <section id="view-contacts" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugContacts</h2>
+    <section class="panel"><label>Name <input id="contactName" placeholder="Naam"></label><label>Phone <input id="contactPhone" placeholder="+91..."></label><button class="primary" onclick="addContact()">Add Contact</button><div class="flexrow"><button class="ghost" onclick="exportContacts()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importContacts(event)"></label></div></section>
+    <section class="panel"><div id="contactsList"></div></section>
+  </div></section>
+
+  <!-- HEALTH -->
+  <section id="view-health" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugHealth</h2>
+    <p class="notice">Ye general wellness tracker hai — medical advice nahi hai.</p>
+    <section class="panel"><label>Height (cm) <input id="hCm" type="number" placeholder="170"></label><label>Weight (kg) <input id="hKg" type="number" placeholder="65"></label><button class="primary" onclick="calcBmi()">BMI Nikalo</button><p id="bmiOut" class="muted"></p></section>
+    <section class="panel"><label>Water (glass) <input id="waterGlass" type="number" placeholder="0"></label><label>Sleep (hours) <input id="sleepH" type="number" step="0.5" placeholder="7"></label><label>Medicine note <input id="medName" placeholder="Dawai ka naam"></label><button class="primary" onclick="saveHealth()">Save</button><div id="healthList"></div></section>
+  </div></section>
+
+  <!-- LEARN -->
+  <section id="view-learn" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugLearn</h2>
+    <section class="panel"><label>Goal / Course <input id="learnText" placeholder="NX seekhna..."></label><label>Progress % <input id="learnPct" type="number" placeholder="0"></label><button class="primary" onclick="addLearn()">Add</button><div id="learnList"></div></section>
+  </div></section>
+
+  <!-- HOME -->
+  <section id="view-home" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugHome</h2>
+    <section class="panel"><label>Item <input id="homeText" placeholder="Dooh, bijli bill..."></label><label>Done <input id="homeDone" type="checkbox"></label><button class="primary" onclick="addHome()">Add</button><div id="homeList"></div></section>
+  </div></section>
+
+  <!-- FAMILY -->
+  <section id="view-family" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugFamily</h2>
+    <p class="notice">Family data sirf is device me. Koi shared server nahi hai.</p>
+    <section class="panel"><label>Name / Event <input id="famText" placeholder="Yugansh birthday..."></label><label>Date <input id="famDate" type="date"></label><button class="primary" onclick="addFam()">Add</button><div id="famList"></div></section>
+  </div></section>
+
+  <!-- SCAN -->
+  <section id="view-scan" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugScan</h2>
+    <section class="panel"><p class="muted" id="scanStatus">Camera scan browser support par depend karta hai. QR generate karne ke liye QR Pro (vendored) kholo.</p><div class="flexrow"><button class="primary" onclick="scanQR()">📷 Scan QR</button><button class="ghost" onclick="openSubApp('../qr-pro/')">QR Pro kholo</button></div><video id="scanVideo" autoplay playsinline style="width:100%;display:none;border-radius:12px"></video><p id="scanOut" class="muted"></p></section>
+  </div></section>
+
+  <!-- TRANSLATE -->
+  <section id="view-translate" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTranslate</h2>
+    <section class="panel"><p class="muted">Roman ↔ Devanagari converter offline kaam karta hai (vendored). Full language translation ke liye online service chahiye — yahan sirf roman/devanagari hai, imandaari se.</p><button class="primary" onclick="openSubApp('apps/roman/index.html')">Roman-Devanagari kholo</button></section>
+  </div></section>
+
+  <!-- DOCS -->
+  <section id="view-docs" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTools Hub / Documents</h2>
+    <section class="panel"><p class="muted">Sab vendored tools ek jagah:</p><div id="docsList"></div></section>
+  </div></section>
+
+  <!-- SEARCH -->
+  <section id="view-search" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Universal Search</h2>
+    <section class="panel"><input id="searchQ" class="searchbox" placeholder="Search notes, tasks, contacts, finance..." oninput="runSearch()"><div id="searchOut"></div><p class="muted">Vault data search me nahi aata (locked vault kabhi search nahi hota).</p></section>
+  </div></section>
+
+  <!-- NOTIFICATIONS -->
+  <section id="view-notifications" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Notification Center</h2>
+    <section class="panel"><div id="notifList"></div></section>
+  </div></section>
+
+  <!-- SECURITY -->
+  <section id="view-security" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Security Center</h2>
+    <section class="panel"><p class="muted">App lock: Vault PIN se. Auto-lock: Vault settings me. Privacy dashboard: neeche storage + export/delete.</p><div class="flexrow"><button class="primary" onclick="openSubApp('vault.html')">Vault kholo</button><button class="ghost" onclick="backupAllUI()">Export backup</button><button class="ghost" onclick="wipeAll()">Sab data delete karo</button></div><p id="storageInfo2" class="muted"></p></section>
+  </div></section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Settings</h2>
+    <section class="panel"><label>Language <select id="setLang"><option value="hi">Hindi / Hinglish</option><option value="en">English</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
+  </div></section>
+
+  <!-- BACKUP -->
+  <section id="view-backup" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Backup (local only)</h2>
+    <section class="panel"><p class="muted">Backup sirf is device ki file hai. Koi upload nahi hota.</p><div class="flexrow"><button class="primary" onclick="backupAllUI()">Backup download</button><label class="ghost">Restore <input type="file" accept=".json" onchange="restoreAllUI(event)"></label></div></section>
+  </div></section>
+
+  <!-- ASSISTANT -->
+  <section id="view-assistant" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YUGMIND AI</h2>
+    <p class="notice">YUGMIND AI sirf tumhare local data se jawab deta hai. Private data internet par nahi bhejta. Vault data iske ordinary search/AI me kabhi nahi aata.</p>
+    <section class="panel"><div id="chatBox"></div>
+      <div class="chips">
+        <button onclick="chipSend('Mujhe is mahine ka kharcha batayein')">Is mahine ka kharcha</button>
+        <button onclick="chipSend('Meri duty ka hisab dikhao')">Duty ka hisab</button>
+        <button onclick="chipSend('Meri pending tasks kya hain?')">Pending tasks</button>
+        <button onclick="chipSend('Koi idea do mere liye')">Idea do</button>
+        <button onclick="chipSend('Aaj 120 rupaye kharch hue lunch mein')">+120 Lunch</button>
+        <button onclick="undoLastFinance()">↩ Undo last</button>
+      </div>
+      <div class="microw"><input id="chatIn" placeholder="YUGMIND AI se poochho..." onkeydown="if(event.key==='Enter')sendChat()"><button class="mic" id="micBtn" onclick="tapToSpeak()">🎙</button><button class="primary" onclick="sendChat()">Bhejo</button></div>
+      <div class="microw" id="fmPinRow" style="display:none"><input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (sirf is session ke liye)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
+      <p id="voiceMsg" class="muted"></p>
+      <div class="microw"><span id="voiceDot" class="live-dot idle">●</span><span id="voiceStatus" class="muted">Mic dabao aur bolo — YUGMIND AI boleke jawab dega.</span></div>
+      <div class="flexrow">
+        <label><input type="checkbox" id="handsFreeChk" onchange="setHandsFree(this.checked)"> Hands-free loop</label>
+        <label>Speed <input type="range" min="0.6" max="1.5" step="0.1" value="1" onchange="setVoiceRate(this.value)"></label>
+        <label>Pitch <input type="range" min="0.5" max="1.5" step="0.1" value="1" onchange="setVoicePitch(this.value)"></label>
+        <button class="ghost" onclick="stopSpeaking()">⏹ Stop</button>
+        <button class="ghost" onclick="replayLastAnswer()">↻ Replay</button>
+      </div>
+
+    </section>
+  </div></section>
+
+  <!-- HELP -->
+  <section id="view-help" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Help &amp; Support</h2>
+    <section class="panel"><p class="muted">YugLife OS — Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Sab data sirf is device me. Backup local file se banta hai. Vault PIN bhoolna mat — wo save nahi hota.</p></section>
+  </div></section>
+</div>
+
+<!-- RIGHT AI PANEL (desktop) -->
+<aside class="aipanel" id="aiPanel">
+  <div class="slidehead">🧠 YUGMIND AI <span class="live-dot">Online</span></div>
+  <div id="aiChatMini"></div>
+  <div class="chips">
+    <button onclick="chipSend('Mujhe is mahine ka kharcha batayein')">Is mahine ka kharcha</button>
+    <button onclick="chipSend('Meri duty ka hisab dikhao')">Duty ka hisab</button>
+    <button onclick="chipSend('Meri pending tasks kya hain?')">Pending tasks</button>
+    <button onclick="chipSend('Koi idea do mere liye')">Idea do</button>
+    <button onclick="chipSend('Aaj 120 rupaye kharch hue lunch mein')">+120 Lunch</button>
+    <button onclick="undoLastFinance()">↩ Undo last</button>
+  </div>
+  <div class="microw"><input id="chatInMini" placeholder="YUGMIND AI se poochho..." onkeydown="if(event.key==='Enter')sendChatMini()"><button class="mic" onclick="tapToSpeakMini()">🎙</button><button class="primary" onclick="sendChatMini()">➤</button></div>
+  <p class="muted" id="voiceMsgMini">Tap to Speak — mic browser me allow karo.</p><div class="microw"><span id="voiceStatusMini" class="muted"></span></div><div class="flexrow"><button class="ghost" onclick="stopSpeaking()">⏹ Stop</button><button class="ghost" onclick="replayLastAnswer()">↻ Replay</button></div>
+</aside>
+</div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
