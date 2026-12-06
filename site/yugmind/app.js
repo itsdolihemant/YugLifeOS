@@ -400,6 +400,7 @@ async function askAI(text){
   else if(p.intent==="finance_ambiguous"){ ans = "Ye kharch hai ya income? " + money(p.amount||0) + " ke liye ek line bolo jaise \u0027120 ka kharcha lunch\u0027 ya \u0027120 aaya\u0027 — tabhi Finance me add karunga."; }
   else if(p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = "Duty add kar diya: " + p.hours + " ghante (OT " + d.ot + "h) aaj ke liye."; }catch(e){ ans = "Duty add nahi hua: " + e.message; } }
   else if(p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = "Note save kar diya."; }
+  else if(p.intent==="unknown" && gemKey() && !gemSensitive(clean)){ ans = await gemGeneral(clean); }
   else { ans = C.answerFromData(p, allFinanceTx(), allDuty(), {tasks,notes,events:cals,budgets,goals}); if(fmLocked() && /^finance_/.test(p.intent)){ ans += " (Finance Manager abhi locked hai - PIN daal doge to uska hisaab bhi jod dunga.)"; showFmPinRow(); } }
   chat.push({role:"ai",text:ans}); saveAll(); renderChat(); renderDashboard(); speak(ans);
 }
@@ -429,3 +430,66 @@ function wipeAll(){ if(confirm("Sab YugLife OS data delete ho jayega (vendored a
 document.body.dataset.theme = theme;
 renderDashboard(); updateStorageInfo();
 if("serviceWorker" in navigator){ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){} }
+
+// ---------- Gemini (optional, user's own key) ----------
+// Key lives only in this browser's localStorage. Finance, duty, vault and note commands never reach this code.
+const GEM_KEY_LS = "yugmind_gemini_key", GEM_MODEL_LS = "yugmind_gemini_model";
+const GEM_BASE = "https://generativelanguage.googleapis.com/v1beta/";
+const GEM_PREFER = ["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-2.5-flash-lite","gemini-2.5-flash"];
+const GEM_MAX_BYTES = 15*1024*1024;
+function gemKey(){ try{ return localStorage.getItem(GEM_KEY_LS)||""; }catch(e){ return ""; } }
+function gemSensitive(t){ return /(kharch|kharcha|खर्च|खर्चा|expense|income|salary|सैलरी|तनख्वाह|paisa|paise|पैसे|रुपय|rupay|rupee|₹|duty|ड्यूटी|overtime|\bOT\b|vault|password|पासवर्ड|\bpin\b|पिन|account|बैंक|bank|udhar|उधार|emi\b|budget|बजट|undo)/i.test(String(t||"")); }
+async function gemModel(key){
+  let m = ""; try{ m = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){}
+  if(m) return m;
+  try{
+    const r = await fetch(GEM_BASE+"models?pageSize=200", {headers:{"x-goog-api-key":key}});
+    if(r.ok){ const j = await r.json(); const ok = (j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>String(x.name||"").replace(/^models\//,""));
+      for(const p of GEM_PREFER){ if(ok.includes(p)) return p; }
+      const fl = ok.filter(x=>/flash/.test(x) && !/(tts|image|live|audio|preview|embedding|thinking)/.test(x)); if(fl.length) return fl[0]; }
+  }catch(e){}
+  return "gemini-2.5-flash";
+}
+async function gemCall(parts, useSearch){
+  const key = gemKey(); if(!key) return {ok:false, msg:"Gemini key set nahi hai. Settings me apni free key daalo."};
+  const model = await gemModel(key);
+  const body = { contents:[{role:"user", parts}], systemInstruction:{parts:[{text:"Tum YUGMIND AI ho, Hindi/Hinglish me chhota, saaf jawab do. User jis bhasha me likhe usi me jawab do."}]} };
+  if(useSearch) body.tools = [{google_search:{}}];
+  let r; try{ r = await fetch(GEM_BASE+"models/"+encodeURIComponent(model)+":generateContent", {method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":key}, body:JSON.stringify(body)}); }catch(e){ return {ok:false, msg:"Internet/Gemini tak pahunch nahi paya."}; }
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok){ const m = (j&&j.error&&j.error.message)||("HTTP "+r.status); if(r.status===429) return {ok:false,msg:"Gemini free limit khatam ho gayi (thodi der baad try karo)."}; if(r.status===400||r.status===403) return {ok:false,msg:"Gemini ne mana kiya (key galat/band ho sakti hai): "+String(m).slice(0,140)}; return {ok:false,msg:"Gemini error: "+String(m).slice(0,140)}; }
+  const cand = j&&j.candidates&&j.candidates[0]; const txt = cand&&cand.content&&cand.content.parts ? cand.content.parts.map(p=>p.text||"").join("").trim() : "";
+  if(!txt) return {ok:false,msg:"Gemini se jawab nahi aaya."};
+  let src = ""; const gm = cand.groundingMetadata; if(gm&&gm.groundingChunks){ const u = gm.groundingChunks.map(c=>c.web&&c.web.uri?(c.web.title||c.web.uri):"").filter(Boolean).slice(0,3); if(u.length) src = "\n(Sources: "+u.join("; ")+")"; }
+  return {ok:true, text:txt+src, model, searched: !!(gm&&gm.webSearchQueries&&gm.webSearchQueries.length)};
+}
+async function gemGeneral(clean){
+  const res = await gemCall([{text:clean}], true);
+  return res.ok ? res.text : res.msg;
+}
+function saveGemSettings(){
+  const k = (document.getElementById("gemKeyIn").value||"").trim(), m = (document.getElementById("gemModelIn").value||"").trim();
+  const st = document.getElementById("gemStatus");
+  try{ if(k) localStorage.setItem(GEM_KEY_LS,k); if(m) localStorage.setItem(GEM_MODEL_LS,m); else localStorage.removeItem(GEM_MODEL_LS); }catch(e){ st.textContent="Save nahi hua: "+e.message; return; }
+  document.getElementById("gemKeyIn").value=""; refreshGemStatus(k?"Key is browser me save ho gayi.":"Model save hua.");
+}
+function removeGemKey(){ try{ localStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_MODEL_LS); }catch(e){} refreshGemStatus("Key hata di gayi."); }
+async function testGem(){ const st=document.getElementById("gemStatus"); st.textContent="Test chal raha hai..."; const r = await gemCall([{text:"Sirf ek shabd me jawab do: haan"}], false); st.textContent = r.ok ? ("Chal raha hai (model: "+r.model+")") : r.msg; }
+function refreshGemStatus(extra){ const st=document.getElementById("gemStatus"); if(!st) return; st.textContent = (extra?extra+" ":"") + (gemKey() ? "Gemini ON (key saved, sirf is browser me)." : "Gemini OFF - key nahi hai."); const mi=document.getElementById("gemModelIn"); if(mi){ try{ mi.value = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){} } }
+// Document / photo analysis: only after explicit consent for that file.
+async function analyzeDocPick(){
+  const f = document.getElementById("docFile").files[0]; const out = document.getElementById("docOut"); if(!f) return;
+  if(!gemKey()){ out.textContent="Pehle Settings me Gemini key daalo."; return; }
+  if(f.size>GEM_MAX_BYTES){ out.textContent="File 15 MB se badi hai, chhoti file chuno."; return; }
+  const okType = /^(application\/pdf|image\/(png|jpeg|webp|heic|heif)|text\/plain)$/.test(f.type); if(!okType){ out.textContent="Sirf PDF, photo (png/jpg/webp) ya txt chalegi."; return; }
+  if(!confirm("\""+f.name+"\" ("+Math.round(f.size/1024)+" KB) Google Gemini ko bheji jayegi (aapki apni key se) taaki wo padh sake. Google isse process karega. Bheju? Cancel dabaoge to kuch nahi jayega.")){ out.textContent="Cancel - file kahin nahi bheji gayi."; document.getElementById("docFile").value=""; return; }
+  const q = (document.getElementById("docQ").value||"").trim() || "Is document ko Hindi me saaf aur chhote me samjhao: kya hai, zaroori baatein, amounts/dates agar hain.";
+  out.textContent="Padh raha hoon...";
+  try{
+    const buf = new Uint8Array(await f.arrayBuffer()); let s=""; for(let i=0;i<buf.length;i+=32768) s+=String.fromCharCode.apply(null, buf.subarray(i,i+32768));
+    const r = await gemCall([{inlineData:{mimeType:f.type, data:btoa(s)}},{text:q}], false);
+    out.textContent = r.ok ? r.text : r.msg;
+  }catch(e){ out.textContent="File padhne me dikkat: "+e.message; }
+  document.getElementById("docFile").value="";
+}
+setTimeout(refreshGemStatus, 0);
