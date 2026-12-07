@@ -147,8 +147,14 @@ select#langSel{max-width:110px}
 .aicard canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .aicard .aitxt{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-weight:800;letter-spacing:.06em;color:#e0f2fe;text-shadow:0 0 8px rgba(56,189,248,.9);font-size:15px}
 #view-assistant.active{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
-#view-assistant.active .view-wrap{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:8px 10px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}
+#view-assistant.active .view-wrap{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;max-width:860px;margin:0 auto;padding:8px 10px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}
 #view-assistant .aihead{display:flex;align-items:center;gap:8px}#view-assistant .aihead h2{flex:1;margin:0;font-size:18px}#view-assistant .aix{font-size:18px;padding:4px 12px}
 #view-assistant.active #chatMode{display:flex;flex-direction:column;flex:1;min-height:0}
 #view-assistant.active #chatBox{flex:1;max-height:none;min-height:0}
 @media (prefers-reduced-motion:reduce){.aicard:active{transform:none}}
+#view-dashboard > .panel{margin:12px 12px 0}
+@media(max-width:600px){#view-dashboard > .panel{margin:12px 8px 0}}
+@media(min-width:1001px){
+ .stats{grid-template-columns:repeat(3,1fr)}
+ #menu{display:flex;flex-direction:column;gap:2px;margin-top:6px;overflow-y:auto;flex:1;min-height:0}
+}
