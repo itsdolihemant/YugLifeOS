@@ -21,6 +21,7 @@ input,select,textarea{background:#222;color:#eee;border:1px solid #444;border-ra
 label{display:block;margin:8px 0}.drawer{position:fixed;left:0;top:0;bottom:0;width:280px;background:#1e1e22;padding:16px;transform:translateX(-100%);transition:.2s;z-index:30}.drawer.open{transform:none}
 .footer{text-align:center;padding:16px;color:#aaa}
 progress{width:100%;height:18px}
+@media(max-width:900px){header{flex-wrap:wrap;gap:6px;position:static}header .logo{font-size:15px}.layout>*{min-width:0}#timelineWrap{overflow-x:auto}.previewWrap,.previewWrap video{max-width:100%}button{min-height:38px}.mediaItem input[type=number]{width:60px}}
 </style><meta name="description" content="Yug Video Editor Pro: free video editor in your browser. No login, no watermark, no upload. Hindi and English captions, trim, split, effects, export."><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23e53935'/><text x='32' y='42' font-family='Arial' font-size='28' font-weight='bold' fill='%23fff' text-anchor='middle'>Y</text></svg>">
 </head><body>
 <header>
@@ -737,9 +738,11 @@ function renderAudioPanel(){
   const audios=project.media.filter(m=>m.type==='audio');
   el.innerHTML=(project.audioTrack||[]).map(a=>`<div class="mediaItem"><span>${esc(a.name)} @${fmt(a.start)} vol:${a.volume} ${a.muted?'(muted)':''}</span><span><input data-avol="${a.id}" type="range" min="0" max="1" step="0.1" value="${a.volume}"><button data-adel="${a.id}">Delete</button></span></div>`).join('')
    + `<div style="margin-top:8px"><select id="audSel">${audios.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select> <button id="addAudBtn">Add Audio at Playhead</button></div>`;
+  el.insertAdjacentHTML('beforeend',`<div style="margin-top:8px"><label><input id="duckOn" type="checkbox" ${project.duck&&project.duck.on?'checked':''}> Lower the video sound while an audio-track clip plays (ducking)</label> <label class="small">level <input id="duckLevel" type="range" min="0" max="1" step="0.05" value="${project.duck&&project.duck.level!=null?project.duck.level:0.3}"></label></div>`);
+  { const d=$('#duckOn'), l=$('#duckLevel'); const sv=()=>{ project.duck={on:d.checked,level:+l.value}; saveLocal(); }; d.onchange=sv; l.oninput=sv; }
   el.querySelectorAll('[data-avol]').forEach(r=>r.oninput=()=>{ const a=project.audioTrack.find(x=>x.id===r.dataset.avol); if(a){ a.volume=+r.value; saveLocal(); } });
   el.querySelectorAll('[data-adel]').forEach(b=>b.onclick=()=>{ pushUndo(); C.deleteAudioClip(project,b.dataset.adel); renderAll(); saveLocal(); });
-  const add=$('#addAudBtn'); if(add) add.onclick=()=>{ const sel=$('#audSel'); if(!sel||!sel.value){ alert('Pehle audio import karo.'); return; } pushUndo(); const r=C.addAudioClip(project,sel.value,playhead); if(!r.ok) alert(r.error); renderAll(); saveLocal(); };
+  const add=$('#addAudBtn'); if(add) add.onclick=()=>{ const sel=$('#audSel'); if(!sel||!sel.value){ alert('Import an audio file first.'); return; } pushUndo(); const r=C.addAudioClip(project,sel.value,playhead); if(!r.ok) alert(r.error); renderAll(); saveLocal(); };
 }
 function renderTrackPanel(){
   const el=$('#trackPanel'); if(!el) return; const tr=project.tracks||{};
@@ -915,7 +918,7 @@ async function exportVideo(){
         if(exportCancel||v.ended||v.currentTime>=endSrc-0.02){ res(); return; }
         const ldv=Math.max(0,(v.currentTime-pc.in)/sp); const gt=clipStartG+ldv+(plan.plan.rangeOffset||0);
         for(const a of audioEls){ if(!a.started && gt>=a.ac.start){ a.started=true; try{ a.el.currentTime=a.ac.in||0; a.el.play(); }catch(e){} } if(a.started && a.ac.out && a.el.currentTime>=a.ac.out){ a.el.pause(); } }
-        if(vidGain){ const base=(clipObj.muted?0:(clipObj.volume==null?1:clipObj.volume)); let f=1; const cdur=pc.duration; if(clipObj.fadeIn>0&&ldv<clipObj.fadeIn) f=ldv/clipObj.fadeIn; if(clipObj.fadeOut>0&&ldv>cdur-clipObj.fadeOut) f=Math.min(f,Math.max(0,(cdur-ldv)/clipObj.fadeOut)); vidGain.gain.value=base*Math.max(0,f); }
+        if(vidGain){ const base=(clipObj.muted?0:(clipObj.volume==null?1:clipObj.volume)); let f=1; const cdur=pc.duration; if(clipObj.fadeIn>0&&ldv<clipObj.fadeIn) f=ldv/clipObj.fadeIn; if(clipObj.fadeOut>0&&ldv>cdur-clipObj.fadeOut) f=Math.min(f,Math.max(0,(cdur-ldv)/clipObj.fadeOut)); let dk=1; if(project.duck&&project.duck.on&&audioEls.some(x=>x.started&&!x.el.paused&&!x.el.ended)) dk=project.duck.level==null?0.3:project.duck.level; vidGain.gain.setTargetAtTime(base*Math.max(0,f)*dk,audioCtx.currentTime,0.06); }
         drawFrame(pc,clipObj,ldv);
         setTimeout(tick,1000/plan.plan.fps);
       };
