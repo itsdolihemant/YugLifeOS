@@ -332,6 +332,7 @@ var HI = {
 "(Finance Manager is locked. Enter the PIN and I will include it in the totals.)": "(Finance Manager लॉक है। PIN डालें, तो मैं उसे भी कुल में जोड़ दूँगा।)",
 "Note: general chat messages are sent to Google Gemini using your key. Finance, duty, vault and notes commands stay on this device.": "ध्यान दें: सामान्य चैट संदेश आपकी key से Google Gemini को भेजे जाते हैं। वित्त, ड्यूटी, वॉल्ट और नोट्स के कमांड इसी डिवाइस पर रहते हैं।",
 "Thinking...": "सोच रहा है...",
+"Close menu": "मेन्यू बंद करें",
 "Settings saved.": "सेटिंग्स सहेज ली गईं।",
 "Backup downloaded. It is only a file on this device.": "बैकअप डाउनलोड हो गया। यह केवल इसी डिवाइस की फ़ाइल है।",
 "Backup restored.": "बैकअप रीस्टोर हो गया।",
