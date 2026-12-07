@@ -143,3 +143,12 @@ body[data-theme="dark"] .modalcard{background:#1b1f27;color:#eee}
 body.on-assistant .aipanel{display:none}
 body.on-assistant .maincol{padding-bottom:12px}
 select#langSel{max-width:110px}
+.menuclose{display:none;position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:20px;line-height:1;cursor:pointer;z-index:2}
+.menu-overlay{display:none}
+@media(max-width:1000px){
+ .menuclose{display:block}
+ .sidebar{box-shadow:none!important}
+ .menu-overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55}
+ .sidebar{z-index:60!important}
+ .sidebar .logo{padding-right:48px}
+}
