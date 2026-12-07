@@ -309,8 +309,8 @@ function quickOpenMore(){ showView("docs"); }
 let voiceState = "idle"; let lastAnswer = ""; let handsFree = false; let userStopped = false;
 let voiceRate = 1, voicePitch = 1, voiceLang = "hi";
 function setVoiceStatus(txt){ document.body.classList.toggle("speaking", voiceState==="speaking"); if(/error|could not start|no voice output/i.test(String(txt))) txt="";  setText("voiceStatus", txt); setText("voiceStatusMini", txt); const d=document.getElementById("voiceDot"); if(d) d.className = "live-dot " + voiceState; }
-function speak(text){
-  if(!text || !voiceTurn) return;
+function speakBrowser(text){
+  if(!text) return;
   try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
   lastAnswer = text; userStopped = false;
   voiceState = "speaking"; setVoiceStatus(t("🔊 Speaking... (press ⏹ to stop)"));
@@ -323,9 +323,47 @@ function speak(text){
     speechSynthesis.speak(u);
   }catch(e){ voiceState="idle"; setVoiceStatus(t("Voice output could not start. The answer is shown as text.")); }
 }
+const TTS_MODELS=["gemini-3.8-flash-tts","gemini-3.8-flash-lite-tts","gemini-2.5-flash-preview-tts"];
+let ttsAudio=null, ttsFailUntil=0, gemUsedFlag=false, lastAnsGem=false;
+function ttsOn(){ try{ return localStorage.getItem("yuglife_tts_off")!=="1"; }catch(e){ return true; } }
+function setTtsOn(on){ try{ localStorage.setItem("yuglife_tts_off", on?"0":"1"); }catch(e){} }
+function b64bytes(b){ const bin=atob(b); const a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
+function pcmToWav(pcm, rate){ const n=pcm.length, b=new ArrayBuffer(44+n), v=new DataView(b); const W=(o,x)=>{ for(let i=0;i<x.length;i++) v.setUint8(o+i,x.charCodeAt(i)); }; W(0,"RIFF"); v.setUint32(4,36+n,true); W(8,"WAVEfmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); W(36,"data"); v.setUint32(40,n,true); new Uint8Array(b,44).set(pcm); return new Uint8Array(b); }
+async function gemSpeak(text){
+  const key=gemKey(); if(!key) return null;
+  const voice=(function(){ try{ return localStorage.getItem("yuglife_tts_voice")||"Kore"; }catch(e){ return "Kore"; } })();
+  const body={contents:[{role:"user",parts:[{text:String(text).slice(0,1500)}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}};
+  for(const m of TTS_MODELS){
+    try{
+      const r=await fetch(GEM_BASE+"models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+      if(!r.ok) continue;
+      const j=await r.json(); const part=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.find(p=>p.inlineData&&p.inlineData.data); if(!part) continue;
+      let bytes=b64bytes(part.inlineData.data); const mt=String(part.inlineData.mimeType||"");
+      const isWav = bytes.length>12 && String.fromCharCode(bytes[0],bytes[1],bytes[2],bytes[3])==="RIFF";
+      if(!isWav){ const mr=/rate=(\d+)/.exec(mt); bytes=pcmToWav(bytes, mr?Number(mr[1]):24000); }
+      return URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
+    }catch(e){ return null; }
+  }
+  return null;
+}
+function speak(text){
+  if(!text || !voiceTurn) return;
+  lastAnswer=text; lastAnsGem=gemUsedFlag; userStopped=false;
+  if(gemUsedFlag && gemKey() && ttsOn() && Date.now()>ttsFailUntil){
+    try{ if("speechSynthesis" in window) speechSynthesis.cancel(); if(ttsAudio) ttsAudio.pause(); }catch(e){}
+    voiceState="speaking"; setVoiceStatus(t("🔊 Speaking... (press ⏹ to stop)"));
+    gemSpeak(text).then(url=>{
+      if(userStopped) return;
+      if(!url){ ttsFailUntil=Date.now()+60000; setVoiceStatus(t("Natural voice unavailable. Using the device voice.")); voiceState="idle"; speakBrowser(text); return; }
+      const a=new Audio(url); ttsAudio=a; a.onended=()=>{ voiceState="idle"; setVoiceStatus(t("Tap the mic to talk.")); };
+      a.onerror=()=>{ voiceState="idle"; speakBrowser(text); };
+      a.play().catch(()=>{ voiceState="idle"; speakBrowser(text); });
+    });
+  } else speakBrowser(text);
+}
 function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); const want = C.voiceLocale(document.getElementById("langSel").value); return vs.find(v=>v.lang && v.lang.toLowerCase().startsWith(want.slice(0,2))) || vs.find(v=>v.lang && v.lang.toLowerCase().startsWith("en")) || null; }catch(e){ return null; } }
-function stopSpeaking(){ userStopped = true; handsFree = false; const cb=document.getElementById("handsFreeChk"); if(cb) cb.checked=false; try{ speechSynthesis.cancel(); }catch(e){} voiceState="idle"; setVoiceStatus(t("⏹ Stopped. Ask something else.")); }
-function replayLastAnswer(){ if(lastAnswer){ voiceTurn=true; speak(lastAnswer); voiceTurn=false; } else setVoiceStatus(t("There is no answer to replay yet.")); }
+function stopSpeaking(){ try{ if(ttsAudio) ttsAudio.pause(); }catch(e){} userStopped = true; handsFree = false; const cb=document.getElementById("handsFreeChk"); if(cb) cb.checked=false; try{ speechSynthesis.cancel(); }catch(e){} voiceState="idle"; setVoiceStatus(t("⏹ Stopped. Ask something else.")); }
+function replayLastAnswer(){ if(lastAnswer){ voiceTurn=true; gemUsedFlag=lastAnsGem; speak(lastAnswer); voiceTurn=false; } else setVoiceStatus(t("There is no answer to replay yet.")); }
 function setHandsFree(on){ handsFree = !!on; setVoiceStatus(handsFree ? t("Hands-free on. The mic is listening.") : t("Hands-free off.")); }
 function setVoiceRate(v){ voiceRate = Math.min(1.5, Math.max(0.6, Number(v)||1)); }
 function setVoicePitch(v){ voicePitch = Math.min(1.5, Math.max(0.5, Number(v)||1)); }
@@ -358,7 +396,7 @@ function startListenLoop(){
   if(!voiceLocalSupported() && !voiceSrvOk()){ setVoiceStatus(t("This browser has no on-device mic. Allow 'browser speech service' in Settings to use the mic, or type instead.")); return; }
   voiceState = "listening"; setVoiceStatus(t("🎙 Listening... speak now."));
   r.onresult = e=>{ let interim="", final=""; for(let i=e.resultIndex;i<e.results.length;i++){ const tr=e.results[i][0].transcript; if(e.results[i].isFinal) final+=tr; else interim+=tr; }
-    if(interim) setVoiceStatus("🎙 " + interim); if(final){ voiceState="processing"; const box=document.getElementById("chatIn"); if(box) box.value=final; askAI(final,false,true); } };
+    if(interim){ setVoiceStatus("🎙 " + interim); setText("vTranscript", interim); } if(final){ voiceState="processing"; setText("vTranscript", final); setText("vReply",""); setVoiceStatus(t("Thinking...")); askAI(final,false,true).then(function(){ const m=chat.filter(x=>x.role==="ai"&&!x.tmp).slice(-1)[0]; if(m) setText("vReply", m.text); }); } };
   r.onerror = (ev)=>{ voiceState="idle"; setVoiceStatus(voiceErrMsg(ev)); };
   r.onend = ()=>{ if(voiceState==="listening"){ voiceState="idle"; } };
   try{ r.start(); }catch(e){ voiceState="idle"; setVoiceStatus(t("The mic did not start. Check the browser permission.")); }
@@ -401,7 +439,7 @@ async function undoLastFinance(){
 }
 let voiceTurn=false;
 async function askAI(text, again, viaVoice){ voiceTurn=!!viaVoice; try{ return await askAI0(text, again); } finally{ voiceTurn=false; } }
-async function askAI0(text, again){
+async function askAI0(text, again){ gemUsedFlag=false;
   const clean = String(text||"").trim(); if(!clean) return;
   if(!again) chat.push({role:"user",text:clean});
   const p = C.parseAssistant(clean); let ans;
@@ -445,6 +483,7 @@ async function gemChat(clean){
   const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
   const res = await gemCall([{text:clean}], false, gemHist.slice(-12));
   chat = chat.filter(x=>x!==tmp);
+  gemUsedFlag = !!res.ok;
   if(res.ok){ gemHist.push({role:"user",parts:[{text:clean}]}); gemHist.push({role:"model",parts:[{text:res.text}]}); gemHist = gemHist.slice(-12); return res.text; }
   return res.msg;
 }
@@ -564,3 +603,6 @@ function dockChip(t){ openDock(true); askAI(t); }
 setTimeout(function(){ let o="0"; try{ o=sessionStorage.getItem("yugmind_dock_open")||"0"; }catch(e){} openDock(o==="1"); }, 0);
 
 function pickGemModel(v){ const i=document.getElementById("gemModelIn"); if(i) i.value = v==="auto" ? "" : v; }
+
+function setMode(m){ const v = m==="voice"; ["chatMode"].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display=v?"none":""; }); const e=document.getElementById("voiceMode"); if(e) e.style.display=v?"":"none"; document.getElementById("modeChat").classList.toggle("active",!v); document.getElementById("modeVoice").classList.toggle("active",v); if(!v) stopSpeaking(); const c=document.getElementById("ttsChk"); if(c) c.checked=ttsOn(); }
+function voiceTap(){ userStopped=false; try{ if(ttsAudio) ttsAudio.pause(); speechSynthesis.cancel(); }catch(e){} startListenLoop(); }
