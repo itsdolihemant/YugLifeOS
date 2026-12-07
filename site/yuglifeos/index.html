@@ -40,7 +40,7 @@
     <a href="#" onclick="showView('about');return false">ℹ️ About</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
-  <div class="ver">v2.6.2</div>
+  <div class="ver">v2.6.3</div>
 </aside>
 <div id="updBar" class="updbar" style="display:none" onclick="location.reload()">New version available. Tap to reload.</div>
 <div class="maincol">
@@ -245,7 +245,7 @@
   <!-- ASSISTANT -->
   <section id="view-assistant" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YUGMIND AI</h2>
-    <p class="notice">YUGMIND AI answers only from your local data. Private data is never sent to the internet. Vault data never appears in its ordinary search or answers.</p>
+    <p class="notice">Finance, duty, vault and notes commands stay on your device. Only general chat messages go to Google Gemini, using your own key.</p>
     <section class="panel" id="chatMode"><div id="chatBox"></div>
       <div class="microw"><input id="chatIn" placeholder="Ask YUGMIND AI..." onkeydown="if(event.key==='Enter')sendChat()"><button class="primary" onclick="sendChat()">Send</button></div>
       <div class="microw" id="fmPinRow" style="display:none"><input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
