@@ -514,7 +514,16 @@ function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the d
 document.body.dataset.theme = theme;
 I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); try{ if(!LS.get("yuglife_i18n_v",0)){ chat=[]; LS.set("yuglife_chat",[]); LS.set("yuglife_i18n_v",1); } }catch(e){} })();
 renderDashboard(); updateStorageInfo();
-if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){} }
+const APP_VER="2.5.1";
+function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
+function openVoiceScreen(){ showView("assistant"); setMode("voice"); }
+document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{ try{ r.update(); }catch(e){} }).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange", function(){ if(had) showUpd(); });
+  fetch("sw.js",{cache:"no-store"}).then(r=>r.text()).then(x=>{ const m=/yuglifeos-v([0-9.]+)/.exec(x); if(m && m[1]!==APP_VER) showUpd(); }).catch(()=>{});
+}catch(e){} }
 
 // ---------- Gemini (optional, user's own key) ----------
 // Key lives only in this browser's localStorage. Finance, duty, vault and note commands never reach this code.
