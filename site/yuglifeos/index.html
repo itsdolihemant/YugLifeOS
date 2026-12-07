@@ -40,7 +40,7 @@
     <a href="#" onclick="showView('about');return false">ℹ️ About</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
-  <div class="ver">v2.6.3</div>
+  <div class="ver">v2.7.0</div>
 </aside>
 <div id="updBar" class="updbar" style="display:none" onclick="location.reload()">New version available. Tap to reload.</div>
 <div class="maincol">
@@ -61,6 +61,7 @@
       <div class="stat"><small>✅ Pending Tasks</small><b id="statTasks">0</b><small>Live from Tasks</small></div>
       <div class="stat"><small>📅 Upcoming Events</small><b id="statEvents">0</b><small>Live from Calendar</small></div>
       <div class="stat"><small>⏰ Duty Hours (month)</small><b id="statDuty">0h</b><small>Live from WorkTime</small></div>
+      <div class="stat aicard" id="aiCard" role="button" tabindex="0" aria-label="YugMind AI" onclick="openAIScreen()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAIScreen()}"><canvas id="aiCanvas" aria-hidden="true"></canvas><span class="aitxt">YugMind AI</span></div>
     </div>
     <div id="toolStatus" class="toolstat"></div>
 
@@ -244,7 +245,7 @@
 
   <!-- ASSISTANT -->
   <section id="view-assistant" class="view"><div class="view-wrap">
-    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YUGMIND AI</h2>
+    <div class="aihead"><button class="ghost" onclick="closeAIScreen()">← Dashboard</button><h2>YUGMIND AI</h2><button class="ghost aix" aria-label="Close" onclick="closeAIScreen()">✕</button></div>
     <p class="notice">Finance, duty, vault and notes commands stay on your device. Only general chat messages go to Google Gemini, using your own key.</p>
     <section class="panel" id="chatMode"><div id="chatBox"></div>
       <div class="microw"><input id="chatIn" placeholder="Ask YUGMIND AI..." onkeydown="if(event.key==='Enter')sendChat()"><button class="primary" onclick="sendChat()">Send</button></div>
@@ -274,15 +275,7 @@
   </div></section>
 </div>
 
-<!-- RIGHT AI PANEL (desktop) -->
-<aside class="aipanel" id="aiPanel">
-  <div class="dockbody">
-    <div class="dockhead"><b>🧠 YUGMIND AI</b><span class="online">● Online</span><button class="ghost" id="dockToggle" onclick="toggleDock()">▲ Expand</button></div>
-    <div id="aiChatMini"></div>
-    <div class="microw" id="fmPinRowDock" style="display:none"><input id="fmPinInDock" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
-  </div>
-  <div class="dockbar"><input id="chatInMini" placeholder="Ask YUGMIND AI..." onfocus="openDock(true)" onkeydown="if(event.key==='Enter')dockSend()"><button class="primary" aria-label="Send" onclick="dockSend()">➤</button></div>
-</aside>
+
 </div>
 <div id="keyModal" class="modal" style="display:none" role="dialog" aria-modal="true">
   <div class="modalcard">
