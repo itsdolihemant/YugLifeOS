@@ -54,7 +54,7 @@ progress{width:100%;height:18px}
 <section class="panel"><h2>Preview</h2>
 <div class="previewWrap"><video id="previewVideo" controls playsinline></video><div id="textOverlay"></div><div id="captionBar"></div></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-<button id="playBtn">▶ Play</button><button id="frameBack" class="secondary" title="one frame back (,)">◀ frame</button><button id="frameFwd" class="secondary" title="one frame forward (.)">frame ▶</button><button id="markBtn" class="secondary" title="M">+ Marker</button><button id="backBtn">-1s</button><button id="fwdBtn">+1s</button>
+<button id="playBtn">▶ Play</button><button id="frameBack" class="secondary" title="one frame back (,)">◀ frame</button><button id="frameFwd" class="secondary" title="one frame forward (.)">frame ▶</button><button id="markBtn" class="secondary" title="M">+ Marker</button><button id="inBtn" class="secondary" title="export starts here">Set In</button><button id="outBtn" class="secondary" title="export ends here">Set Out</button><button id="clrRangeBtn" class="secondary">Clear range</button><button id="backBtn">-1s</button><button id="fwdBtn">+1s</button>
 <button id="snapshotBtn" class="secondary">Snapshot PNG</button>
 <label>Zoom <input id="zoomRange" type="range" min="10" max="80" value="30"></label>
 </div>
@@ -544,13 +544,18 @@ function renderMarkers(){ const el=$('#markersList'); if(!el) return; const ms=(
   el.querySelectorAll('[data-delm]').forEach(b=>b.onclick=()=>{ pushUndo(); project.markers=project.markers.filter(x=>x.id!==b.dataset.delm); renderAll(); saveLocal(); }); }
 function renderTimeline(){
   const tl=$('#timelineTrack'); const total=C.totalDuration(project.timeline);
-  $('#totalDur').textContent='Total '+fmt(total)+' · Playhead '+fmt(playhead);
+  { const r=project.inOut||{}; $('#totalDur').textContent='Total '+fmt(total)+' · Playhead '+fmt(playhead)+((r.in!=null||r.out!=null)?' · Export range: '+fmt(r.in||0)+' to '+(r.out!=null?fmt(r.out):'end'):''); }
   tl.innerHTML = project.timeline.map(c=>{
     const m=project.media.find(x=>x.id===c.mediaId); const missing=!m||!objectUrls.has(c.mediaId);
     const w=Math.max(60, C.clipDuration(c)*zoom);
     return `<div class="clip ${c.id===selectedClipId?'sel':''}" data-clip="${c.id}" style="width:${w}px"><div class="clipName">${esc(c.name)}</div><div class="small">${fmt(c.in)} → ${fmt(c.out)} ${missing?'<span class="warn">missing</span>':''}</div></div>`;
   }).join('') || '<div class="muted pad">Timeline empty - add media from left panel.</div>';
   { const mk=(project.markers||[]).map(k=>`<div title="${esc(k.label||'Marker')}" style="position:absolute;top:0;bottom:0;left:${Math.round(k.t*zoom)}px;width:2px;background:#ffd600;pointer-events:none;z-index:5"></div>`).join(''); if(mk) tl.style.position='relative', tl.insertAdjacentHTML('beforeend',mk); }
+  tl.querySelectorAll('.clip').forEach(el=>{ el.draggable=true;
+    el.ondragstart=e=>{ e.dataTransfer.setData('text/plain',el.dataset.clip); e.dataTransfer.effectAllowed='move'; };
+    el.ondragover=e=>{ e.preventDefault(); el.style.outline='2px dashed #ffeb3b'; };
+    el.ondragleave=()=>{ el.style.outline=''; };
+    el.ondrop=e=>{ e.preventDefault(); e.stopPropagation(); el.style.outline=''; const from=e.dataTransfer.getData('text/plain'); const fi=project.timeline.findIndex(x=>x.id===from), ti=project.timeline.findIndex(x=>x.id===el.dataset.clip); if(fi<0||ti<0||fi===ti) return; pushUndo(); const [m]=project.timeline.splice(fi,1); project.timeline.splice(ti,0,m); renderAll(); saveLocal(); }; });
   tl.querySelectorAll('.clip').forEach(el=>{ const c=project.timeline.find(x=>x.id===el.dataset.clip); if(!c) return; const cv=document.createElement('canvas'); cv.className='wave'; cv.width=Math.max(60,Math.round(C.clipDuration(c)*zoom)); cv.height=28; cv.style.cssText='display:block;width:100%;height:28px;opacity:.85'; el.appendChild(cv); drawWave(cv,c); });
   const ph=$('#playhead'); ph.style.left=(playhead*zoom)+'px';
   tl.querySelectorAll('.clip').forEach(el=>el.onclick=()=>{ selectedClipId=el.dataset.clip; renderAll(); });
@@ -851,10 +856,13 @@ async function exportVideo(){
   if(!mime){ alert('No supported recorder codec in this browser.'); return; }
   recorder=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond: Math.min(40_000_000, Math.max(2_500_000, Math.round(plan.plan.width*plan.plan.height*plan.plan.fps*0.1)))}); const chunks=[]; recorder.ondataavailable=e=>chunks.push(e.data);
   const done=new Promise(res=>recorder.onstop=res);
+  { const rng=project.inOut||{}; const inT=rng.in||0; const outT=(rng.out!=null&&rng.out>inT)?rng.out:Infinity;
+    if(inT>0||outT<Infinity){ let gs=0; const nc=[]; for(const pc of plan.plan.clips){ const ge=gs+pc.duration; const s=Math.max(gs,inT), e=Math.min(ge,outT); if(e>s){ const sp0=pc.speed||1; nc.push(Object.assign({},pc,{in:pc.in+(s-gs)*sp0,duration:e-s})); } gs=ge; } plan.plan.clips=nc; plan.plan.duration=nc.reduce((x,c)=>x+c.duration,0); }
+    plan.plan.rangeOffset=inT; if(!plan.plan.clips.length){ alert('The In/Out range is empty. Clear it or move the points.'); return; } }
   const v=expV; const total=plan.plan.duration; const bar=$('#expBar'); let gClock=0;
   const drawFrame=(pc,clipObj,ldv)=>{
       const e=clipObj.effects, tr=clipObj.transform;
-      const gtEarly = (plan.plan.clips.slice(0, plan.plan.clips.indexOf(pc)).reduce((a,c)=>a+c.duration,0)) + ldv;
+      const gtEarly = (plan.plan.clips.slice(0, plan.plan.clips.indexOf(pc)).reduce((a,c)=>a+c.duration,0)) + ldv + (plan.plan.rangeOffset||0);
       const ld = ldv, cd = pc.duration||1;
       let alpha=tr.opacity; const ti=clipObj.transitionIn||{type:'none',duration:0.5}, to=clipObj.transitionOut||{type:'none',duration:0.5};
       if(ti.type!=='none'&&ti.duration>0&&ld<ti.duration) alpha*=C.transitionAlpha(ti.type, ld/ti.duration);
@@ -905,7 +913,7 @@ async function exportVideo(){
     await new Promise(res=>{
       const tick=()=>{
         if(exportCancel||v.ended||v.currentTime>=endSrc-0.02){ res(); return; }
-        const ldv=Math.max(0,(v.currentTime-pc.in)/sp); const gt=clipStartG+ldv;
+        const ldv=Math.max(0,(v.currentTime-pc.in)/sp); const gt=clipStartG+ldv+(plan.plan.rangeOffset||0);
         for(const a of audioEls){ if(!a.started && gt>=a.ac.start){ a.started=true; try{ a.el.currentTime=a.ac.in||0; a.el.play(); }catch(e){} } if(a.started && a.ac.out && a.el.currentTime>=a.ac.out){ a.el.pause(); } }
         if(vidGain){ const base=(clipObj.muted?0:(clipObj.volume==null?1:clipObj.volume)); let f=1; const cdur=pc.duration; if(clipObj.fadeIn>0&&ldv<clipObj.fadeIn) f=ldv/clipObj.fadeIn; if(clipObj.fadeOut>0&&ldv>cdur-clipObj.fadeOut) f=Math.min(f,Math.max(0,(cdur-ldv)/clipObj.fadeOut)); vidGain.gain.value=base*Math.max(0,f); }
         drawFrame(pc,clipObj,ldv);
@@ -947,6 +955,9 @@ function init(){
   $('#frameBack').onclick=()=>{ playhead=Math.max(0,playhead-1/(project.settings.fps||30)); applyPreview(); renderTimeline(); };
   $('#frameFwd').onclick=()=>{ playhead+=1/(project.settings.fps||30); applyPreview(); renderTimeline(); };
   $('#markBtn').onclick=addMarker;
+  $('#inBtn').onclick=()=>{ project.inOut=project.inOut||{}; project.inOut.in=playhead; if(project.inOut.out!=null&&project.inOut.out<=playhead) project.inOut.out=null; renderTimeline(); saveLocal(); };
+  $('#outBtn').onclick=()=>{ project.inOut=project.inOut||{}; project.inOut.out=playhead; if((project.inOut.in||0)>=playhead) project.inOut.in=0; renderTimeline(); saveLocal(); };
+  $('#clrRangeBtn').onclick=()=>{ project.inOut={}; renderTimeline(); saveLocal(); };
   document.addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))) return; if(e.key==='m'||e.key==='M') addMarker(); if(e.key===','){ $('#frameBack').click(); } if(e.key==='.'){ $('#frameFwd').click(); } });
   $('#zoomRange').oninput=e=>{ zoom=+e.target.value; renderTimeline(); };
   $('#timelineTrack').addEventListener('click', e=>{ const r=e.currentTarget.getBoundingClientRect(); playhead=Math.max(0,(e.clientX-r.left)/zoom); applyPreview(); renderTimeline(); });
