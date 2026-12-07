@@ -1,6 +1,15 @@
 /* YugLife OS language support: English (default) and Hindi (Devanagari). */
 (function(){
 var HI = {
+"Finance Manager data changed or the saved unlock expired. Enter its PIN again.": "Finance Manager का डेटा बदल गया है या सेव किया गया अनलॉक खत्म हो गया है। उसका PIN फिर से डालें।",
+"Finance Manager is locked, so its income and expenses cannot be shown. Enter its PIN to unlock (kept for this browser tab only).": "Finance Manager लॉक है, इसलिए उसकी आय और खर्च नहीं दिख सकते। अनलॉक करने के लिए उसका PIN डालें (सिर्फ इस ब्राउज़र टैब के लिए रखा जाता है)।",
+"Finance Manager PIN": "Finance Manager PIN",
+"Finance Manager connected: {n} entries read.": "Finance Manager जुड़ा है: {n} एंट्री पढ़ी गईं।",
+"Lock": "लॉक",
+"Finance Manager connected.": "Finance Manager जुड़ा है।",
+"Finance Manager has no data on this device yet. Add entries there and come back.": "इस डिवाइस पर Finance Manager में अभी कोई डेटा नहीं है। वहाँ एंट्री जोड़कर वापस आएँ।",
+"WorkTime Pro has no data on this device yet.": "इस डिवाइस पर WorkTime Pro में अभी कोई डेटा नहीं है।",
+"Finance Manager is locked. Unlock it below to see its entries.": "Finance Manager लॉक है। उसकी एंट्री देखने के लिए नीचे अनलॉक करें।",
 "YugLife OS — Your Life. Your Control.": "YugLife OS — आपका जीवन, आपका नियंत्रण।",
 "Your Life. Your Control.": "आपका जीवन, आपका नियंत्रण।",
 "Home": "होम",
