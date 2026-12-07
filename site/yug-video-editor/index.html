@@ -54,7 +54,7 @@ progress{width:100%;height:18px}
 <section class="panel"><h2>Preview</h2>
 <div class="previewWrap"><video id="previewVideo" controls playsinline></video><div id="textOverlay"></div><div id="captionBar"></div></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-<button id="playBtn">▶ Play</button><button id="backBtn">-1s</button><button id="fwdBtn">+1s</button>
+<button id="playBtn">▶ Play</button><button id="frameBack" class="secondary" title="one frame back (,)">◀ frame</button><button id="frameFwd" class="secondary" title="one frame forward (.)">frame ▶</button><button id="markBtn" class="secondary" title="M">+ Marker</button><button id="backBtn">-1s</button><button id="fwdBtn">+1s</button>
 <button id="snapshotBtn" class="secondary">Snapshot PNG</button>
 <label>Zoom <input id="zoomRange" type="range" min="10" max="80" value="30"></label>
 </div>
@@ -71,9 +71,9 @@ progress{width:100%;height:18px}
 <button id="exportSrtBtn" class="secondary">Export SRT</button><div id="captionsList"></div>
 <div id="autoCapBox" style="margin:8px 0;padding:8px;border:1px solid #444;border-radius:8px">
 <strong>Auto captions (Hindi / English)</strong>
-<div class="small warn">Hindi accuracy is still being improved. English works well. Always check the captions.</div><div class="small muted">Runs inside your browser. Your audio is not uploaded. The speech model (about 40 to 250 MB) downloads once and is then remembered.</div>
-<label>Language <select id="acLang"><option value="hi" selected>Hindi / Hinglish</option><option value="en">English</option><option value="auto">Auto detect</option></select></label>
-<label>Quality <select id="acModel"><option value="tiny">Fast (tiny, ~40 MB)</option><option value="base" selected>Balanced (base, ~80 MB)</option><option value="small">Best (small, ~250 MB, slow)</option></select></label>
+<div class="small warn" id="acWarn">English works well. Hindi auto captions are experimental (computer only, large download). You can always type or edit Hindi captions by hand below. Always check the result.</div><div class="small muted">Runs inside your browser. Your audio is not uploaded. The speech model (about 40 to 250 MB) downloads once and is then remembered.</div>
+<label>Language <select id="acLang"><option value="hi" id="acHiOpt">Hindi (experimental, ~300 MB)</option><option value="en" selected>English</option><option value="auto">Auto detect</option></select></label>
+<label>Quality <select id="acModel"><option value="tiny">Fast (tiny, ~40 MB)</option><option value="base" selected>Balanced (base, ~80 MB)</option></select></label>
 <button id="autoCapBtn">Make captions from timeline</button><p id="acStatus" class="small muted"></p></div>
 <h3>Caption Style</h3>
 <label>Font size <input id="capFontSize" type="number" value="24" style="width:70px"></label>
@@ -95,7 +95,7 @@ progress{width:100%;height:18px}
 </aside>
 </main>
 <section id="timelineWrap"><h2>Timeline</h2><p id="totalDur" class="small muted"></p>
-<div style="position:relative"><div id="timelineTrack"></div><div id="playhead"></div></div>
+<div style="position:relative"><div id="timelineTrack"></div><div id="markersList" class="small"></div><div id="playhead"></div></div>
 </section>
 <footer class="footer">Made by YugTools</footer>
 <script>window.YUGVE_CONFIG={contactEmail:""};</script>
@@ -524,6 +524,23 @@ function renderMedia(){
   el.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ pushUndo(); const r=C.addClip(project,b.dataset.add); if(r.ok){ selectedClipId=r.clip.id; } else alert(r.error); renderAll(); saveLocal(); });
   el.querySelectorAll('[data-delmed]').forEach(b=>b.onclick=()=>{ pushUndo(); project.media=project.media.filter(m=>m.id!==b.dataset.delmed); project.timeline=project.timeline.filter(c=>c.mediaId!==b.dataset.delmed); renderAll(); saveLocal(); });
 }
+const wavePeaks=new Map();
+async function getPeaks(m){
+  if(wavePeaks.has(m.id)) return wavePeaks.get(m.id);
+  const url=objectUrls.get(m.id); if(!url||m.type==='image') return null;
+  const pr=(async()=>{ try{ const buf=await (await fetch(url)).arrayBuffer(); const AC=window.AudioContext||window.webkitAudioContext; const ctx=new AC({sampleRate:8000}); const ab=await ctx.decodeAudioData(buf); await ctx.close(); const d=ab.getChannelData(0); const N=Math.min(4000,Math.max(100,Math.floor(ab.duration*20))); const out=new Float32Array(N); const step=d.length/N; for(let i=0;i<N;i++){ let mx=0; const s=Math.floor(i*step), e=Math.min(d.length,Math.floor((i+1)*step)); for(let j=s;j<e;j+=4){ const v=Math.abs(d[j]); if(v>mx) mx=v; } out[i]=mx; } return {peaks:out,duration:ab.duration}; }catch(e){ return null; } })();
+  wavePeaks.set(m.id,pr); return pr;
+}
+async function drawWave(cv,c){
+  const m=project.media.find(x=>x.id===c.mediaId); if(!m) return; const r=await getPeaks(m); if(!r||!cv.isConnected) return;
+  const g=cv.getContext('2d'); g.clearRect(0,0,cv.width,cv.height); g.fillStyle='#4fc3f7'; const sp=c.speed||1; const dur=r.duration; const N=r.peaks.length;
+  for(let x=0;x<cv.width;x++){ const t=c.in+(x/cv.width)*(c.out-c.in); const i=Math.min(N-1,Math.max(0,Math.floor(t/dur*N))); const h=Math.max(1,r.peaks[i]*cv.height); g.fillRect(x,(cv.height-h)/2,1,h); }
+}
+function addMarker(){ project.markers=project.markers||[]; pushUndo(); project.markers.push({id:C.uid('mk'),t:playhead,label:'Marker '+(project.markers.length+1)}); renderAll(); saveLocal(); }
+function renderMarkers(){ const el=$('#markersList'); if(!el) return; const ms=(project.markers||[]).slice().sort((a,b)=>a.t-b.t); el.innerHTML=ms.map(k=>`<div class="mediaItem"><span><button data-gom="${k.id}" class="secondary">${fmt(k.t)}</button> <input data-mkl="${k.id}" value="${esc(k.label||'')}" style="width:110px"></span><button data-delm="${k.id}">Delete</button></div>`).join('')||'<p class="muted">No markers.</p>';
+  el.querySelectorAll('[data-gom]').forEach(b=>b.onclick=()=>{ const k=project.markers.find(x=>x.id===b.dataset.gom); if(k){ playhead=k.t; applyPreview(); renderTimeline(); } });
+  el.querySelectorAll('[data-mkl]').forEach(i=>i.onchange=()=>{ const k=project.markers.find(x=>x.id===i.dataset.mkl); if(k){ k.label=i.value; saveLocal(); renderTimeline(); } });
+  el.querySelectorAll('[data-delm]').forEach(b=>b.onclick=()=>{ pushUndo(); project.markers=project.markers.filter(x=>x.id!==b.dataset.delm); renderAll(); saveLocal(); }); }
 function renderTimeline(){
   const tl=$('#timelineTrack'); const total=C.totalDuration(project.timeline);
   $('#totalDur').textContent='Total '+fmt(total)+' · Playhead '+fmt(playhead);
@@ -532,6 +549,8 @@ function renderTimeline(){
     const w=Math.max(60, C.clipDuration(c)*zoom);
     return `<div class="clip ${c.id===selectedClipId?'sel':''}" data-clip="${c.id}" style="width:${w}px"><div class="clipName">${esc(c.name)}</div><div class="small">${fmt(c.in)} → ${fmt(c.out)} ${missing?'<span class="warn">missing</span>':''}</div></div>`;
   }).join('') || '<div class="muted pad">Timeline empty - add media from left panel.</div>';
+  { const mk=(project.markers||[]).map(k=>`<div title="${esc(k.label||'Marker')}" style="position:absolute;top:0;bottom:0;left:${Math.round(k.t*zoom)}px;width:2px;background:#ffd600;pointer-events:none;z-index:5"></div>`).join(''); if(mk) tl.style.position='relative', tl.insertAdjacentHTML('beforeend',mk); }
+  tl.querySelectorAll('.clip').forEach(el=>{ const c=project.timeline.find(x=>x.id===el.dataset.clip); if(!c) return; const cv=document.createElement('canvas'); cv.className='wave'; cv.width=Math.max(60,Math.round(C.clipDuration(c)*zoom)); cv.height=28; cv.style.cssText='display:block;width:100%;height:28px;opacity:.85'; el.appendChild(cv); drawWave(cv,c); });
   const ph=$('#playhead'); ph.style.left=(playhead*zoom)+'px';
   tl.querySelectorAll('.clip').forEach(el=>el.onclick=()=>{ selectedClipId=el.dataset.clip; renderAll(); });
 }
@@ -670,10 +689,24 @@ function renderInspector(){
 }
 function renderTextsPanel(){
   const el=$('#textsList');
-  el.innerHTML = project.texts.map(t=>`<div class="mediaItem"><span>${esc(t.text)} (${fmt(t.start)}-${fmt(t.end)})</span><button data-delt="${t.id}">Delete</button></div>`).join('')||'<p class="muted">No text overlays.</p>';
+  const num=(v,d)=>{ v=parseFloat(v); return isFinite(v)?v:d; };
+  el.innerHTML = project.texts.map(t=>`<div class="mediaItem" style="flex-wrap:wrap;gap:4px"><input data-tx="text" data-id="${t.id}" value="${esc(t.text)}" style="flex:1 1 100%">
+   <label class="small">from <input data-tx="start" data-id="${t.id}" type="number" step="0.1" min="0" value="${(+t.start).toFixed(1)}" style="width:62px"></label>
+   <label class="small">to <input data-tx="end" data-id="${t.id}" type="number" step="0.1" min="0" value="${(+t.end).toFixed(1)}" style="width:62px"></label>
+   <label class="small">size <input data-tx="size" data-id="${t.id}" type="number" min="8" max="200" value="${t.size||36}" style="width:56px"></label>
+   <label class="small">x% <input data-tx="x" data-id="${t.id}" type="number" min="0" max="100" value="${Math.round(t.x)}" style="width:52px"></label>
+   <label class="small">y% <input data-tx="y" data-id="${t.id}" type="number" min="0" max="100" value="${Math.round(t.y)}" style="width:52px"></label>
+   <input data-tx="color" data-id="${t.id}" type="color" value="${esc(t.color||'#ffffff')}">
+   <button data-delt="${t.id}">Delete</button></div>`).join('')||'<p class="muted">No text overlays.</p>';
+  el.querySelectorAll('[data-tx]').forEach(i=>i.onchange=()=>{ const t=project.texts.find(x=>x.id===i.dataset.id); if(!t) return; pushUndo(); const k=i.dataset.tx; if(k==='text'||k==='color') t[k]=i.value; else t[k]=num(i.value,t[k]); if(t.end<=t.start) t.end=t.start+0.5; renderAll(); saveLocal(); });
   el.querySelectorAll('[data-delt]').forEach(b=>b.onclick=()=>{ pushUndo(); project.texts=project.texts.filter(x=>x.id!==b.dataset.delt); renderAll(); saveLocal(); });
   const cap=$('#captionsList');
-  cap.innerHTML = project.captions.map(c=>`<div class="mediaItem"><span>${fmt(c.start)} ${esc(c.text)}</span><button data-delc="${c.id}">Delete</button></div>`).join('')||'<p class="muted">No captions.</p>';
+  cap.innerHTML = project.captions.slice().sort((p,q)=>p.start-q.start).map(c=>`<div class="mediaItem" style="flex-wrap:wrap;gap:4px"><input data-cp="text" data-id="${c.id}" value="${esc(c.text)}" style="flex:1 1 100%">
+   <label class="small">from <input data-cp="start" data-id="${c.id}" type="number" step="0.1" min="0" value="${(+c.start).toFixed(1)}" style="width:62px"></label>
+   <label class="small">to <input data-cp="end" data-id="${c.id}" type="number" step="0.1" min="0" value="${(+c.end).toFixed(1)}" style="width:62px"></label>
+   <button data-gotoc="${c.id}" class="secondary">Go</button><button data-delc="${c.id}">Delete</button></div>`).join('')||'<p class="muted">No captions.</p>';
+  cap.querySelectorAll('[data-cp]').forEach(i=>i.onchange=()=>{ const c=project.captions.find(x=>x.id===i.dataset.id); if(!c) return; pushUndo(); const k=i.dataset.cp; if(k==='text') c.text=i.value; else c[k]=num(i.value,c[k]); if(c.end<=c.start) c.end=c.start+0.5; renderAll(); saveLocal(); });
+  cap.querySelectorAll('[data-gotoc]').forEach(b=>b.onclick=()=>{ const c=project.captions.find(x=>x.id===b.dataset.gotoc); if(c){ playhead=c.start; applyPreview(); renderTimeline(); } });
   cap.querySelectorAll('[data-delc]').forEach(b=>b.onclick=()=>{ pushUndo(); project.captions=project.captions.filter(x=>x.id!==b.dataset.delc); renderAll(); saveLocal(); });
 }
 function renderOverlaysPanel(){
@@ -739,7 +772,7 @@ function renderLutPanel(){
   el.querySelectorAll('[data-dellut]').forEach(b=>b.onclick=()=>{ pushUndo(); C.deleteLUT(project,b.dataset.dellut); renderAll(); saveLocal(); });
   const lf=$('#lutFile'); if(lf) lf.onchange=async()=>{ const f=lf.files[0]; if(!f) return; try{ const txt=await f.text(); pushUndo(); const r=C.addLUT(project,f.name,txt); if(!r.ok){ alert('LUT error: '+r.error); } renderAll(); saveLocal(); }catch(e){ alert('LUT import failed: '+e.message); } };
 }
-function renderAll(){ $('#projName').value=project.name; $('#aspectSel').value=project.settings.aspect; $('#fpsSel').value=String(project.settings.fps); renderMedia(); renderTimeline(); renderInspector(); renderTextsPanel(); renderOverlaysPanel(); renderAudioPanel(); renderTrackPanel(); renderAdvancedAudioPanel(); renderLutPanel(); applyPreview(); }
+function renderAll(){ $('#projName').value=project.name; $('#aspectSel').value=project.settings.aspect; $('#fpsSel').value=String(project.settings.fps); renderMedia(); renderTimeline(); renderMarkers(); renderInspector(); renderTextsPanel(); renderOverlaysPanel(); renderAudioPanel(); renderTrackPanel(); renderAdvancedAudioPanel(); renderLutPanel(); applyPreview(); }
 function download(name, blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
 function applyPixelEffects(ctx,W,H,clipObj){
   const e=clipObj&&clipObj.effects; if(!e) return;
@@ -786,6 +819,7 @@ function buildExportMenu(){
   if(prev&&[...sel.options].some(o=>o.value===prev)) sel.value=prev;
   const note=$('#expNote'); if(note){ const d=deviceInfo(); note.textContent=d.phone?'Phone detected: showing only sizes your phone can handle comfortably.':'Computer detected: sizes up to '+(hs.includes(2160)?'4K':hs[hs.length-1]+'p')+' shown for this device.'; }
 }
+function wrapLines(ctx,text,maxW){ const words=String(text).split(/\s+/); const lines=[]; let cur=''; for(const w of words){ const t=cur?cur+' '+w:w; if(ctx.measureText(t).width>maxW&&cur){ lines.push(cur); cur=w; } else cur=t; } if(cur) lines.push(cur); return lines; }
 async function exportVideo(){
   const plan=C.buildExportPlan(project,{resolution:$('#expRes').value, fps:+$('#fpsSel').value, format:$('#expFmt').value});
   if(!plan.ok){ alert(plan.error); return; }
@@ -848,8 +882,9 @@ async function exportVideo(){
       const gt = gtEarly;
       // overlays (image) PiP/split/overlay
       if(project.tracks.overlay.visible!==false){ for(const ov of (project.overlays||[])){ if(gt<ov.start||gt>ov.end) continue; const om=project.media.find(x=>x.id===ov.mediaId); if(!om||!objectUrls.has(om.id)) continue; const img=new Image(); img.src=objectUrls.get(om.id); if(!img.complete||!img.naturalWidth) continue; const kf=C.interpolateKeyframes(ov.keyframes||[], gt-ov.start); const geo=C.overlayGeometry(ov.mode||'pip', canvas.width, canvas.height); ctx.globalAlpha=kf.opacity*(ov.opacity||1); if((ov.mode||'').startsWith('split')){ ctx.drawImage(img, geo.sub.x, geo.sub.y, geo.sub.w, geo.sub.h); } else { const w=canvas.width*(ov.scale||0.35)*kf.scale; const h=w*(img.naturalHeight/img.naturalWidth); const x=(ov.mode==='overlay')? (kf.x/100*canvas.width-w/2) : geo.sub.x; const y=(ov.mode==='overlay')? (kf.y/100*canvas.height-h/2) : geo.sub.y; ctx.drawImage(img,x,y,w,h); } ctx.globalAlpha=1; } }
-      for(const tx of project.texts){ if(gt>=tx.start&&gt<=tx.end){ ctx.fillStyle=tx.color; ctx.font=`bold ${tx.size}px sans-serif`; ctx.fillText(tx.text, tx.x/100*canvas.width, tx.y/100*canvas.height); } }
-      const cs=project.captionStyle||{}; const cap=project.captions.find(c=>gt>=c.start&&gt<=c.end); if(cap){ const fs=cs.fontSize||24; const yPos=cs.position==='top'?10:canvas.height-60; ctx.fillStyle=cs.background||'rgba(0,0,0,.7)'; ctx.fillRect(0,yPos,canvas.width,50); ctx.fillStyle=cs.color||'#fff'; ctx.font=fs+'px sans-serif'; ctx.textAlign='center'; ctx.fillText(cap.text,canvas.width/2,yPos+(cs.position==='top'?35:35)); ctx.textAlign='left'; }
+      const sc=canvas.height/720;
+      for(const tx of project.texts){ if(gt>=tx.start&&gt<=tx.end){ ctx.fillStyle=tx.color; ctx.font=`bold ${Math.round((tx.size||36)*sc)}px sans-serif`; ctx.shadowColor='rgba(0,0,0,.8)'; ctx.shadowBlur=4*sc; const ls=wrapLines(ctx,tx.text,canvas.width*(1-tx.x/100)-10); ls.forEach((l,li)=>ctx.fillText(l, tx.x/100*canvas.width, tx.y/100*canvas.height+li*(tx.size||36)*sc*1.2)); ctx.shadowBlur=0; ctx.shadowColor='transparent'; } }
+      { const cs=project.captionStyle||{}; const cap=project.captions.find(c=>gt>=c.start&&gt<=c.end); if(cap){ const fs=Math.round((cs.fontSize||24)*sc); ctx.font=fs+'px sans-serif'; const ls=wrapLines(ctx,cap.text,canvas.width*0.9); const bh=ls.length*fs*1.25+fs*0.6; const yPos=cs.position==='top'?10*sc:canvas.height-bh-20*sc; ctx.fillStyle=cs.background||'rgba(0,0,0,.7)'; ctx.fillRect(0,yPos,canvas.width,bh); ctx.fillStyle=cs.color||'#fff'; ctx.textAlign='center'; ls.forEach((l,li)=>ctx.fillText(l,canvas.width/2,yPos+fs*1.05+li*fs*1.25)); ctx.textAlign='left'; } }
       bar.value=Math.round((gt/total)*100); $('#expStatus').textContent='Exporting '+Math.round(gt/total*100)+'% — '+pc.name;
   };
   const waitEv=(el,ev,ms)=>new Promise(r=>{ let d=false; const h=()=>{ if(d) return; d=true; el.removeEventListener(ev,h); r(); }; el.addEventListener(ev,h); setTimeout(h,ms||4000); });
@@ -870,6 +905,7 @@ async function exportVideo(){
         if(exportCancel||v.ended||v.currentTime>=endSrc-0.02){ res(); return; }
         const ldv=Math.max(0,(v.currentTime-pc.in)/sp); const gt=clipStartG+ldv;
         for(const a of audioEls){ if(!a.started && gt>=a.ac.start){ a.started=true; try{ a.el.currentTime=a.ac.in||0; a.el.play(); }catch(e){} } if(a.started && a.ac.out && a.el.currentTime>=a.ac.out){ a.el.pause(); } }
+        if(vidGain){ const base=(clipObj.muted?0:(clipObj.volume==null?1:clipObj.volume)); let f=1; const cdur=pc.duration; if(clipObj.fadeIn>0&&ldv<clipObj.fadeIn) f=ldv/clipObj.fadeIn; if(clipObj.fadeOut>0&&ldv>cdur-clipObj.fadeOut) f=Math.min(f,Math.max(0,(cdur-ldv)/clipObj.fadeOut)); vidGain.gain.value=base*Math.max(0,f); }
         drawFrame(pc,clipObj,ldv);
         setTimeout(tick,1000/plan.plan.fps);
       };
@@ -906,6 +942,10 @@ function init(){
   $('#playBtn').onclick=()=>{ const v=video(); if(playing){ v.pause(); playing=false; $('#playBtn').textContent='▶ Play'; } else { v.play(); playing=true; $('#playBtn').textContent='⏸ Pause'; } };
   $('#backBtn').onclick=()=>{ playhead=Math.max(0,playhead-1); applyPreview(); };
   $('#fwdBtn').onclick=()=>{ playhead+=1; applyPreview(); };
+  $('#frameBack').onclick=()=>{ playhead=Math.max(0,playhead-1/(project.settings.fps||30)); applyPreview(); renderTimeline(); };
+  $('#frameFwd').onclick=()=>{ playhead+=1/(project.settings.fps||30); applyPreview(); renderTimeline(); };
+  $('#markBtn').onclick=addMarker;
+  document.addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))) return; if(e.key==='m'||e.key==='M') addMarker(); if(e.key===','){ $('#frameBack').click(); } if(e.key==='.'){ $('#frameFwd').click(); } });
   $('#zoomRange').oninput=e=>{ zoom=+e.target.value; renderTimeline(); };
   $('#timelineTrack').addEventListener('click', e=>{ const r=e.currentTarget.getBoundingClientRect(); playhead=Math.max(0,(e.clientX-r.left)/zoom); applyPreview(); renderTimeline(); });
   video().addEventListener('timeupdate', ()=>{ const hit=clipAtTime(playhead); });
@@ -923,6 +963,7 @@ function init(){
   const kk=$('#capKaraoke'); if(kk) kk.onchange=()=>{ project.captionStyle.karaoke=kk.checked; renderTexts(); saveLocal(); };
   $('#addCapBtn').onclick=()=>{ const t=$('#capText').value.trim(); if(!t) return; pushUndo(); project.captions.push({id:C.uid('cap'), start:playhead, end:playhead+2, text:t}); renderAll(); saveLocal(); };
   // auto captions (Whisper in browser)
+  if(deviceInfo().phone){ const o=$('#acHiOpt'); if(o) o.remove(); const w=$('#acWarn'); if(w) w.textContent='English auto captions work. Hindi auto captions are not offered on phones (too heavy), but you can type or edit Hindi captions by hand below.'; }
   $('#autoCapBtn').onclick=async()=>{
     const st=$('#acStatus'); const btn=$('#autoCapBtn');
     if(!project.timeline.length){ st.textContent='Add a clip to the timeline first.'; return; }
@@ -955,14 +996,15 @@ document.addEventListener('DOMContentLoaded', init);
 </script><script type="module">// Hindi / English auto-captions. Runs Whisper inside the browser (transformers.js).
 // Your audio is never uploaded. Only the model files are downloaded once (from Hugging Face), then cached by the browser.
 const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6';
-const MODELS={tiny:'onnx-community/whisper-tiny',base:'onnx-community/whisper-base',small:'onnx-community/whisper-small'};
+const MODELS={tiny:'onnx-community/whisper-tiny',base:'onnx-community/whisper-base',hindi:'onnx-community/whisper-hindi-small-ONNX'};
+const DTYPES={hindi:{encoder_model:'int8',decoder_model_merged:'q4f16'}};
 let pipe=null, pipeKey='';
 async function getPipe(size,onStatus){
   if(pipe&&pipeKey===size) return pipe;
   onStatus('Loading the speech engine (first time only)...');
   const T=await import(LIB+'/+esm');
   T.env.allowLocalModels=false;
-  const mk=(device)=>T.pipeline('automatic-speech-recognition',MODELS[size],{device,dtype:{encoder_model:'fp32',decoder_model_merged:'q8'},
+  const mk=(device)=>T.pipeline('automatic-speech-recognition',MODELS[size],{device,dtype:DTYPES[size]||{encoder_model:'fp32',decoder_model_merged:'q8'},
     progress_callback:p=>{ if(p.status==='progress'&&p.file) onStatus('Downloading model '+p.file.split('/').pop()+' '+Math.round(p.progress||0)+'%'); }});
   try{ pipe=await mk('wasm'); }catch(e){ console.log('wasm failed',e&&e.message); throw e; }
   pipeKey=size; return pipe;
@@ -986,7 +1028,7 @@ function splitText(text,start,end,maxChars){
 }
 // segments: [{url, srcIn, srcOut, speed, globalStart}]
 window.YugAutoCaption=async function autoCaption(segments,{lang='hi',size='base',maxChars=42,onStatus=()=>{}}={}){
-  const p=await getPipe(size,onStatus); const caps=[];
+  if(lang==='hi') size='hindi'; const p=await getPipe(size,onStatus); const caps=[];
   for(let i=0;i<segments.length;i++){
     const s=segments[i]; onStatus('Listening to clip '+(i+1)+' of '+segments.length+'...');
     const audio=await decodeRange(s.url,s.srcIn,s.srcOut);
