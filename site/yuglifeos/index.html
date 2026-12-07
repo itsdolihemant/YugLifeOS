@@ -40,7 +40,7 @@
     <a href="#" onclick="showView('about');return false">ℹ️ About</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
-  <div class="ver">v2.5.1</div>
+  <div class="ver">v2.6.0</div>
 </aside>
 <div id="updBar" class="updbar" style="display:none" onclick="location.reload()">New version available. Tap to reload.</div>
 <div class="maincol">
@@ -232,7 +232,6 @@
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Settings</h2>
     <section class="panel"><h3>🤖 Gemini (optional: general questions + PDF/photo)</h3><p class="muted">Create a free key at aistudio.google.com and paste it here. The key stays in your browser's storage (not on any server). Note: this storage is shared with the other YugTools apps on the same website, so a browser extension or any script on this site could read it. The key is never included in this app's export or backup. On a shared phone or PC, choose "this tab only" and press "Remove key" when you are done. The other tools do not read the key (their code was checked). Finance, duty, vault and notes commands are never sent to Gemini; they always run on this device. Only general chat messages (such as news, facts or conversation) are sent to Google Gemini when you use a key.</p><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><label><input type="checkbox" id="gemSessChk"> Keep the key for this tab only (closing the tab removes it; safer)</label><label>Model <select id="gemModelSel" onchange="pickGemModel(this.value)"><option value="auto">Automatic (recommended)</option><option value="gemini-2.5-flash">gemini-2.5-flash</option><option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option><option value="gemini-flash-latest">gemini-flash-latest</option><option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option><option value="gemini-3-flash-preview">gemini-3-flash-preview</option></select></label><label>Model name (advanced, leave empty for automatic) <input id="gemModelIn" placeholder="auto"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="testGem()">Test</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
     <section class="panel"><h3>📎 Explain a PDF / photo</h3><p class="muted">After you choose a file, I will ask whether to send it. It goes to Gemini only if you say yes.</p><input id="docFile" type="file" accept="application/pdf,image/*,text/plain"><label>Question (optional) <input id="docQ" placeholder="e.g. what is the total in this?"></label><button class="primary" onclick="analyzeDocPick()">Explain</button><p id="docOut" style="white-space:pre-wrap"></p></section>
-    <section class="panel"><h3>🎙 Voice input (mic)</h3><p class="muted" id="voiceNote"></p><label><input type="checkbox" id="voiceSrvChk" onchange="setVoiceSrvOk(this.checked)"> Allow the browser's speech service (audio may go to the browser or Google; used when on-device recognition is unavailable)</label></section>
     <section class="panel"><label>Language <select id="setLang" onchange="setLang(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
   </div></section>
 
@@ -246,19 +245,9 @@
   <section id="view-assistant" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YUGMIND AI</h2>
     <p class="notice">YUGMIND AI answers only from your local data. Private data is never sent to the internet. Vault data never appears in its ordinary search or answers.</p>
-    <div class="modebar"><button id="modeChat" class="modebtn active" onclick="setMode('chat')">💬 Chat</button><button id="modeVoice" class="modebtn" onclick="setMode('voice')">🎙 Voice</button></div>
     <section class="panel" id="chatMode"><div id="chatBox"></div>
       <div class="microw"><input id="chatIn" placeholder="Ask YUGMIND AI..." onkeydown="if(event.key==='Enter')sendChat()"><button class="primary" onclick="sendChat()">Send</button></div>
       <div class="microw" id="fmPinRow" style="display:none"><input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
-    </section>
-    <section class="panel voicepanel" id="voiceMode" style="display:none">
-      <div class="vtranscript" id="vTranscript">Tap the mic and speak.</div>
-      <div class="vreply" id="vReply"></div>
-      <button class="vmic" id="vMic" onclick="voiceTap()" aria-label="Talk">🎙</button>
-      <div class="microw vstat"><span id="voiceDot" class="live-dot idle">●</span><span id="voiceStatus" class="muted">Tap the mic to talk.</span></div>
-      <div class="flexrow"><button class="ghost voicectl" onclick="stopSpeaking()">⏹ Stop</button><button class="ghost voicectl" onclick="replayLastAnswer()">↻ Replay</button></div>
-      <label class="vopt"><input type="checkbox" id="ttsChk" checked onchange="setTtsOn(this.checked)"> Natural voice (Google Gemini)</label>
-      <p class="muted vnote">Your speech is turned into text by your browser's speech service. Spoken replies to general questions are generated by Google Gemini using your key, so that reply text is sent to Google. Finance, duty, vault and notes commands are always answered on this device and spoken with the on-device voice only. Nothing is sent anywhere for them.</p>
     </section>
     </section>
   </div></section>
@@ -267,7 +256,7 @@
   <section id="view-about" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>About YugLife OS</h2><p class="muted">Version <b id="aboutVer"></b></p>
     <div class="hero">
-      <div><h1>YugLife OS</h1><div class="tag">Your Life. Your Control.</div><p>Your data (finance, duty, notes, vault) stays on this device, and finance, duty and vault commands are never sent to any AI. No login needed. Two optional things can leave your device: (1) a general question or a file you choose, sent to Gemini only with your own key and your consent; (2) your voice, if your browser uses its speech service. Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login.</p></div>
+      <div><h1>YugLife OS</h1><div class="tag">Your Life. Your Control.</div><p>Your data (finance, duty, notes, vault) stays on this device, and finance, duty and vault commands are never sent to any AI. No login needed. Only two things can leave your device, and only with your own Gemini key: general chat messages, and files you choose to send after you say yes. Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login.</p></div>
       <div class="live">YUGMIND AI<br>Online<small style="font-size:13px;font-style:normal">Secure | Local First | No Login Required</small></div>
     </div>
     <section class="panel"><h3>Privacy at a glance</h3><ul class="plist">
@@ -275,13 +264,12 @@
       <li>Finance, duty, vault and notes commands are processed on the device and are never sent to any AI.</li>
       <li>General chat messages go to Google Gemini only if you add your own key. Documents or files are sent only after your explicit consent.</li>
       <li>Your Gemini key is stored only in this browser (or only for the tab, if you choose). It is never part of the app code.</li>
-      <li>The mic may use your browser's speech service. Typing is the most private option.</li>
       <li>No login, no ads, no tracking. Backups are plain files you keep yourself.</li>
     </ul></section>
   </div></section>
   <section id="view-help" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Help &amp; Support</h2>
-    <section class="panel"><p class="muted">YugLife OS: Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Your data stays on this device (except the optional Gemini and mic features described above). Backups are saved as local files. Do not forget your Vault PIN, because it is not stored anywhere.</p></section>
+    <section class="panel"><p class="muted">YugLife OS: Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Your data stays on this device (except general chat messages and files you choose to send to Gemini with your own key). Backups are saved as local files. Do not forget your Vault PIN, because it is not stored anywhere.</p></section>
   </div></section>
 </div>
 
@@ -292,7 +280,7 @@
     <div id="aiChatMini"></div>
     <div class="microw" id="fmPinRowDock" style="display:none"><input id="fmPinInDock" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
   </div>
-  <div class="dockbar"><input id="chatInMini" placeholder="Ask YUGMIND AI..." onfocus="openDock(true)" onkeydown="if(event.key==='Enter')dockSend()"><button class="mic" aria-label="Mic" onclick="openVoiceScreen()">🎙</button><button class="primary" aria-label="Send" onclick="dockSend()">➤</button></div>
+  <div class="dockbar"><input id="chatInMini" placeholder="Ask YUGMIND AI..." onfocus="openDock(true)" onkeydown="if(event.key==='Enter')dockSend()"><button class="primary" aria-label="Send" onclick="dockSend()">➤</button></div>
 </aside>
 </div>
 <div id="keyModal" class="modal" style="display:none" role="dialog" aria-modal="true">
