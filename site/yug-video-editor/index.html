@@ -726,12 +726,12 @@ function renderOverlaysPanel(){
     <input data-ovop="${o.id}" type="range" min="0" max="1" step="0.1" value="${o.opacity}" title="opacity">
     <button data-ovkf="${o.id}">+ Keyframe@${fmt(playhead)}</button><button data-ovdel="${o.id}">Delete</button></span></div>`).join('')
     + `<div style="margin-top:8px"><select id="ovMediaSel">${imgs.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select> <button id="addOvBtn">Add Overlay at Playhead</button></div>
-       <p class="small muted">PiP = chhota overlay corner mein. Split = aadha-aadha side-by-side. Keyframe text/image ke liye linear/ease interpolation preview+export mein lagta hai.</p>`;
+       <p class="small muted">PiP = small overlay in the corner. Split = half-and-half side by side. Keyframes for text/image support linear/ease interpolation preview+export mein lagta hai.</p>`;
   el.querySelectorAll('[data-ovmode]').forEach(sel=>sel.onchange=()=>{ pushUndo(); C.updateOverlay(project,sel.dataset.ovmode,{mode:sel.value}); renderAll(); saveLocal(); });
   el.querySelectorAll('[data-ovop]').forEach(r=>r.oninput=()=>{ const o=C.getOverlay(project,r.dataset.ovop); if(o){ o.opacity=+r.value; applyPreview(); } });
   el.querySelectorAll('[data-ovdel]').forEach(b=>b.onclick=()=>{ pushUndo(); C.deleteOverlay(project,b.dataset.ovdel); renderAll(); saveLocal(); });
   el.querySelectorAll('[data-ovkf]').forEach(b=>b.onclick=()=>{ const o=C.getOverlay(project,b.dataset.ovkf); if(!o) return; pushUndo(); C.addKeyframe(o, playhead-o.start, {opacity:o.opacity, scale:o.scale, x:o.x, y:o.y, ease:'linear'}); renderAll(); saveLocal(); });
-  const add=$('#addOvBtn'); if(add) add.onclick=()=>{ const sel=$('#ovMediaSel'); if(!sel||!sel.value){ alert('Pehle image/video import karo.'); return; } pushUndo(); const r=C.addOverlay(project,sel.value,{start:playhead,end:playhead+3,mode:'pip'}); if(!r.ok) alert(r.error); renderAll(); saveLocal(); };
+  const add=$('#addOvBtn'); if(add) add.onclick=()=>{ const sel=$('#ovMediaSel'); if(!sel||!sel.value){ alert('Import an image or video first.'); return; } pushUndo(); const r=C.addOverlay(project,sel.value,{start:playhead,end:playhead+3,mode:'pip'}); if(!r.ok) alert(r.error); renderAll(); saveLocal(); };
 }
 function renderAudioPanel(){
   const el=$('#audioPanel'); if(!el) return;
@@ -769,16 +769,16 @@ function renderAdvancedAudioPanel(){
     navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
       const rec=new MediaRecorder(stream); const chunks=[]; rec.ondataavailable=e=>chunks.push(e.data);
       rec.onstop=()=>{ stream.getTracks().forEach(t=>t.stop()); const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'}); const url=URL.createObjectURL(blob); const id=C.uid('med'); const m={id,name:'Voice-over '+(new Date().toLocaleTimeString()),type:'audio',duration:0,width:0,height:0,url,thumb:null}; objectUrls.set(id,url); project.media.push(m); pushUndo(); renderAll(); saveLocal(); const st2=$('#voiceStatus'); if(st2) st2.textContent='Voice-over recorded + library mein add. Audio track mein dalo.'; };
-      rec.start(); if(st) st.textContent='Recording... stop ke liye dobara click karo.'; vb.textContent='⏹ Stop Recording';
+      rec.start(); if(st) st.textContent='Recording... click again to stop.'; vb.textContent='⏹ Stop Recording';
       vb.onclick=()=>{ try{ rec.stop(); }catch(e){} vb.textContent='🎤 Voice-over Record (browser mic)'; vb.onclick=startVoiceRec; };
-    }).catch(e=>{ const st2=$('#voiceStatus'); if(st2) st2.textContent='Mic permission nahi mili: '+e.message+' — voice-over skip, baaki app chalu.'; });
+    }).catch(e=>{ const st2=$('#voiceStatus'); if(st2) st2.textContent='Mic permission was not granted: '+e.message+' — voice-over skipped; the rest ki app chalu.'; });
   }
   if(vb) vb.onclick=startVoiceRec;
 }
 function renderLutPanel(){
   const el=$('#lutPanel'); if(!el) return;
-  el.innerHTML=(project.luts||[]).map(l=>`<div class="mediaItem"><span>${esc(l.name)} · size ${l.size} · ${(l.data.length/3)} points</span><button data-dellut="${l.id}">Delete</button></div>`).join('')||'<p class="muted">Koi LUT nahi. .cube file import karo.</p>';
-  el.innerHTML+=`<div style="margin-top:8px"><input id="lutFile" type="file" accept=".cube"> <span class="small muted">LUT intensity selected clip ke Inspector mein set karo.</span></div>`;
+  el.innerHTML=(project.luts||[]).map(l=>`<div class="mediaItem"><span>${esc(l.name)} · size ${l.size} · ${(l.data.length/3)} points</span><button data-dellut="${l.id}">Delete</button></div>`).join('')||'<p class="muted">No LUTs yet. Import karo.</p>';
+  el.innerHTML+=`<div style="margin-top:8px"><input id="lutFile" type="file" accept=".cube"> <span class="small muted">Set LUT intensity in the selected clip's Inspector.</span></div>`;
   el.querySelectorAll('[data-dellut]').forEach(b=>b.onclick=()=>{ pushUndo(); C.deleteLUT(project,b.dataset.dellut); renderAll(); saveLocal(); });
   const lf=$('#lutFile'); if(lf) lf.onchange=async()=>{ const f=lf.files[0]; if(!f) return; try{ const txt=await f.text(); pushUndo(); const r=C.addLUT(project,f.name,txt); if(!r.ok){ alert('LUT error: '+r.error); } renderAll(); saveLocal(); }catch(e){ alert('LUT import failed: '+e.message); } };
 }
