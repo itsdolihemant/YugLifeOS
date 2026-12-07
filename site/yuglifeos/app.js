@@ -295,7 +295,7 @@ async function addToFinanceManager(tx){
   return {ok:true};
 }
 let lastAddedStore = "native";
-function showFmPinRow(){ ["fmPinRow","fmPinRowDock"].forEach(id=>{ const r=document.getElementById(id); if(r) r.style.display="flex"; }); openDock(true); const dock=document.getElementById("aiPanel"); const i = document.getElementById((dock && dock.offsetParent!==null && !document.getElementById("view-assistant").classList.contains("active")) ? "fmPinInDock" : "fmPinIn"); if(i) setTimeout(()=>i.focus(), 100); }
+function showFmPinRow(){ ["fmPinRow","fmPinRowDock"].forEach(id=>{ const r=document.getElementById(id); if(r) r.style.display="flex"; }); const i = document.getElementById("fmPinIn"); if(i) setTimeout(()=>i.focus(), 100); }
 async function fmUnlock(sfx){
   let pin = ""; ["fmPinIn","fmPinInDock","fmPinInDash","fmPinInFin"].forEach(id=>{ const e=document.getElementById(id); if(e){ if(!pin && e.value) pin = e.value; e.value=""; } });
   if(!pin){ return; }
@@ -352,7 +352,7 @@ function renderChat(){
   box.innerHTML = chat.map(msgHtml).join("");
   box.scrollTop = box.scrollHeight;
   const mini = document.getElementById("aiChatMini");
-  if(mini) mini.innerHTML = chat.slice(-8).map(msgHtml).join(""); mini.scrollTop = mini.scrollHeight;
+  if(mini){ mini.innerHTML = chat.slice(-8).map(msgHtml).join(""); mini.scrollTop = mini.scrollHeight; }
 }
 async function undoLastFinance(){
   if(!lastAddedFinanceId) return t("There is no recent entry to undo.");
@@ -430,7 +430,6 @@ async function gemChat(clean){
   return res.msg;
 }
 function sendChat(){ const v=document.getElementById("chatIn").value; document.getElementById("chatIn").value=""; askAI(v); }
-function sendChatMini(){ const v=document.getElementById("chatInMini").value; document.getElementById("chatInMini").value=""; askAI(v); }
 // Settings / currency / theme
 function setCurrencyUI(){ currency = document.getElementById("setCurrency").value; saveAll(); renderDashboard(); renderFinance(); }
 function setThemeUI(){ theme = document.getElementById("setTheme").value; document.body.dataset.theme = theme; saveAll(); }
@@ -445,7 +444,7 @@ function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the d
 document.body.dataset.theme = theme;
 I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); try{ if(!LS.get("yuglife_i18n_v",0)){ chat=[]; LS.set("yuglife_chat",[]); LS.set("yuglife_i18n_v",1); } }catch(e){} })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
-const APP_VER="2.6.3";
+const APP_VER="2.7.0";
 function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
@@ -542,11 +541,37 @@ async function analyzeDocPick(){
 }
 setTimeout(function(){ refreshGemStatus(); }, 0);
 
-// ---------- Docked chat bar ----------
-function openDock(on){ const p=document.getElementById("aiPanel"); if(!p) return; p.classList.toggle("open", !!on); document.body.classList.toggle("dock-open", !!on); const b=document.getElementById("dockToggle"); if(b) b.textContent = on ? t("▼ Collapse") : t("▲ Expand"); try{ sessionStorage.setItem("yugmind_dock_open", on?"1":"0"); }catch(e){} if(on){ const m=document.getElementById("aiChatMini"); if(m) m.scrollTop=m.scrollHeight; } }
-function toggleDock(){ const p=document.getElementById("aiPanel"); openDock(!(p&&p.classList.contains("open"))); }
-function dockSend(){ const i=document.getElementById("chatInMini"); const v=i.value; if(!String(v).trim()) return; i.value=""; openDock(true); askAI(v); }
-setTimeout(function(){ let o="0"; try{ o=sessionStorage.getItem("yugmind_dock_open")||"0"; }catch(e){} openDock(o==="1"); }, 0);
+
+// ---------- YugMind AI card + full-screen chat ----------
+let aiOpenedByCard = false;
+function openAIScreen(){ showView("assistant"); try{ history.pushState({ai:1}, ""); aiOpenedByCard = true; }catch(e){} setTimeout(function(){ const i=document.getElementById("chatIn"); if(i && window.innerWidth>700) i.focus(); }, 80); }
+function closeAIScreen(){ if(aiOpenedByCard){ aiOpenedByCard = false; try{ history.back(); return; }catch(e){} } showView("dashboard"); }
+window.addEventListener("popstate", function(){ aiOpenedByCard = false; const v=document.getElementById("view-assistant"); if(v && v.classList.contains("active")) showView("dashboard"); });
+document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ const v=document.getElementById("view-assistant"); if(v && v.classList.contains("active")) closeAIScreen(); } });
+(function aiOrb(){
+  const cv = document.getElementById("aiCanvas"); if(!cv || !cv.getContext) return;
+  const ctx = cv.getContext("2d"); const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W=0,H=0,raf=0,last=0,vis=true,ang=0;
+  function size(){ const r=cv.getBoundingClientRect(); const dpr=Math.min(window.devicePixelRatio||1,1.5); W=Math.max(60,Math.round(r.width*dpr)); H=Math.max(60,Math.round(r.height*dpr)); cv.width=W; cv.height=H; }
+  function frame(t){
+    const R=Math.min(W,H)*0.30, cx=W/2, cy=H*0.42; ctx.clearRect(0,0,W,H);
+    const g=ctx.createRadialGradient(cx,cy,R*0.1,cx,cy,R*1.9); g.addColorStop(0,"rgba(56,189,248,0.35)"); g.addColorStop(0.6,"rgba(139,92,246,0.12)"); g.addColorStop(1,"rgba(0,0,0,0)"); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    const tilt=0.45, ca=Math.cos(ang), sa=Math.sin(ang), ct=Math.cos(tilt), st=Math.sin(tilt);
+    function proj(x,y,z){ const x1=x*ca+z*sa, z1=-x*sa+z*ca; const y1=y*ct-z1*st, z2=y*st+z1*ct; const p=1/(1+z2*0.35); return [cx+x1*R*p, cy+y1*R*p, z2]; }
+    ctx.lineWidth=Math.max(1,W/180);
+    for(let i=0;i<6;i++){ const lat=-1+(i+0.5)*(2/6), rr=Math.sqrt(1-lat*lat); ctx.beginPath(); for(let k=0;k<=24;k++){ const a=k/24*Math.PI*2; const p=proj(Math.cos(a)*rr,lat,Math.sin(a)*rr); k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); } ctx.strokeStyle="rgba(56,189,248,0.75)"; ctx.stroke(); }
+    for(let j=0;j<5;j++){ const lon=j/5*Math.PI; ctx.beginPath(); for(let k=0;k<=24;k++){ const a=k/24*Math.PI*2; const p=proj(Math.cos(a)*Math.cos(lon),Math.sin(a),Math.cos(a)*Math.sin(lon)); k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); } ctx.strokeStyle="rgba(167,139,250,0.7)"; ctx.stroke(); }
+    const sy=cy-R*1.1+((t/1800)%1)*R*2.2; ctx.fillStyle="rgba(125,211,252,0.18)"; ctx.fillRect(cx-R*1.2,sy,R*2.4,Math.max(2,H/60));
+  }
+  function loop(t){ raf=0; if(!vis) return; if(t-last>=33){ last=t; ang+=0.018; frame(t); } raf=requestAnimationFrame(loop); }
+  function start(){ if(reduce){ size(); frame(0); return; } if(!raf && vis) raf=requestAnimationFrame(loop); }
+  function stop(){ if(raf){ cancelAnimationFrame(raf); raf=0; } }
+  function check(){ const dash=document.getElementById("view-dashboard"); vis = !document.hidden && dash && dash.classList.contains("active"); if(vis) start(); else stop(); }
+  size(); window.addEventListener("resize", function(){ size(); if(reduce) frame(0); });
+  document.addEventListener("visibilitychange", check);
+  const mo = new MutationObserver(check); const dv=document.getElementById("view-dashboard"); if(dv) mo.observe(dv,{attributes:true,attributeFilter:["class"]});
+  check();
+})();
 
 function pickGemModel(v){ const i=document.getElementById("gemModelIn"); if(i) i.value = v==="auto" ? "" : v; }
 
