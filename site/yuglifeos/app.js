@@ -484,7 +484,7 @@ const GEM_MAX_BYTES = 15*1024*1024;
 function gemKey(){ try{ return sessionStorage.getItem(GEM_KEY_LS)||localStorage.getItem(GEM_KEY_LS)||""; }catch(e){ return ""; } }
 function gemSensitive(t){ return /(kharch|kharcha|खर्च|खर्चा|expense|income|salary|सैलरी|तनख्वाह|paisa|paise|पैसे|रुपय|rupay|rupee|₹|duty|ड्यूटी|overtime|\bOT\b|vault|password|पासवर्ड|\bpin\b|पिन|account|बैंक|bank|udhar|उधार|emi\b|budget|बजट|undo)/i.test(String(t||"")); }
 const GEM_AUTO = ["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-flash-latest","gemini-flash-lite-latest","gemini-3-flash-preview"];
-function gemClean(m, key){ let x=String(m||""); if(key) x=x.split(key).join("[key]"); return x.replace(/AIza[0-9A-Za-z_\-]{20,}/g,"[key]").replace(/\s+/g," ").slice(0,170); }
+function gemClean(m, key){ let x=String(m||""); if(key) x=x.split(key).join("[key]"); return x.replace(/AIza[0-9A-Za-z_\-]{8,}/g,"[key]").replace(/\s+/g," ").slice(0,170); }
 async function gemCandidates(key){
   let m = ""; try{ m = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){}
   if(m) return {list:[m], auto:false};
