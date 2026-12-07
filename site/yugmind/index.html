@@ -37,7 +37,7 @@
     <a href="#" onclick="showView('help');return false">❓ Help &amp; Support</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
-  <div class="ver">v2.2.0</div>
+  <div class="ver">v2.2.2</div>
 </aside>
 <div class="maincol">
   <div class="topbar">
@@ -52,7 +52,7 @@
   <!-- DASHBOARD -->
   <section id="view-dashboard" class="view active">
     <div class="hero">
-      <div><h1>YugLife OS</h1><div class="tag">Your Life. Your Control.</div><p>Sab data sirf is device me. Bina login, bina server, bina paisa kharcha. Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login.</p></div>
+      <div><h1>YugLife OS</h1><div class="tag">Your Life. Your Control.</div><p>Aapka data (finance, duty, notes, vault) sirf is device me rehta hai aur finance/duty/vault ke commands kabhi kisi AI ko nahi jaate. Bina login. Do optional cheezein bahar ja sakti hain: (1) Gemini ko general sawal ya aapki chuni hui file, sirf aapki apni key aur haan kehne par; (2) mic ki awaaz, agar aapka browser speech service use kare. Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login.</p></div>
       <div class="live">YUGMIND AI<br>Online<small style="font-size:13px;font-style:normal">Secure | Local First | No Login Required</small></div>
     </div>
     <div class="stats">
@@ -230,8 +230,9 @@
   <!-- SETTINGS -->
   <section id="view-settings" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Settings</h2>
-    <section class="panel"><h3>🤖 Gemini (optional, general sawal + PDF/photo)</h3><p class="muted">Apni free key aistudio.google.com se banao aur yahan paste karo. Key sirf is browser me rehti hai. Finance, duty, vault aur notes ke commands kabhi Gemini ko nahi jaate - wo hamesha is device par hi chalte hain. Sirf general sawal (jaise news, jankari) Gemini ko jaate hain.</p><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="paste key"></label><label>Model (khali = auto) <input id="gemModelIn" placeholder="auto"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="testGem()">Test</button><button class="ghost" onclick="removeGemKey()">Key hatao</button></div><p class="muted" id="gemStatus"></p></section>
+    <section class="panel"><h3>🤖 Gemini (optional, general sawal + PDF/photo)</h3><p class="muted">Apni free key aistudio.google.com se banao aur yahan paste karo. Key aapke browser ki storage me rehti hai (kisi server par nahi). Dhyan: ye storage YugTools ke baaki tools ke saath ek hi website-origin par hai, aur browser extension ya is origin ka koi bhi script ise padh sakta hai. Is app ke export/backup me key nahi jaati. Shared phone/PC par "sirf is tab" chuno, aur kaam ke baad "Key hatao" dabao. Baaki tools key ko nahi padhte (maine unka code check kiya). Finance, duty, vault aur notes ke commands kabhi Gemini ko nahi jaate - wo hamesha is device par hi chalte hain. Sirf general sawal (jaise news, jankari) Gemini ko jaate hain.</p><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="paste key"></label><label><input type="checkbox" id="gemSessChk"> Key sirf is tab ke liye rakho (tab band = key gayab, zyada safe)</label><label>Model (khali = auto) <input id="gemModelIn" placeholder="auto"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="testGem()">Test</button><button class="ghost" onclick="removeGemKey()">Key hatao</button></div><p class="muted" id="gemStatus"></p></section>
     <section class="panel"><h3>📎 PDF / photo samjhao</h3><p class="muted">File chunne ke baad poochhunga ki bhejni hai ya nahi. Haan kahoge tabhi Gemini ko jayegi.</p><input id="docFile" type="file" accept="application/pdf,image/*,text/plain"><label>Sawal (optional) <input id="docQ" placeholder="jaise: isme total kitna hai?"></label><button class="primary" onclick="analyzeDocPick()">Samjhao</button><p id="docOut" style="white-space:pre-wrap"></p></section>
+    <section class="panel"><h3>🎙 Voice input (mic)</h3><p class="muted" id="voiceNote"></p><label><input type="checkbox" id="voiceSrvChk" onchange="setVoiceSrvOk(this.checked)"> Browser ki speech service allow karo (audio browser/Google ko ja sakta hai; on-device na mile tab ke liye)</label></section>
     <section class="panel"><label>Language <select id="setLang"><option value="hi">Hindi / Hinglish</option><option value="en">English</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
   </div></section>
 
@@ -257,7 +258,7 @@
       <div class="microw"><input id="chatIn" placeholder="YUGMIND AI se poochho..." onkeydown="if(event.key==='Enter')sendChat()"><button class="mic" id="micBtn" onclick="tapToSpeak()">🎙</button><button class="primary" onclick="sendChat()">Bhejo</button></div>
       <div class="microw" id="fmPinRow" style="display:none"><input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (sirf is session ke liye)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
       <p id="voiceMsg" class="muted"></p>
-      <div class="microw"><span id="voiceDot" class="live-dot idle">●</span><span id="voiceStatus" class="muted">Mic dabao aur bolo — YUGMIND AI boleke jawab dega.</span></div>
+      <div class="microw"><span id="voiceDot" class="live-dot idle">●</span><span id="voiceStatus" class="muted">Mic dabao aur bolo — YUGMIND AI boleke jawab dega.</span></div><p class="muted" id="voiceNote2" style="font-size:12px">Mic privacy: browser ki speech service use ho sakti hai. Private raasta: type karna. Detail Settings me.</p>
       <div class="flexrow">
         <label><input type="checkbox" id="handsFreeChk" onchange="setHandsFree(this.checked)"> Hands-free loop</label>
         <label>Speed <input type="range" min="0.6" max="1.5" step="0.1" value="1" onchange="setVoiceRate(this.value)"></label>
@@ -272,7 +273,7 @@
   <!-- HELP -->
   <section id="view-help" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Help &amp; Support</h2>
-    <section class="panel"><p class="muted">YugLife OS — Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Sab data sirf is device me. Backup local file se banta hai. Vault PIN bhoolna mat — wo save nahi hota.</p></section>
+    <section class="panel"><p class="muted">YugLife OS — Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Data device me rehta hai (optional Gemini aur mic ke alawa, upar likha hai). Backup local file se banta hai. Vault PIN bhoolna mat — wo save nahi hota.</p></section>
   </div></section>
 </div>
 
@@ -289,7 +290,7 @@
     <button onclick="undoLastFinance()">↩ Undo last</button>
   </div>
   <div class="microw"><input id="chatInMini" placeholder="YUGMIND AI se poochho..." onkeydown="if(event.key==='Enter')sendChatMini()"><button class="mic" onclick="tapToSpeakMini()">🎙</button><button class="primary" onclick="sendChatMini()">➤</button></div>
-  <p class="muted" id="voiceMsgMini">Tap to Speak — mic browser me allow karo.</p><div class="microw"><span id="voiceStatusMini" class="muted"></span></div><div class="flexrow"><button class="ghost" onclick="stopSpeaking()">⏹ Stop</button><button class="ghost" onclick="replayLastAnswer()">↻ Replay</button></div>
+  <p class="muted" id="voiceMsgMini">Tap to Speak — mic browser me allow karo.</p><p class="muted" id="voiceNoteMini" style="font-size:12px"></p><div class="microw"><span id="voiceStatusMini" class="muted"></span></div><div class="flexrow"><button class="ghost" onclick="stopSpeaking()">⏹ Stop</button><button class="ghost" onclick="replayLastAnswer()">↻ Replay</button></div>
 </aside>
 </div>
 <script src="core.js"></script>
