@@ -52,7 +52,7 @@ function toggleSidebar(){ setSidebar(!document.getElementById("sidebar").classLi
 window.addEventListener("popstate", function(){ const sb=document.getElementById("sidebar"); if(sb && sb.classList.contains("open")){ sb.classList.remove("open"); document.body.classList.remove("menu-open"); const ov=document.getElementById("menuOverlay"); if(ov) ov.classList.remove("show"); } });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") setSidebar(false); });
 function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); }
-function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty(); refreshVoiceNote(); refreshGemStatus(); updateStorageInfo(); setVoiceStatus(t("Tap the mic and speak. YUGMIND AI will answer aloud.")); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
+function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty(); refreshVoiceNote(); refreshGemStatus(); updateStorageInfo(); setVoiceStatus(t("Tap the mic to talk. Typed messages get text replies.")); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
 function openSubApp(path){ window.location.href = (location.protocol==="file:" && /\/$/.test(path)) ? path+"index.html" : path; }
 function showView(id){
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -308,9 +308,9 @@ function quickOpenMore(){ showView("docs"); }
 // ---------- YUGMIND AI Voice (Master §9A) ----------
 let voiceState = "idle"; let lastAnswer = ""; let handsFree = false; let userStopped = false;
 let voiceRate = 1, voicePitch = 1, voiceLang = "hi";
-function setVoiceStatus(txt){ setText("voiceStatus", txt); setText("voiceStatusMini", txt); const d=document.getElementById("voiceDot"); if(d) d.className = "live-dot " + voiceState; }
+function setVoiceStatus(txt){ document.body.classList.toggle("speaking", voiceState==="speaking"); if(/error|could not start|no voice output/i.test(String(txt))) txt="";  setText("voiceStatus", txt); setText("voiceStatusMini", txt); const d=document.getElementById("voiceDot"); if(d) d.className = "live-dot " + voiceState; }
 function speak(text){
-  if(!text) return;
+  if(!text || !voiceTurn) return;
   try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
   lastAnswer = text; userStopped = false;
   voiceState = "speaking"; setVoiceStatus(t("🔊 Speaking... (press ⏹ to stop)"));
@@ -319,13 +319,13 @@ function speak(text){
     const u = new SpeechSynthesisUtterance(text); u.lang = C.voiceLocale(document.getElementById("langSel").value); u.rate = voiceRate; u.pitch = voicePitch;
     const v = pickVoice(); if(v) u.voice = v;
     u.onend = ()=>{ if(userStopped){ voiceState="idle"; return; } voiceState="idle"; setVoiceStatus(handsFree ? t("Hands-free: listening...") : t("Finished speaking. Tap the mic.")); if(handsFree && !userStopped) setTimeout(()=>startListenLoop(), 400); };
-    u.onerror = ()=>{ voiceState="idle"; setVoiceStatus(t("Voice output error. The answer is shown as text.")); };
+    u.onerror = ()=>{ voiceState="idle"; setVoiceStatus(""); };
     speechSynthesis.speak(u);
   }catch(e){ voiceState="idle"; setVoiceStatus(t("Voice output could not start. The answer is shown as text.")); }
 }
 function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); const want = C.voiceLocale(document.getElementById("langSel").value); return vs.find(v=>v.lang && v.lang.toLowerCase().startsWith(want.slice(0,2))) || vs.find(v=>v.lang && v.lang.toLowerCase().startsWith("en")) || null; }catch(e){ return null; } }
 function stopSpeaking(){ userStopped = true; handsFree = false; const cb=document.getElementById("handsFreeChk"); if(cb) cb.checked=false; try{ speechSynthesis.cancel(); }catch(e){} voiceState="idle"; setVoiceStatus(t("⏹ Stopped. Ask something else.")); }
-function replayLastAnswer(){ if(lastAnswer) speak(lastAnswer); else setVoiceStatus(t("There is no answer to replay yet.")); }
+function replayLastAnswer(){ if(lastAnswer){ voiceTurn=true; speak(lastAnswer); voiceTurn=false; } else setVoiceStatus(t("There is no answer to replay yet.")); }
 function setHandsFree(on){ handsFree = !!on; setVoiceStatus(handsFree ? t("Hands-free on. The mic is listening.") : t("Hands-free off.")); }
 function setVoiceRate(v){ voiceRate = Math.min(1.5, Math.max(0.6, Number(v)||1)); }
 function setVoicePitch(v){ voicePitch = Math.min(1.5, Math.max(0.5, Number(v)||1)); }
@@ -358,7 +358,7 @@ function startListenLoop(){
   if(!voiceLocalSupported() && !voiceSrvOk()){ setVoiceStatus(t("This browser has no on-device mic. Allow 'browser speech service' in Settings to use the mic, or type instead.")); return; }
   voiceState = "listening"; setVoiceStatus(t("🎙 Listening... speak now."));
   r.onresult = e=>{ let interim="", final=""; for(let i=e.resultIndex;i<e.results.length;i++){ const tr=e.results[i][0].transcript; if(e.results[i].isFinal) final+=tr; else interim+=tr; }
-    if(interim) setVoiceStatus("🎙 " + interim); if(final){ voiceState="processing"; const box=document.getElementById("chatIn"); if(box) box.value=final; askAI(final); } };
+    if(interim) setVoiceStatus("🎙 " + interim); if(final){ voiceState="processing"; const box=document.getElementById("chatIn"); if(box) box.value=final; askAI(final,false,true); } };
   r.onerror = (ev)=>{ voiceState="idle"; setVoiceStatus(voiceErrMsg(ev)); };
   r.onend = ()=>{ if(voiceState==="listening"){ voiceState="idle"; } };
   try{ r.start(); }catch(e){ voiceState="idle"; setVoiceStatus(t("The mic did not start. Check the browser permission.")); }
@@ -399,7 +399,9 @@ async function undoLastFinance(){
   }
   const before = finance.length; finance = finance.filter(x=>x.id!==lastAddedFinanceId); const removed = lastAddedFinanceId && finance.length < before; lastAddedFinanceId = null; if(removed){ saveAll(); renderDashboard(); renderFinance(); return t("Done. The last entry was removed and the dashboard is updated."); } return t("There is no recent entry to undo.");
 }
-async function askAI(text, again){
+let voiceTurn=false;
+async function askAI(text, again, viaVoice){ voiceTurn=!!viaVoice; try{ return await askAI0(text, again); } finally{ voiceTurn=false; } }
+async function askAI0(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
   if(!again) chat.push({role:"user",text:clean});
   const p = C.parseAssistant(clean); let ans;
@@ -457,8 +459,8 @@ function startListen(cb, msgEl){
   r.onresult = e=>{ cb(e.results[0][0].transcript); }; r.onerror = (ev)=>{ if(msgEl) msgEl.textContent = voiceErrMsg(ev); };
   try{ r.start(); }catch(e){ if(msgEl) msgEl.textContent=t("The mic did not start."); }
 }
-function tapToSpeak(){ startListen(t=>{ document.getElementById("chatIn").value = t; sendChat(); }, document.getElementById("voiceMsg")); }
-function tapToSpeakMini(){ startListen(t=>{ document.getElementById("chatInMini").value = t; sendChatMini(); }, document.getElementById("voiceMsgMini")); }
+function tapToSpeak(){ startListen(t=>{ document.getElementById("chatIn").value = ""; askAI(t,false,true); }, document.getElementById("voiceMsg")); }
+function tapToSpeakMini(){ startListen(t=>{ document.getElementById("chatInMini").value = ""; askAI(t,false,true); }, document.getElementById("voiceMsgMini")); }
 // Settings / currency / theme
 function setCurrencyUI(){ currency = document.getElementById("setCurrency").value; saveAll(); renderDashboard(); renderFinance(); }
 function setThemeUI(){ theme = document.getElementById("setTheme").value; document.body.dataset.theme = theme; saveAll(); }
@@ -497,7 +499,7 @@ async function gemCandidates(key){
 async function gemModel(key){ const c = await gemCandidates(key); return c.list[0]; }
 async function gemCall(parts, useSearch, history){
   const key = gemKey(); if(!key) return {ok:false, msg:t("No Gemini key is set. Add your free key in Settings.")};
-  const body = { contents:(history||[]).concat([{role:"user", parts}]), systemInstruction:{parts:[{text:(I18N.get()==="hi" ? "You are YUGMIND AI, a professional assistant. Reply briefly and clearly in Hindi written in Devanagari script only. Do not use romanized Hindi." : "You are YUGMIND AI, a professional assistant. Reply briefly and clearly in English.")}]} };
+  const body = { contents:(history||[]).concat([{role:"user", parts}]), systemInstruction:{parts:[{text:(I18N.get()==="hi" ? "You are YUGMIND AI, a professional assistant. The user has selected Hindi. ALWAYS reply in Hindi written in Devanagari script, even if the user writes in romanized Hindi (Hinglish) or English. Never write Hindi in Latin letters. Keep technical terms and names as they are. Reply briefly and clearly." : "You are YUGMIND AI, a professional assistant. The user has selected English. ALWAYS reply in English, even if the user writes in Hindi, Devanagari or romanized Hindi (Hinglish). Never write Hindi in Latin letters. Reply briefly and clearly.")}]} };
   if(useSearch) body.tools = [{google_search:{}}];
   const cands = await gemCandidates(key); let last = null;
   for(const model of cands.list){
@@ -552,7 +554,7 @@ async function analyzeDocPick(){
   }catch(e){ out.textContent=t("Problem reading the file: {m}",{m:e.message}); }
   document.getElementById("docFile").value="";
 }
-setTimeout(function(){ refreshGemStatus(); refreshVoiceNote(); setVoiceStatus(t("Tap the mic and speak. YUGMIND AI will answer aloud.")); }, 0);
+setTimeout(function(){ refreshGemStatus(); refreshVoiceNote(); setVoiceStatus(t("Tap the mic to talk. Typed messages get text replies.")); }, 0);
 
 // ---------- Docked chat bar ----------
 function openDock(on){ const p=document.getElementById("aiPanel"); if(!p) return; p.classList.toggle("open", !!on); document.body.classList.toggle("dock-open", !!on); const b=document.getElementById("dockToggle"); if(b) b.textContent = on ? t("▼ Collapse") : t("▲ Expand"); try{ sessionStorage.setItem("yugmind_dock_open", on?"1":"0"); }catch(e){} if(on){ const m=document.getElementById("aiChatMini"); if(m) m.scrollTop=m.scrollHeight; } }
