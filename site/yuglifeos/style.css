@@ -45,8 +45,6 @@ button.ghost{background:#fff;border:1px solid var(--line);color:var(--text);padd
 .quick button{background:#eef3fb;border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;color:var(--text);font-weight:600}
 .ring{width:92px;height:92px;border-radius:50%;background:conic-gradient(#22c55e var(--p,0%),#e2e8f0 0);display:flex;align-items:center;justify-content:center;margin:6px auto}
 .ring span{background:#fff;width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800}
-.aipanel{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:12px 12px 12px 0;padding:14px;position:sticky;top:64px;height:fit-content}
-.aipanel h3{margin:0}.online{color:#16a34a;font-size:12px;font-weight:700}
 .robot{width:86px;height:86px;border-radius:50%;background:linear-gradient(145deg,#dbeafe,#93c5fd);margin:10px auto;display:flex;align-items:center;justify-content:center;font-size:44px;border:3px solid #2563eb}
 .chips{display:flex;flex-direction:column;gap:8px;margin:10px 0}
 .chips button{text-align:left;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:9px 10px;cursor:pointer;color:var(--text);font-size:13px}
@@ -64,7 +62,6 @@ footer .right{margin-left:auto}
 .card .tag{display:inline-block;margin-top:8px;font-size:11px;padding:2px 8px;border-radius:20px;background:#334155;color:#fff}
 .card .tag.green{background:#16a34a}
 #menu{display:none}
-@media(max-width:1100px){.layout{grid-template-columns:200px 1fr}.aipanel{grid-column:2;margin:0 12px 14px}}
 @media(max-width:700px){
  .layout{grid-template-columns:1fr}
  .sidebar{position:fixed;left:-260px;top:0;width:240px;z-index:50;transition:left .2s;height:100vh}
@@ -95,27 +92,17 @@ table.grid th,table.grid td{border-bottom:1px solid var(--line);padding:6px;text
 .topbar select{width:auto;margin:0;padding:6px 8px}
 .topbar{flex-wrap:nowrap}
 .topbar b{white-space:nowrap}
-.aipanel{position:fixed;left:220px;right:0;bottom:0;top:auto;margin:0;height:auto;border-radius:16px 16px 0 0;border:1px solid var(--line);border-bottom:none;padding:0;z-index:40;box-shadow:0 -4px 18px rgba(0,0,0,.14);max-width:none}
-.aipanel .dockbody{display:none;padding:10px 12px 0;max-height:60vh;overflow-y:auto}
-.aipanel.open .dockbody{display:block}
 .dockhead{display:flex;align-items:center;gap:10px}
 .dockhead .online{color:#16a34a;font-size:12px;font-weight:700}
 .dockhead button{margin-left:auto;padding:5px 10px;font-size:12px}
 #aiChatMini{max-height:32vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0;background:#f8fafc;padding:8px;border-radius:10px;border:1px solid var(--line)}
-.aipanel .chips{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;gap:6px;margin:6px 0;padding-bottom:4px}
-.aipanel .chips button{white-space:nowrap;flex:0 0 auto}
-.dockbar{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
-.dockbar input{margin:0;flex:1;min-width:0}
-.dockbar .dockbar .primary{flex:0 0 auto;height:44px;padding:0 16px}
-.maincol{padding-bottom:84px}
-body.dock-open .maincol{padding-bottom:84px}
-@media(max-width:1100px){.layout{grid-template-columns:200px 1fr}.aipanel{left:200px}}
+.maincol{padding-bottom:16px}
+body.dock-open .maincol{padding-bottom:16px}
 @media(max-width:1000px){
  .layout{grid-template-columns:1fr}
  .sidebar{position:fixed;left:-260px;top:0;width:240px;z-index:60;transition:left .2s;height:100vh}
  .sidebar.open{left:0;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
  #menuBtn{display:inline-block}
- .aipanel{left:0}
  .stats{grid-template-columns:1fr 1fr}.apps{grid-template-columns:repeat(2,1fr)}.trio{grid-template-columns:1fr}
  .hero{flex-direction:column}.hero .live{text-align:left;font-size:22px}
 }
@@ -135,10 +122,8 @@ body[data-theme="dark"] .modalcard{background:#1b1f27;color:#eee}
 /* v2.4 */
 #view-assistant .chips{flex-direction:row;flex-wrap:wrap;gap:6px}
 #view-assistant .chips button{padding:7px 10px;font-size:12.5px}
-#chatBox{max-height:42vh}
+
 .microw input{min-width:0;flex:1}
-.aipanel .dockbody{max-height:56vh;overflow-y:auto}
-body.on-assistant .aipanel{display:none}
 body.on-assistant .maincol{padding-bottom:12px}
 select#langSel{max-width:110px}
 .menuclose{display:none;position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:20px;line-height:1;cursor:pointer;z-index:2}
@@ -157,3 +142,13 @@ select#langSel{max-width:110px}
 .chips{display:none!important}
 .updbar{position:fixed;top:0;left:0;right:0;z-index:100;background:#f59e0b;color:#111;text-align:center;padding:10px;font-weight:700;cursor:pointer}
 .toolstat{margin:8px 0}.tstat{padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.06);margin:6px 0;font-size:13.5px;line-height:1.4}.tstat.warn{background:rgba(245,158,11,.18)}.tstat.ok{background:rgba(22,163,74,.16)}.tstat .ghost{margin-left:8px;padding:3px 10px}
+.aicard{position:relative;overflow:hidden;min-height:128px;padding:0;cursor:pointer;background:radial-gradient(circle at 50% 40%,#12335f,#080f1f);border:1px solid rgba(56,189,248,.5);box-shadow:0 0 14px rgba(56,189,248,.25) inset,0 0 10px rgba(139,92,246,.25);-webkit-tap-highlight-color:transparent}
+.aicard:active{transform:scale(.98)}.aicard:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+.aicard canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.aicard .aitxt{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-weight:800;letter-spacing:.06em;color:#e0f2fe;text-shadow:0 0 8px rgba(56,189,248,.9);font-size:15px}
+#view-assistant.active{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+#view-assistant.active .view-wrap{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:8px 10px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}
+#view-assistant .aihead{display:flex;align-items:center;gap:8px}#view-assistant .aihead h2{flex:1;margin:0;font-size:18px}#view-assistant .aix{font-size:18px;padding:4px 12px}
+#view-assistant.active #chatMode{display:flex;flex-direction:column;flex:1;min-height:0}
+#view-assistant.active #chatBox{flex:1;max-height:none;min-height:0}
+@media (prefers-reduced-motion:reduce){.aicard:active{transform:none}}
