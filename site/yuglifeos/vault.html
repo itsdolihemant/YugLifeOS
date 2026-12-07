@@ -751,6 +751,17 @@
 
     <!-- JavaScript Core & Encryption Architecture -->
     <script>
+        var VT_HI = {
+          'Old vault found (opened with the old key). Create a new PIN. Your data will be re-encrypted with the new PIN. The old key will no longer be used.':'पुराना वॉल्ट मिला (पुरानी key से खुला)। नया PIN बनाएँ। आपका डेटा नए PIN से दोबारा एन्क्रिप्ट होगा। पुरानी key अब इस्तेमाल नहीं होगी।',
+          'Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.':'अपना PIN बनाएँ। यह PIN इस डिवाइस पर सहेजा नहीं जाता, इसलिए इसे न भूलें। हर आइटम इसी PIN से AES-256-GCM में एन्क्रिप्ट होता है।',
+          'Set PIN & Unlock':'PIN सेट करें और अनलॉक करें',
+          'The vault is locked. Enter the correct PIN.':'वॉल्ट लॉक है। सही PIN डालें।',
+          'The PIN must be at least 6 characters (a short PIN is easy to guess).':'PIN कम से कम 6 अक्षरों का होना चाहिए (छोटा PIN आसानी से अनुमान लगाया जा सकता है)।',
+          'The PINs do not match.':'दोनों PIN मेल नहीं खाते।',
+          'Wrong PIN. Try again in {s} seconds.':'PIN गलत है। {s} सेकंड बाद दोबारा कोशिश करें।'
+        };
+        function vt(s,p){ var r = s; try{ if(localStorage.getItem('yuglife_lang')==='hi' && VT_HI[s]) r = VT_HI[s]; }catch(e){} return p ? r.replace(/\{(\w+)\}/g,function(m,k){ return p[k]!=null?p[k]:m; }) : r; }
+
         /* --- STATE & STORAGE MANAGEMENT --- */
         let vaultState = {
             version: 1,
@@ -1003,7 +1014,7 @@
                     <input type="text" id="edCardNumber" placeholder="Card Number" value="${item.cardNumber || ''}">
                     <input type="text" id="edExpiry" placeholder="Expiry (MM/YY)" value="${item.expiry || ''}">
                     <input type="password" id="edCvv" placeholder="CVV" value="${item.cvv || ''}"
-                    <p style="font-size:0.75rem; color:#f59e0b;">⚠️ CVV store karna risky hai — bank CVV nahi maangta. Sirf card number + expiry rakho.</p>>
+                    <p style="font-size:0.75rem; color:#f59e0b;">⚠️ Storing a CVV is risky. Banks do not ask for it. Keep only the card number and expiry.</p>>
                 `;
             } else if (type === 'identity') {
                 html += `
@@ -1340,13 +1351,13 @@
                 conf.style.display = 'block';
                 document.getElementById('lockTitle').innerText = '🛡️ Vault PIN banao';
                 document.getElementById('lockMsg').innerText = migrated
-                  ? 'Purana vault mila (old key se). Naya PIN banao — data naye PIN se re-encrypt hoga. Purani key ab use nahi hogi.'
-                  : 'Apna PIN banao. Ye PIN is device me save nahi hota — bhoolna mat. Har item AES-256-GCM se is PIN se encrypt hota hai.';
-                document.getElementById('lockActionBtn').innerText = 'PIN set karo & Unlock';
+                  ? vt('Old vault found (opened with the old key). Create a new PIN. Your data will be re-encrypted with the new PIN. The old key will no longer be used.')
+                  : vt('Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.');
+                document.getElementById('lockActionBtn').innerText = vt('Set PIN & Unlock');
             } else {
                 conf.style.display = 'none';
                 document.getElementById('lockTitle').innerText = '🛡️ Vault Locked';
-                document.getElementById('lockMsg').innerText = 'Vault lock hai. Sahi PIN daalo.';
+                document.getElementById('lockMsg').innerText = vt('The vault is locked. Enter the correct PIN.');
                 document.getElementById('lockActionBtn').innerText = 'Unlock';
             }
             setTimeout(()=>document.getElementById('pinInput').focus(), 50);
@@ -1355,8 +1366,8 @@
         async function handleLockAction() {
             const pin = document.getElementById('pinInput').value;
             if (lockMode === 'setup') {
-                if (!pin || pin.length < 6) { document.getElementById('lockErr').innerText='PIN kam se kam 6 character ka ho (chhota PIN aasaani se guess ho jata hai).'; return; }
-                if (pin !== document.getElementById('pinConfirm').value) { document.getElementById('lockErr').innerText='PIN match nahi hua.'; return; }
+                if (!pin || pin.length < 6) { document.getElementById('lockErr').innerText=vt('The PIN must be at least 6 characters (a short PIN is easy to guess).'); return; }
+                if (pin !== document.getElementById('pinConfirm').value) { document.getElementById('lockErr').innerText=vt('The PINs do not match.'); return; }
                 vaultPin = pin;
                 localStorage.setItem('yg_vault_pin_set','1');
                 if (migrated) { await persistVault(); migrated=false; }
@@ -1378,7 +1389,7 @@
                 vaultPin = null;
                 failCount++;
                 const waitSec = Math.min(Math.pow(2, failCount - 1) * 5, 60);
-                document.getElementById('lockErr').innerText = 'Galat PIN. ' + waitSec + ' second baad dobara try karo.';
+                document.getElementById('lockErr').innerText = vt('Wrong PIN. Try again in {s} seconds.',{s:waitSec});
                 document.getElementById('pinInput').value = '';
                 if (btn) {
                     btn.disabled = true;
@@ -1428,9 +1439,9 @@
         <div class="modal-content">
             <div class="modal-header"><h3 id="lockTitle">🛡️ YugTools Vault</h3></div>
             <div class="modal-body">
-                <p id="lockMsg" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Apna PIN banao. Ye PIN is device me save nahi hota — bhoolna mat. Har item AES-256-GCM se is PIN se encrypt hota hai.</p>
+                <p id="lockMsg" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.</p>
                 <input type="password" id="pinInput" placeholder="PIN / Master Password" autocomplete="off">
-                <input type="password" id="pinConfirm" placeholder="PIN dobara likho" autocomplete="off" style="display:none;">
+                <input type="password" id="pinConfirm" placeholder="Re-enter PIN" autocomplete="off" style="display:none;">
                 <p id="lockErr" style="color:var(--danger-color); font-size:0.8rem; min-height:1em;"></p>
                 <button class="primary-btn" id="lockActionBtn" onclick="handleLockAction()">Unlock</button>
             </div>
