@@ -1,6 +1,6 @@
 // YugMind (YugLife OS) offline cache - version bump triggers refresh
-const CACHE = "yugmind-v2.2.2";
-const SHELL = ["index.html", "core.js", "app.js", "style.css", "manifest.json", "logo.svg", "vault.html"];
+const CACHE = "yugmind-v2.2.3";
+const SHELL = ["./", "index.html", "core.js", "app.js", "style.css", "manifest.json", "logo.svg", "vault.html"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => { if (!r.ok) throw new Error(u); return c.put(u, r); })))).then(() => self.skipWaiting()));
 });
