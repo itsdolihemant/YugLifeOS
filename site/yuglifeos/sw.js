@@ -1,5 +1,5 @@
 // YugLife OS offline cache - version bump triggers refresh
-const CACHE = "yuglifeos-v2.5.0";
+const CACHE = "yuglifeos-v2.5.1";
 const SHELL = ["./", "index.html", "core.js", "i18n.js", "app.js", "style.css", "manifest.json", "logo.svg", "vault.html"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => { if (!r.ok) throw new Error(u); return c.put(u, r); })))).then(() => self.skipWaiting()));
@@ -16,18 +16,12 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request).then((hit) => {
-      if (hit) return hit;
-      return fetch(e.request).then((res) => {
-        if (res && res.ok && url.pathname.indexOf("/yuglifeos/") !== -1) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => {
-        if (e.request.mode === "navigate") return caches.match("index.html");
-        return Response.error();
-      });
-    })
+    fetch(e.request, { cache: "no-cache" }).then((res) => {
+      if (res && res.ok && url.pathname.indexOf("/yuglifeos/") !== -1) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+      }
+      return res;
+    }).catch(() => caches.match(e.request).then((hit) => hit || (e.request.mode === "navigate" ? caches.match("index.html") : Response.error())))
   );
 });
