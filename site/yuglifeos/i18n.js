@@ -208,7 +208,7 @@ var HI = {
 "Save Settings": "सेटिंग्स सहेजें",
 "Backup (local only)": "बैकअप (केवल लोकल)",
 "This backup is only a file on this device. Nothing is uploaded.": "यह बैकअप केवल इसी डिवाइस की एक फ़ाइल है। कुछ भी अपलोड नहीं होता।",
-"YUGMIND AI answers only from your local data. Private data is never sent to the internet. Vault data never appears in its ordinary search or answers.": "YUGMIND AI केवल आपके लोकल डेटा से जवाब देता है। निजी डेटा कभी इंटरनेट पर नहीं भेजा जाता। वॉल्ट का डेटा इसकी सामान्य खोज या जवाबों में कभी नहीं आता।",
+"Finance, duty, vault and notes commands stay on your device. Only general chat messages go to Google Gemini, using your own key.": "फाइनेंस, ड्यूटी, वॉल्ट और नोट्स के कमांड आपके डिवाइस पर ही रहते हैं। सिर्फ सामान्य चैट संदेश आपकी अपनी Key से Google Gemini को जाते हैं।",
 "Spending this month": "इस महीने का खर्च",
 "Duty hours": "ड्यूटी के घंटे",
 "Give me an idea": "कोई सुझाव दीजिए",
