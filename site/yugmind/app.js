@@ -249,15 +249,15 @@ async function addToFinanceManager(tx){
   return {ok:true};
 }
 let lastAddedStore = "native";
-function showFmPinRow(){ const r = document.getElementById("fmPinRow"); if(r) r.style.display = "flex"; const i = document.getElementById("fmPinIn"); if(i) setTimeout(()=>i.focus(), 100); }
+function showFmPinRow(){ ["fmPinRow","fmPinRowDock"].forEach(id=>{ const r=document.getElementById(id); if(r) r.style.display="flex"; }); openDock(true); const dock=document.getElementById("aiPanel"); const i = document.getElementById((dock && dock.offsetParent!==null && !document.getElementById("view-assistant").classList.contains("active")) ? "fmPinInDock" : "fmPinIn"); if(i) setTimeout(()=>i.focus(), 100); }
 async function fmUnlock(){
-  const el = document.getElementById("fmPinIn"); if(!el) return; const pin = el.value; el.value = "";
+  const el1 = document.getElementById("fmPinIn"), el2 = document.getElementById("fmPinInDock"); let pin = ""; if(el1&&el1.value){ pin = el1.value; } else if(el2&&el2.value){ pin = el2.value; } if(el1) el1.value=""; if(el2) el2.value="";
   if(!pin){ return; }
   setVoiceStatus("Finance Manager khol raha hoon...");
   const res = await fmUnlockWithPin(pin);
   if(!res.ok){ chat.push({role:"ai",text:res.msg}); saveAll(); renderChat(); setVoiceStatus(res.msg); return; }
   await fmRefreshCache();
-  const r = document.getElementById("fmPinRow"); if(r) r.style.display = "none";
+  ["fmPinRow","fmPinRowDock"].forEach(id=>{ const r=document.getElementById(id); if(r) r.style.display="none"; });
   let msg = "Finance Manager unlock ho gaya (sirf is session ke liye, PIN kahin save nahi hota).";
   if(pendingFmTx){
     const tx = pendingFmTx; pendingFmTx = null;
@@ -365,7 +365,7 @@ function renderChat(){
   box.innerHTML = chat.map(m=>"<div class='msg "+(m.role==="user"?"user":"ai")+"'>"+esc(m.text)+"</div>").join("");
   box.scrollTop = box.scrollHeight;
   const mini = document.getElementById("aiChatMini");
-  if(mini) mini.innerHTML = chat.slice(-6).map(m=>"<div class='msg "+(m.role==="user"?"user":"ai")+"'>"+esc(m.text)+"</div>").join("");
+  if(mini) mini.innerHTML = chat.slice(-8).map(m=>"<div class='msg "+(m.role==="user"?"user":"ai")+"'>"+esc(m.text)+"</div>").join(""); mini.scrollTop = mini.scrollHeight;
 }
 async function undoLastFinance(){
   if(!lastAddedFinanceId) return "Abhi undo karne layak koi nayi entry nahi hai.";
@@ -515,3 +515,10 @@ async function analyzeDocPick(){
   document.getElementById("docFile").value="";
 }
 setTimeout(function(){ refreshGemStatus(); refreshVoiceNote(); }, 0);
+
+// ---------- Docked chat bar ----------
+function openDock(on){ const p=document.getElementById("aiPanel"); if(!p) return; p.classList.toggle("open", !!on); document.body.classList.toggle("dock-open", !!on); const b=document.getElementById("dockToggle"); if(b) b.textContent = on ? "▼ Chhota karo" : "▲ Bada karo"; try{ sessionStorage.setItem("yugmind_dock_open", on?"1":"0"); }catch(e){} if(on){ const m=document.getElementById("aiChatMini"); if(m) m.scrollTop=m.scrollHeight; } }
+function toggleDock(){ const p=document.getElementById("aiPanel"); openDock(!(p&&p.classList.contains("open"))); }
+function dockSend(){ const i=document.getElementById("chatInMini"); const v=i.value; if(!String(v).trim()) return; i.value=""; openDock(true); askAI(v); }
+function dockChip(t){ openDock(true); askAI(t); }
+setTimeout(function(){ let o="0"; try{ o=sessionStorage.getItem("yugmind_dock_open")||"0"; }catch(e){} openDock(o==="1"); }, 0);
