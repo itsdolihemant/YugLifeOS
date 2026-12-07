@@ -441,7 +441,7 @@ function gemRoutable(p, clean){ const i = p.intent; if(i==="unknown"||i==="help_
 async function gemChat(clean){
   if(!localStorage.getItem("yuglife_gem_notice")){ try{ localStorage.setItem("yuglife_gem_notice","1"); }catch(e){} chat.push({role:"ai",text:t("Note: general chat messages are sent to Google Gemini using your key. Finance, duty, vault and notes commands stay on this device.")}); renderChat(); }
   const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
-  const res = await gemCall([{text:clean}], true, gemHist.slice(-12));
+  const res = await gemCall([{text:clean}], false, gemHist.slice(-12));
   chat = chat.filter(x=>x!==tmp);
   if(res.ok){ gemHist.push({role:"user",parts:[{text:clean}]}); gemHist.push({role:"model",parts:[{text:res.text}]}); gemHist = gemHist.slice(-12); return res.text; }
   return res.msg;
@@ -483,32 +483,41 @@ const GEM_PREFER = ["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite
 const GEM_MAX_BYTES = 15*1024*1024;
 function gemKey(){ try{ return sessionStorage.getItem(GEM_KEY_LS)||localStorage.getItem(GEM_KEY_LS)||""; }catch(e){ return ""; } }
 function gemSensitive(t){ return /(kharch|kharcha|खर्च|खर्चा|expense|income|salary|सैलरी|तनख्वाह|paisa|paise|पैसे|रुपय|rupay|rupee|₹|duty|ड्यूटी|overtime|\bOT\b|vault|password|पासवर्ड|\bpin\b|पिन|account|बैंक|bank|udhar|उधार|emi\b|budget|बजट|undo)/i.test(String(t||"")); }
-async function gemModel(key){
+const GEM_AUTO = ["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-flash-latest","gemini-flash-lite-latest","gemini-3-flash-preview"];
+function gemClean(m, key){ let x=String(m||""); if(key) x=x.split(key).join("[key]"); return x.replace(/AIza[0-9A-Za-z_\-]{20,}/g,"[key]").replace(/\s+/g," ").slice(0,170); }
+async function gemCandidates(key){
   let m = ""; try{ m = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){}
-  if(m) return m;
-  try{
-    const r = await fetch(GEM_BASE+"models?pageSize=200", {headers:{"x-goog-api-key":key}});
-    if(r.ok){ const j = await r.json(); const ok = (j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>String(x.name||"").replace(/^models\//,""));
-      for(const p of GEM_PREFER){ if(ok.includes(p)) return p; }
-      const fl = ok.filter(x=>/flash/.test(x) && !/(tts|image|live|audio|preview|embedding|thinking)/.test(x)); if(fl.length) return fl[0]; }
-  }catch(e){}
-  return "gemini-2.5-flash";
+  if(m) return {list:[m], auto:false};
+  let avail = null;
+  try{ const r = await fetch(GEM_BASE+"models?pageSize=200", {headers:{"x-goog-api-key":key}}); if(r.ok){ const j = await r.json(); avail = (j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>String(x.name||"").replace(/^models\//,"")); } }catch(e){}
+  let list = avail ? GEM_AUTO.filter(x=>avail.includes(x)) : GEM_AUTO.slice();
+  if(!list.length) list = GEM_AUTO.slice(0,2);
+  return {list:list.slice(0,4), auto:true};
 }
+async function gemModel(key){ const c = await gemCandidates(key); return c.list[0]; }
 async function gemCall(parts, useSearch, history){
   const key = gemKey(); if(!key) return {ok:false, msg:t("No Gemini key is set. Add your free key in Settings.")};
-  const model = await gemModel(key);
   const body = { contents:(history||[]).concat([{role:"user", parts}]), systemInstruction:{parts:[{text:(I18N.get()==="hi" ? "You are YUGMIND AI, a professional assistant. Reply briefly and clearly in Hindi written in Devanagari script only. Do not use romanized Hindi." : "You are YUGMIND AI, a professional assistant. Reply briefly and clearly in English.")}]} };
   if(useSearch) body.tools = [{google_search:{}}];
-  let r; try{ r = await fetch(GEM_BASE+"models/"+encodeURIComponent(model)+":generateContent", {method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":key}, body:JSON.stringify(body)}); }catch(e){ return {ok:false, msg:t("Could not reach Gemini. Check your internet connection.")}; }
-  let j = null; try{ j = await r.json(); }catch(e){}
-  if(!r.ok){ const m = (j&&j.error&&j.error.message)||("HTTP "+r.status); if(r.status===429) return {ok:false,msg:t("The Gemini free limit is used up. Please try again later.")}; if(r.status===404) return {ok:false,msg:t("Gemini could not find that model. Clear the Model field in Settings to use automatic selection.")}; if(r.status===401||r.status===400||r.status===403) return {ok:false,msg:t("Gemini refused the request (the key may be wrong or disabled): {m}",{m:String(m).slice(0,140)})}; return {ok:false,msg:t("Gemini error: {m}",{m:String(m).slice(0,140)})}; }
-  const cand = j&&j.candidates&&j.candidates[0]; const txt = cand&&cand.content&&cand.content.parts ? cand.content.parts.map(p=>p.text||"").join("").trim() : "";
-  if(!txt) return {ok:false,msg:t("Gemini did not return an answer.")};
-  let src = ""; const gm = cand.groundingMetadata; if(gm&&gm.groundingChunks){ const u = gm.groundingChunks.map(c=>c.web&&c.web.uri?(c.web.title||c.web.uri):"").filter(Boolean).slice(0,3); if(u.length) src = "\n(Sources: "+u.join("; ")+")"; }
-  return {ok:true, text:txt+src, model, searched: !!(gm&&gm.webSearchQueries&&gm.webSearchQueries.length)};
+  const cands = await gemCandidates(key); let last = null;
+  for(const model of cands.list){
+    let r; try{ r = await fetch(GEM_BASE+"models/"+encodeURIComponent(model)+":generateContent", {method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":key}, body:JSON.stringify(body)}); }catch(e){ return {ok:false, msg:t("Could not reach Gemini. Check your internet connection.")}; }
+    let j = null; try{ j = await r.json(); }catch(e){}
+    if(!r.ok){
+      const er = (j&&j.error)||{}; last = {status:r.status, code:er.status||"", m:gemClean(er.message||("HTTP "+r.status), key), model};
+      if(cands.auto && (r.status===429||r.status===404||r.status===503||r.status===500)) continue;
+      break;
+    }
+    const cand = j&&j.candidates&&j.candidates[0]; const txt = cand&&cand.content&&cand.content.parts ? cand.content.parts.map(p=>p.text||"").join("").trim() : "";
+    if(!txt) return {ok:false,msg:t("Gemini did not return an answer.")};
+    let src = ""; const gm = cand.groundingMetadata; if(gm&&gm.groundingChunks){ const u = gm.groundingChunks.map(c=>c.web&&c.web.uri?(c.web.title||c.web.uri):"").filter(Boolean).slice(0,3); if(u.length) src = "\n(Sources: "+u.join("; ")+")"; }
+    return {ok:true, text:txt+src, model, searched: !!(gm&&gm.webSearchQueries&&gm.webSearchQueries.length)};
+  }
+  const hint = last.status===429 ? t("This may be a rate limit or no free quota for this model. Try again in a minute, or pick another model in Settings.") : (last.status===404 ? t("Pick another model in Settings.") : ((last.status===400||last.status===401||last.status===403) ? t("Check that the key is correct and enabled.") : ""));
+  return {ok:false, msg:t("Gemini error {s} {c}: {m} (model: {model}).",{s:last.status,c:last.code,m:last.m,model:last.model})+(hint?" "+hint:"")};
 }
 async function gemGeneral(clean){
-  const res = await gemCall([{text:clean}], true);
+  const res = await gemCall([{text:clean}], false);
   return res.ok ? res.text : res.msg;
 }
 function saveGemSettings(){
@@ -526,7 +535,7 @@ async function saveKeyModal(){
 }
 function removeGemKey(){ try{ sessionStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_MODEL_LS); }catch(e){} refreshGemStatus(t("Key removed.")); }
 async function testGem(){ const st=document.getElementById("gemStatus"); st.textContent=t("Testing..."); const r = await gemCall([{text:"Reply with one word only: yes"}], false); st.textContent = r.ok ? t("Working (model: {m})",{m:r.model}) : r.msg; }
-function refreshGemStatus(extra){ const st=document.getElementById("gemStatus"); if(!st) return; st.textContent = (extra?extra+" ":"") + (gemKey() ? t("Gemini ON ({where}).",{where:(sessionStorage.getItem(GEM_KEY_LS)?t("key kept for this tab only"):t("key saved in this browser"))}) : t("Gemini OFF - no key.")); const mi=document.getElementById("gemModelIn"); if(mi){ try{ mi.value = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){} } }
+function refreshGemStatus(extra){ const st=document.getElementById("gemStatus"); if(!st) return; try{ const sm=localStorage.getItem(GEM_MODEL_LS)||""; const sel=document.getElementById("gemModelSel"), inp=document.getElementById("gemModelIn"); if(inp) inp.value=sm; if(sel) sel.value=[...sel.options].some(x=>x.value===sm)?sm:(sm?"auto":"auto"); }catch(e){} st.textContent = (extra?extra+" ":"") + (gemKey() ? t("Gemini ON ({where}).",{where:(sessionStorage.getItem(GEM_KEY_LS)?t("key kept for this tab only"):t("key saved in this browser"))}) : t("Gemini OFF - no key.")); const mi=document.getElementById("gemModelIn"); if(mi){ try{ mi.value = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){} } }
 // Document / photo analysis: only after explicit consent for that file.
 async function analyzeDocPick(){
   const f = document.getElementById("docFile").files[0]; const out = document.getElementById("docOut"); if(!f) return;
@@ -551,3 +560,5 @@ function toggleDock(){ const p=document.getElementById("aiPanel"); openDock(!(p&
 function dockSend(){ const i=document.getElementById("chatInMini"); const v=i.value; if(!String(v).trim()) return; i.value=""; openDock(true); askAI(v); }
 function dockChip(t){ openDock(true); askAI(t); }
 setTimeout(function(){ let o="0"; try{ o=sessionStorage.getItem("yugmind_dock_open")||"0"; }catch(e){} openDock(o==="1"); }, 0);
+
+function pickGemModel(v){ const i=document.getElementById("gemModelIn"); if(i) i.value = v==="auto" ? "" : v; }
