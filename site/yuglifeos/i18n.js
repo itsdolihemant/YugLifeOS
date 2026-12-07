@@ -1,6 +1,7 @@
 /* YugLife OS language support: English (default) and Hindi (Devanagari). */
 (function(){
 var HI = {
+"YugMind AI": "YugMind AI",
 "Finance Manager data changed or the saved unlock expired. Enter its PIN again.": "Finance Manager का डेटा बदल गया है या सेव किया गया अनलॉक खत्म हो गया है। उसका PIN फिर से डालें।",
 "Finance Manager is locked, so its income and expenses cannot be shown. Enter its PIN to unlock (kept for this browser tab only).": "Finance Manager लॉक है, इसलिए उसकी आय और खर्च नहीं दिख सकते। अनलॉक करने के लिए उसका PIN डालें (सिर्फ इस ब्राउज़र टैब के लिए रखा जाता है)।",
 "Finance Manager PIN": "Finance Manager PIN",
