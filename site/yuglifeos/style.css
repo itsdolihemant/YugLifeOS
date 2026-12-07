@@ -161,3 +161,14 @@ select#langSel{max-width:110px}
 .voicectl{display:none}
 body.speaking .voicectl{display:inline-block}
 #voiceStatus,#voiceStatusMini{font-size:12.5px}
+.modebar{display:flex;gap:8px;margin:8px 0}
+.modebtn{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:#f8fafc;font-size:14px;cursor:pointer;color:var(--text)}
+.modebtn.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.voicepanel{text-align:center}
+.vtranscript{min-height:44px;font-size:15px;color:var(--text);padding:8px}
+.vreply{min-height:60px;max-height:34vh;overflow:auto;text-align:left;background:#e2e8f0;border-radius:12px;padding:10px;font-size:14px}
+.vreply:empty{display:none}
+.vmic{width:84px;height:84px;border-radius:50%;border:none;background:#2563eb;color:#fff;font-size:34px;margin:14px auto;display:block;cursor:pointer}
+.vstat{justify-content:center}
+.vopt{display:block;margin:8px 0;font-size:13px}
+.vnote{font-size:12px;text-align:left}
