@@ -1,4 +1,4 @@
-// YUGMIND AI voice + shell — YugLife OS v2 app.js. All data local only.
+// YUGMIND AI + shell. YugLife OS app.js. All data local only.
 const C = window.YugLifeCore;
 const LS = {
   get(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } },
@@ -52,7 +52,7 @@ function toggleSidebar(){ setSidebar(!document.getElementById("sidebar").classLi
 window.addEventListener("popstate", function(){ const sb=document.getElementById("sidebar"); if(sb && sb.classList.contains("open")){ sb.classList.remove("open"); document.body.classList.remove("menu-open"); const ov=document.getElementById("menuOverlay"); if(ov) ov.classList.remove("show"); } });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") setSidebar(false); });
 function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); }
-function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty(); refreshVoiceNote(); refreshGemStatus(); updateStorageInfo(); setVoiceStatus(t("Tap the mic to talk. Typed messages get text replies.")); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
+function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty();  refreshGemStatus(); updateStorageInfo(); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
 function openSubApp(path){ window.location.href = (location.protocol==="file:" && /\/$/.test(path)) ? path+"index.html" : path; }
 function showView(id){
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -258,20 +258,19 @@ function showFmPinRow(){ ["fmPinRow","fmPinRowDock"].forEach(id=>{ const r=docum
 async function fmUnlock(){
   const el1 = document.getElementById("fmPinIn"), el2 = document.getElementById("fmPinInDock"); let pin = ""; if(el1&&el1.value){ pin = el1.value; } else if(el2&&el2.value){ pin = el2.value; } if(el1) el1.value=""; if(el2) el2.value="";
   if(!pin){ return; }
-  setVoiceStatus(t("Opening Finance Manager..."));
   const res = await fmUnlockWithPin(pin);
-  if(!res.ok){ chat.push({role:"ai",text:res.msg}); saveAll(); renderChat(); setVoiceStatus(res.msg); return; }
+  if(!res.ok){ chat.push({role:"ai",text:res.msg}); saveAll(); renderChat(); return; }
   await fmRefreshCache();
   ["fmPinRow","fmPinRowDock"].forEach(id=>{ const r=document.getElementById(id); if(r) r.style.display="none"; });
   let msg = t("Finance Manager is unlocked for this session only. The PIN is not saved anywhere.");
   if(pendingFmTx){
     const tx = pendingFmTx; pendingFmTx = null;
     const res2 = await addToFinanceManager(tx);
-    if(res2.ok){ const mo = String(tx.date).slice(0,7); const tt = C.financeTotals(allFinanceTx(), mo); msg = t("Added to Finance Manager: {type} {amount} - {cat} - {date}. {tot} Say 'undo last' if this was a mistake.",{type:tx.type==="income"?t("Income"):t("Expense"),amount:money(tx.amount),cat:tc(tx.category),date:tx.date,tot:(tx.type==="income"?t("Total income for {mo}: {v}.",{mo:mo,v:money(tt.income)}):t("Total spending for {mo}: {v}.",{mo:mo,v:money(tt.expense)}))}); }
+    if(res2.ok){ const mo = String(tx.date).slice(0,7); const tt = C.financeTotals(allFinanceTx(), mo); msg = t("Added to Finance Manager: {type} {amount} - {cat} - {date}. {tot} Say 'undo last' if this was a mistake.",{type:tx.type==="income"?t("Income"):t("Expense"),amount:money(tx.amount),cat:tc(tx.category),date:tx.date,tot:(tx.type==="income"?t("That brings your income for {mo} to {v}.",{mo:mo,v:money(tt.income)}):t("That brings your spending for {mo} to {v}.",{mo:mo,v:money(tt.expense)}))}); }
     else if(res2.dup){ msg = t("This entry already exists in Finance Manager, so it was not added again."); }
     else { msg = t("The entry was not added. Please try again."); }
   }
-  chat.push({role:"ai",text:msg}); saveAll(); renderChat(); renderDashboard(); renderFinance(); speak(msg);
+  chat.push({role:"ai",text:msg}); saveAll(); renderChat(); renderDashboard(); renderFinance();
 }
 
 // ---------- WorkTime Pro bridge (writes into WorkTime Pro's own storage) ----------
@@ -304,103 +303,6 @@ function quickAddExpense(){ showView("finance"); document.getElementById("finAmo
 function quickCreateTask(){ showView("tasks"); document.getElementById("taskText").focus(); }
 function quickSetReminder(){ showView("calendar"); document.getElementById("calText").focus(); }
 function quickOpenMore(){ showView("docs"); }
-
-// ---------- YUGMIND AI Voice (Master §9A) ----------
-let voiceState = "idle"; let lastAnswer = ""; let handsFree = false; let userStopped = false;
-let voiceRate = 1, voicePitch = 1, voiceLang = "hi";
-function setVoiceStatus(txt){ document.body.classList.toggle("speaking", voiceState==="speaking"); if(/error|could not start|no voice output/i.test(String(txt))) txt="";  setText("voiceStatus", txt); setText("voiceStatusMini", txt); const d=document.getElementById("voiceDot"); if(d) d.className = "live-dot " + voiceState; }
-function speakBrowser(text){
-  if(!text) return;
-  try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
-  lastAnswer = text; userStopped = false;
-  voiceState = "speaking"; setVoiceStatus(t("🔊 Speaking... (press ⏹ to stop)"));
-  if(!("speechSynthesis" in window)){ setVoiceStatus(t("This browser has no voice output. Read the answer above.")); voiceState="idle"; return; }
-  try{
-    const u = new SpeechSynthesisUtterance(text); u.lang = C.voiceLocale(document.getElementById("langSel").value); u.rate = voiceRate; u.pitch = voicePitch;
-    const v = pickVoice(); if(v) u.voice = v;
-    u.onend = ()=>{ if(userStopped){ voiceState="idle"; return; } voiceState="idle"; setVoiceStatus(handsFree ? t("Hands-free: listening...") : t("Finished speaking. Tap the mic.")); if(handsFree && !userStopped) setTimeout(()=>startListenLoop(), 400); };
-    u.onerror = ()=>{ voiceState="idle"; setVoiceStatus(""); };
-    speechSynthesis.speak(u);
-  }catch(e){ voiceState="idle"; setVoiceStatus(t("Voice output could not start. The answer is shown as text.")); }
-}
-const TTS_MODELS=["gemini-3.8-flash-tts","gemini-3.8-flash-lite-tts","gemini-2.5-flash-preview-tts"];
-let ttsAudio=null, ttsFailUntil=0, gemUsedFlag=false, lastAnsGem=false;
-function ttsOn(){ try{ return localStorage.getItem("yuglife_tts_off")!=="1"; }catch(e){ return true; } }
-function setTtsOn(on){ try{ localStorage.setItem("yuglife_tts_off", on?"0":"1"); }catch(e){} }
-function b64bytes(b){ const bin=atob(b); const a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
-function pcmToWav(pcm, rate){ const n=pcm.length, b=new ArrayBuffer(44+n), v=new DataView(b); const W=(o,x)=>{ for(let i=0;i<x.length;i++) v.setUint8(o+i,x.charCodeAt(i)); }; W(0,"RIFF"); v.setUint32(4,36+n,true); W(8,"WAVEfmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); W(36,"data"); v.setUint32(40,n,true); new Uint8Array(b,44).set(pcm); return new Uint8Array(b); }
-async function gemSpeak(text){
-  const key=gemKey(); if(!key) return null;
-  const voice=(function(){ try{ return localStorage.getItem("yuglife_tts_voice")||"Kore"; }catch(e){ return "Kore"; } })();
-  const body={contents:[{role:"user",parts:[{text:String(text).slice(0,1500)}]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}};
-  for(const m of TTS_MODELS){
-    try{
-      const r=await fetch(GEM_BASE+"models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
-      if(!r.ok) continue;
-      const j=await r.json(); const part=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.find(p=>p.inlineData&&p.inlineData.data); if(!part) continue;
-      let bytes=b64bytes(part.inlineData.data); const mt=String(part.inlineData.mimeType||"");
-      const isWav = bytes.length>12 && String.fromCharCode(bytes[0],bytes[1],bytes[2],bytes[3])==="RIFF";
-      if(!isWav){ const mr=/rate=(\d+)/.exec(mt); bytes=pcmToWav(bytes, mr?Number(mr[1]):24000); }
-      return URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
-    }catch(e){ return null; }
-  }
-  return null;
-}
-function speak(text){
-  if(!text || !voiceTurn) return;
-  lastAnswer=text; lastAnsGem=gemUsedFlag; userStopped=false;
-  if(gemUsedFlag && gemKey() && ttsOn() && Date.now()>ttsFailUntil){
-    try{ if("speechSynthesis" in window) speechSynthesis.cancel(); if(ttsAudio) ttsAudio.pause(); }catch(e){}
-    voiceState="speaking"; setVoiceStatus(t("🔊 Speaking... (press ⏹ to stop)"));
-    gemSpeak(text).then(url=>{
-      if(userStopped) return;
-      if(!url){ ttsFailUntil=Date.now()+60000; setVoiceStatus(t("Natural voice unavailable. Using the device voice.")); voiceState="idle"; speakBrowser(text); return; }
-      const a=new Audio(url); ttsAudio=a; a.onended=()=>{ voiceState="idle"; setVoiceStatus(t("Tap the mic to talk.")); };
-      a.onerror=()=>{ voiceState="idle"; speakBrowser(text); };
-      a.play().catch(()=>{ voiceState="idle"; speakBrowser(text); });
-    });
-  } else speakBrowser(text);
-}
-function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); const want = C.voiceLocale(document.getElementById("langSel").value); return vs.find(v=>v.lang && v.lang.toLowerCase().startsWith(want.slice(0,2))) || vs.find(v=>v.lang && v.lang.toLowerCase().startsWith("en")) || null; }catch(e){ return null; } }
-function stopSpeaking(){ try{ if(ttsAudio) ttsAudio.pause(); }catch(e){} userStopped = true; handsFree = false; const cb=document.getElementById("handsFreeChk"); if(cb) cb.checked=false; try{ speechSynthesis.cancel(); }catch(e){} voiceState="idle"; setVoiceStatus(t("⏹ Stopped. Ask something else.")); }
-function replayLastAnswer(){ if(lastAnswer){ voiceTurn=true; gemUsedFlag=lastAnsGem; speak(lastAnswer); voiceTurn=false; } else setVoiceStatus(t("There is no answer to replay yet.")); }
-function setHandsFree(on){ handsFree = !!on; setVoiceStatus(handsFree ? t("Hands-free on. The mic is listening.") : t("Hands-free off.")); }
-function setVoiceRate(v){ voiceRate = Math.min(1.5, Math.max(0.6, Number(v)||1)); }
-function setVoicePitch(v){ voicePitch = Math.min(1.5, Math.max(0.5, Number(v)||1)); }
-
-// Voice input. Where the browser supports on-device recognition we request it. Otherwise the browser's own speech service may receive the audio.
-const VOICE_SRV_LS = "yugmind_voice_srv_ok";
-function voiceSrvOk(){ try{ return localStorage.getItem(VOICE_SRV_LS)==="1"; }catch(e){ return false; } }
-function setVoiceSrvOk(on){ try{ if(on) localStorage.setItem(VOICE_SRV_LS,"1"); else localStorage.removeItem(VOICE_SRV_LS); }catch(e){} refreshVoiceNote(); }
-function voiceLocalSupported(){ const SR = window.SpeechRecognition || window.webkitSpeechRecognition; return !!(SR && "processLocally" in SR.prototype); }
-function refreshVoiceNote(){
-  const vn = voiceLocalSupported()
-    ? t("Mic: this browser tries on-device recognition (if the language pack is available). If it is not available, the mic works only when 'browser speech service' is allowed in Settings.")
-    : t("Mic: this browser has no on-device recognition, so the mic uses the browser's speech service. Audio may be sent to the browser vendor or Google. The private option is typing.");
-  ["voiceNote","voiceNoteMini"].forEach(id=>{ const e=document.getElementById(id); if(e) e.textContent=vn; });
-  const c=document.getElementById("voiceSrvChk"); if(c) c.checked = voiceSrvOk();
-}
-function makeRecognizer(lang, interim, continuous){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if(!SR) return null;
-  const r = new SR(); r.lang = lang; r.interimResults = !!interim; r.continuous = !!continuous;
-  if(voiceLocalSupported()){ try{ r.processLocally = true; }catch(e){} }
-  return r;
-}
-function voiceErrMsg(ev){ const e = ev && ev.error; if(e==="language-not-supported") return t("The on-device language pack is not available. Type your question, or allow 'browser speech service' in Settings."); if(e==="not-allowed"||e==="service-not-allowed") return t("Microphone permission was not granted. Allow it in the browser, or type instead."); return t("The mic did not work ({e}). Please type your question.",{e:(e||"error")}); }
-function startListenLoop(){
-  if(userStopped) return;
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const msgEl = document.getElementById("voiceMsg") || document.getElementById("voiceMsgMini");
-  if(!SR){ setVoiceStatus(t("This browser does not support the mic (voice input). Please type your question.")); return; }
-  const r = makeRecognizer(C.voiceLocale(document.getElementById("langSel").value), true, false);
-  if(!voiceLocalSupported() && !voiceSrvOk()){ setVoiceStatus(t("This browser has no on-device mic. Allow 'browser speech service' in Settings to use the mic, or type instead.")); return; }
-  voiceState = "listening"; setVoiceStatus(t("🎙 Listening... speak now."));
-  r.onresult = e=>{ let interim="", final=""; for(let i=e.resultIndex;i<e.results.length;i++){ const tr=e.results[i][0].transcript; if(e.results[i].isFinal) final+=tr; else interim+=tr; }
-    if(interim){ setVoiceStatus("🎙 " + interim); setText("vTranscript", interim); } if(final){ voiceState="processing"; setText("vTranscript", final); setText("vReply",""); setVoiceStatus(t("Thinking...")); askAI(final,false,true).then(function(){ const m=chat.filter(x=>x.role==="ai"&&!x.tmp).slice(-1)[0]; if(m) setText("vReply", m.text); }); } };
-  r.onerror = (ev)=>{ voiceState="idle"; setVoiceStatus(voiceErrMsg(ev)); };
-  r.onend = ()=>{ if(voiceState==="listening"){ voiceState="idle"; } };
-  try{ r.start(); }catch(e){ voiceState="idle"; setVoiceStatus(t("The mic did not start. Check the browser permission.")); }
-}
 
 // Assistant (local rule-based)
 function msgHtml(m){ return "<div class='msg "+(m.role==="user"?"user":"ai")+"'>"+esc(m.text)+(m.action==="addkey"?"<br><button class='primary keybtn' onclick='openKeyModal()'>"+esc(t("Add Gemini key"))+"</button>":"")+"</div>"; }
@@ -437,9 +339,7 @@ async function undoLastFinance(){
   }
   const before = finance.length; finance = finance.filter(x=>x.id!==lastAddedFinanceId); const removed = lastAddedFinanceId && finance.length < before; lastAddedFinanceId = null; if(removed){ saveAll(); renderDashboard(); renderFinance(); return t("Done. The last entry was removed and the dashboard is updated."); } return t("There is no recent entry to undo.");
 }
-let voiceTurn=false;
-async function askAI(text, again, viaVoice){ voiceTurn=!!viaVoice; try{ return await askAI0(text, again); } finally{ voiceTurn=false; } }
-async function askAI0(text, again){ gemUsedFlag=false;
+async function askAI(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
   if(!again) chat.push({role:"user",text:clean});
   const p = C.parseAssistant(clean); let ans;
@@ -449,9 +349,9 @@ async function askAI0(text, again){ gemUsedFlag=false;
     try{ C.validateTx({ type:tx.type, amount:tx.amount, category:tx.category, date:tx.date, note:tx.note }); }catch(e){ ans = t("The entry was not clear: {m}",{m:t(e.message)}); }
     if(!ans){
       const res = await addToFinanceManager(tx);
-      if(res.needPin){ ans = t("Finance Manager is locked. Enter your Finance PIN below and I will add this entry right away ({amount}, {cat}, {date}). The PIN stays in this session's memory only and is not saved anywhere.",{amount:money(tx.amount),cat:tc(tx.category),date:dISO}); }
-      else if(res.dup){ ans = t("This entry already exists in Finance Manager ({amount} - {cat} - {date}), so it was not added again. If it is a different expense, change the note slightly.",{amount:money(tx.amount),cat:tc(tx.category),date:dISO}); }
-      else if(res.ok){ const mo = String(dISO).slice(0,7); const tt = C.financeTotals(allFinanceTx(), mo); const moTxt = p.type==="income" ? t("Total income for {mo}: {v}.",{mo:mo,v:money(tt.income)}) : t("Total spending for {mo}: {v}.",{mo:mo,v:money(tt.expense)}); ans = t("Added to Finance Manager: {type} {amount} - {cat} - {date}. {tot} Say 'undo last' if this was a mistake and it will be removed right away.",{type:p.type==="income"?t("Income"):t("Expense"),amount:money(tx.amount),cat:tc(tx.category),date:dISO,tot:moTxt}); }
+      if(res.needPin){ ans = t("Finance Manager is locked. Enter your PIN below and I'll add this right away ({amount}, {cat}, {date}). The PIN is only kept for this session and never saved.",{amount:money(tx.amount),cat:tc(tx.category),date:dISO}); }
+      else if(res.dup){ ans = t("Looks like this is already in Finance Manager ({amount}, {cat}, {date}), so I didn't add it twice. If it's a different expense, tweak the note a little.",{amount:money(tx.amount),cat:tc(tx.category),date:dISO}); }
+      else if(res.ok){ const mo = String(dISO).slice(0,7); const tt = C.financeTotals(allFinanceTx(), mo); const moTxt = p.type==="income" ? t("That brings your income for {mo} to {v}.",{mo:mo,v:money(tt.income)}) : t("That brings your spending for {mo} to {v}.",{mo:mo,v:money(tt.expense)}); ans = t("Done! Added to Finance Manager: {type} {amount} for {cat} on {date}. {tot} Made a mistake? Just say 'undo last'.",{type:p.type==="income"?t("Income"):t("Expense"),amount:money(tx.amount),cat:tc(tx.category),date:dISO,tot:moTxt}); }
       else { ans = t("It could not be added to Finance Manager. Please try again."); }
     }
   }
@@ -459,21 +359,21 @@ async function askAI0(text, again){ gemUsedFlag=false;
   else if(p.intent==="duty_add_times" && p.inTime && p.outTime){
     const dISO = p.date || todayISO();
     const res = addDutyToWorktime(dISO, p.inTime, p.outTime);
-    if(res.ok && res.where==="wtp"){ ans = t("Duty added to WorkTime Pro: {a} to {b} ({date}) - {h} hours, OT {o}h. Open WorkTime Pro to see it in the calendar.",{a:p.inTime,b:p.outTime,date:dISO,h:res.hours,o:res.ot}); }
+    if(res.ok && res.where==="wtp"){ ans = t("Done! Duty added to WorkTime Pro: {a} to {b} ({date}), {h} hours, OT {o}h. Open WorkTime Pro to see it on the calendar.",{a:p.inTime,b:p.outTime,date:dISO,h:res.hours,o:res.ot}); }
     else if(res.ok){ ans = t("Recorded {h} duty hours ({a} to {b}, OT {o}h). WorkTime Pro is not set up on this device yet, so it was saved in the YugLife duty list.",{h:res.hours,a:p.inTime,b:p.outTime,o:res.ot}); }
     else if(res.exists){ ans = t("Duty for {date} already exists in WorkTime Pro. To change it, open WorkTime Pro and edit it there.",{date:dISO}); }
     else { ans = res.msg ? t("Duty was not added: {m}",{m:t(res.msg)}) : t("Duty was not added."); }
   }
-  else if(p.intent==="finance_ambiguous"){ ans = t("Is this an expense or income? For {amount}, say a line like '120 expense lunch' or '120 received' and I will add it to Finance.",{amount:money(p.amount||0)}); }
-  else if(p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Duty added: {h} hours (OT {o}h) for today.",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
-  else if(p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Note saved."); }
+  else if(p.intent==="finance_ambiguous"){ ans = t("Was that an expense or income? For {amount}, say something like '120 expense lunch' or '120 received' and I'll add it.",{amount:money(p.amount||0)}); }
+  else if(p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Done! Added {h} duty hours for today (OT {o}h).",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
+  else if(p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Got it, note saved."); }
   else if(gemRoutable(p, clean) && !gemSensitive(clean)){
     if(gemKey()){ ans = await gemChat(clean); }
-    else { pendingChatText = clean; chat.push({role:"ai",text:t("I can chat about general topics once you add a free Gemini key. Your finance, duty, vault and notes commands always stay on this device. Tap the button below to add your key."),action:"addkey"}); saveAll(); renderChat(); return; }
+    else { pendingChatText = clean; chat.push({role:"ai",text:t("I'd love to chat! Add a free Gemini key and we can talk about anything. Your finance, duty, vault and notes commands always stay on this device."),action:"addkey"}); saveAll(); renderChat(); return; }
   }
-  else if(p.intent==="unknown" && gemSensitive(clean)){ ans = t("That looks like a private question, so it stays on this device and is not sent to Gemini. Try: 'spending this month' / 'duty total' / '500 tea expense' / 'pending tasks'."); }
+  else if(p.intent==="unknown" && gemSensitive(clean)){ ans = t("That sounds personal, so I'm keeping it on this device and not sending it to Gemini. Try 'spending this month', 'duty total', '500 tea expense' or 'pending tasks'."); }
   else { ans = C.answerFromData(p, allFinanceTx(), allDuty(), {tasks,notes,events:cals,budgets,goals,t:t}); if(fmLocked() && /^finance_/.test(p.intent)){ ans += " " + t("(Finance Manager is locked. Enter the PIN and I will include it in the totals.)"); showFmPinRow(); } }
-  chat.push({role:"ai",text:ans}); saveAll(); renderChat(); renderDashboard(); speak(ans);
+  chat.push({role:"ai",text:ans}); saveAll(); renderChat(); renderDashboard();
 }
 let pendingChatText = "";
 let gemHist = [];
@@ -481,25 +381,15 @@ function gemRoutable(p, clean){ const i = p.intent; if(i==="unknown"||i==="help_
 async function gemChat(clean){
   if(!localStorage.getItem("yuglife_gem_notice")){ try{ localStorage.setItem("yuglife_gem_notice","1"); }catch(e){} chat.push({role:"ai",text:t("Note: general chat messages are sent to Google Gemini using your key. Finance, duty, vault and notes commands stay on this device.")}); renderChat(); }
   const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
+  gemLearnName(clean);
+  if(!gemHist.length){ const prev = chat.filter(x=>!x.tmp && !x.action && x.text && x.text!==clean).slice(-10); const seed=[]; prev.forEach(x=>seed.push({role:x.role==="user"?"user":"model",parts:[{text:x.text}]})); while(seed.length && seed[0].role!=="user") seed.shift(); gemHist = seed.filter((x,i)=>i===0||x.role!==seed[i-1].role); }
   const res = await gemCall([{text:clean}], false, gemHist.slice(-12));
   chat = chat.filter(x=>x!==tmp);
-  gemUsedFlag = !!res.ok;
   if(res.ok){ gemHist.push({role:"user",parts:[{text:clean}]}); gemHist.push({role:"model",parts:[{text:res.text}]}); gemHist = gemHist.slice(-12); return res.text; }
   return res.msg;
 }
 function sendChat(){ const v=document.getElementById("chatIn").value; document.getElementById("chatIn").value=""; askAI(v); }
 function sendChatMini(){ const v=document.getElementById("chatInMini").value; document.getElementById("chatInMini").value=""; askAI(v); }
-function chipSend(t){ askAI(t); }
-function startListen(cb, msgEl){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR){ if(msgEl) msgEl.textContent = t("This browser does not support voice input. Please type your question."); return; }
-  if(!voiceLocalSupported() && !voiceSrvOk()){ if(msgEl) msgEl.textContent=t("This browser has no on-device mic. Allow 'browser speech service' in Settings to use the mic, or type instead."); return; }
-  const r = makeRecognizer((document.getElementById("langSel").value==="hi") ? "hi-IN" : "en-IN", false, false);
-  r.onresult = e=>{ cb(e.results[0][0].transcript); }; r.onerror = (ev)=>{ if(msgEl) msgEl.textContent = voiceErrMsg(ev); };
-  try{ r.start(); }catch(e){ if(msgEl) msgEl.textContent=t("The mic did not start."); }
-}
-function tapToSpeak(){ startListen(t=>{ document.getElementById("chatIn").value = ""; askAI(t,false,true); }, document.getElementById("voiceMsg")); }
-function tapToSpeakMini(){ startListen(t=>{ document.getElementById("chatInMini").value = ""; askAI(t,false,true); }, document.getElementById("voiceMsgMini")); }
 // Settings / currency / theme
 function setCurrencyUI(){ currency = document.getElementById("setCurrency").value; saveAll(); renderDashboard(); renderFinance(); }
 function setThemeUI(){ theme = document.getElementById("setTheme").value; document.body.dataset.theme = theme; saveAll(); }
@@ -514,9 +404,8 @@ function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the d
 document.body.dataset.theme = theme;
 I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); try{ if(!LS.get("yuglife_i18n_v",0)){ chat=[]; LS.set("yuglife_chat",[]); LS.set("yuglife_i18n_v",1); } }catch(e){} })();
 renderDashboard(); updateStorageInfo();
-const APP_VER="2.5.1";
+const APP_VER="2.6.0";
 function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
-function openVoiceScreen(){ showView("assistant"); setMode("voice"); }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
   const had = !!navigator.serviceWorker.controller;
@@ -545,9 +434,17 @@ async function gemCandidates(key){
   return {list:list.slice(0,4), auto:true};
 }
 async function gemModel(key){ const c = await gemCandidates(key); return c.list[0]; }
+function gemName(){ try{ return localStorage.getItem("yuglife_uname")||""; }catch(e){ return ""; } }
+function gemLearnName(txt){ const m=/(?:my name is|i am called|call me|मेरा नाम|मुझे .{0,12}बुलाओ|mera naam|mera name)\s+([A-Za-z\u0900-\u097F]{2,20})/i.exec(String(txt||"")); if(m){ try{ localStorage.setItem("yuglife_uname", m[1]); }catch(e){} } }
+function gemSystem(){
+  const hi = I18N.get()==="hi"; const nm = gemName();
+  const base = "You are YUGMIND AI, a friendly personal assistant inside the YugLife OS app. Talk like a warm, down-to-earth friend, never like a call-centre bot. Keep replies short by default, one to three sentences, and go longer only when the user asks for detail. Answer directly with no preamble. Never say 'How can I assist you today', never say you are an AI or a language model, and avoid stock phrases and stiff formality. Mirror the user's casual tone and energy. When it helps, end with one brief follow-up question, but not in every reply. Use the earlier messages as context. Do not use headings, and avoid long lists unless asked. You cannot see the user's finance, duty, notes or vault data, so never claim to.";
+  const lang = hi ? " The user chose Hindi. Reply only in natural, everyday Hindi written in Devanagari script, warm and respectful using 'आप', even if the user writes in English or romanized Hindi (Hinglish). Never write Hindi in Latin letters. Brand and app names and common English words may stay in English." : " The user chose English. Reply only in natural, everyday English, even if the user writes in Hindi, Devanagari or romanized Hindi (Hinglish). Never write Hindi in Latin letters.";
+  return base + lang + (nm ? " The user's name is "+nm+". Use it naturally now and then, not in every reply." : " If the user tells you their name, remember it and use it naturally.");
+}
 async function gemCall(parts, useSearch, history){
   const key = gemKey(); if(!key) return {ok:false, msg:t("No Gemini key is set. Add your free key in Settings.")};
-  const body = { contents:(history||[]).concat([{role:"user", parts}]), systemInstruction:{parts:[{text:(I18N.get()==="hi" ? "You are YUGMIND AI, a professional assistant. The user has selected Hindi. ALWAYS reply in Hindi written in Devanagari script, even if the user writes in romanized Hindi (Hinglish) or English. Never write Hindi in Latin letters. Keep technical terms and names as they are. Reply briefly and clearly." : "You are YUGMIND AI, a professional assistant. The user has selected English. ALWAYS reply in English, even if the user writes in Hindi, Devanagari or romanized Hindi (Hinglish). Never write Hindi in Latin letters. Reply briefly and clearly.")}]} };
+  const body = { contents:(history||[]).concat([{role:"user", parts}]), systemInstruction:{parts:[{text:gemSystem()}]}};
   if(useSearch) body.tools = [{google_search:{}}];
   const cands = await gemCandidates(key); let last = null;
   for(const model of cands.list){
@@ -581,7 +478,7 @@ function closeKeyModal(){ const m=document.getElementById("keyModal"); if(m) m.s
 async function saveKeyModal(){
   const k=(document.getElementById("gemKeyIn2").value||"").trim(); if(!k){ setText("keyModalMsg", t("Paste your key first.")); return; }
   try{ const ses=document.getElementById("gemSessChk2").checked; localStorage.removeItem(GEM_KEY_LS); sessionStorage.removeItem(GEM_KEY_LS); (ses?sessionStorage:localStorage).setItem(GEM_KEY_LS,k); }catch(e){ setText("keyModalMsg", t("Could not save: {m}",{m:e.message})); return; }
-  document.getElementById("gemKeyIn2").value=""; closeKeyModal(); refreshGemStatus(); chat.push({role:"ai",text:t("Gemini key saved. You can now ask general questions.")}); const p=pendingChatText; pendingChatText=""; saveAll(); renderChat(); if(p) askAI(p, true);
+  document.getElementById("gemKeyIn2").value=""; closeKeyModal(); refreshGemStatus(); chat.push({role:"ai",text:t("Key saved. Go ahead, ask me anything!")}); const p=pendingChatText; pendingChatText=""; saveAll(); renderChat(); if(p) askAI(p, true);
 }
 function removeGemKey(){ try{ sessionStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_MODEL_LS); }catch(e){} refreshGemStatus(t("Key removed.")); }
 async function testGem(){ const st=document.getElementById("gemStatus"); st.textContent=t("Testing..."); const r = await gemCall([{text:"Reply with one word only: yes"}], false); st.textContent = r.ok ? t("Working (model: {m})",{m:r.model}) : r.msg; }
@@ -602,16 +499,13 @@ async function analyzeDocPick(){
   }catch(e){ out.textContent=t("Problem reading the file: {m}",{m:e.message}); }
   document.getElementById("docFile").value="";
 }
-setTimeout(function(){ refreshGemStatus(); refreshVoiceNote(); setVoiceStatus(t("Tap the mic to talk. Typed messages get text replies.")); }, 0);
+setTimeout(function(){ refreshGemStatus(); }, 0);
 
 // ---------- Docked chat bar ----------
 function openDock(on){ const p=document.getElementById("aiPanel"); if(!p) return; p.classList.toggle("open", !!on); document.body.classList.toggle("dock-open", !!on); const b=document.getElementById("dockToggle"); if(b) b.textContent = on ? t("▼ Collapse") : t("▲ Expand"); try{ sessionStorage.setItem("yugmind_dock_open", on?"1":"0"); }catch(e){} if(on){ const m=document.getElementById("aiChatMini"); if(m) m.scrollTop=m.scrollHeight; } }
 function toggleDock(){ const p=document.getElementById("aiPanel"); openDock(!(p&&p.classList.contains("open"))); }
 function dockSend(){ const i=document.getElementById("chatInMini"); const v=i.value; if(!String(v).trim()) return; i.value=""; openDock(true); askAI(v); }
-function dockChip(t){ openDock(true); askAI(t); }
 setTimeout(function(){ let o="0"; try{ o=sessionStorage.getItem("yugmind_dock_open")||"0"; }catch(e){} openDock(o==="1"); }, 0);
 
 function pickGemModel(v){ const i=document.getElementById("gemModelIn"); if(i) i.value = v==="auto" ? "" : v; }
 
-function setMode(m){ const v = m==="voice"; ["chatMode"].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display=v?"none":""; }); const e=document.getElementById("voiceMode"); if(e) e.style.display=v?"":"none"; document.getElementById("modeChat").classList.toggle("active",!v); document.getElementById("modeVoice").classList.toggle("active",v); if(!v) stopSpeaking(); const c=document.getElementById("ttsChk"); if(c) c.checked=ttsOn(); }
-function voiceTap(){ userStopped=false; try{ if(ttsAudio) ttsAudio.pause(); speechSynthesis.cancel(); }catch(e){} startListenLoop(); }
