@@ -47,14 +47,17 @@ function updateStorageInfo(){
   try{ let size = 0; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); size += (k||"").length + (localStorage.getItem(k)||"").length; }
     const txt = t("Local storage: {kb} KB (on this device only)",{kb:Math.round(size/1024)}); setText("storageInfo", txt); setText("storageInfo2", txt); }catch(e){}
 }
-function toggleSidebar(){ document.getElementById("sidebar").classList.toggle("open"); }
+function setSidebar(on){ const sb=document.getElementById("sidebar"); if(!sb) return; const was=sb.classList.contains("open"); sb.classList.toggle("open", !!on); document.body.classList.toggle("menu-open", !!on); const ov=document.getElementById("menuOverlay"); if(ov) ov.classList.toggle("show", !!on); if(on && !was){ try{ history.pushState({menu:1},""); }catch(e){} } else if(!on && was){ try{ if(history.state && history.state.menu) history.back(); }catch(e){} } }
+function toggleSidebar(){ setSidebar(!document.getElementById("sidebar").classList.contains("open")); }
+window.addEventListener("popstate", function(){ const sb=document.getElementById("sidebar"); if(sb && sb.classList.contains("open")){ sb.classList.remove("open"); document.body.classList.remove("menu-open"); const ov=document.getElementById("menuOverlay"); if(ov) ov.classList.remove("show"); } });
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") setSidebar(false); });
 function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); }
 function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty(); refreshVoiceNote(); refreshGemStatus(); updateStorageInfo(); setVoiceStatus(t("Tap the mic and speak. YUGMIND AI will answer aloud.")); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
-function openSubApp(path){ window.location.href = path; }
+function openSubApp(path){ window.location.href = (location.protocol==="file:" && /\/$/.test(path)) ? path+"index.html" : path; }
 function showView(id){
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const el = document.getElementById("view-" + id); if(el) el.classList.add("active");
-  document.getElementById("sidebar").classList.remove("open"); window.scrollTo(0,0); document.body.classList.toggle("on-assistant", id==="assistant");
+  setSidebar(false); window.scrollTo(0,0); document.body.classList.toggle("on-assistant", id==="assistant");
   if(id==="dashboard") renderDashboard(); if(id==="finance") renderFinance(); if(id==="duty") renderDuty();
   if(id==="notes") renderNotes(); if(id==="calendar") renderCalendar(); if(id==="contacts") renderContacts();
   if(id==="tasks") renderTasks(); if(id==="assistant") renderChat(); if(id==="health") renderHealth();
@@ -131,7 +134,7 @@ function renderCalendar(){ const el=document.getElementById("calList"); if(el) e
 function addCal(){ try{ const c=C.validateEvent({id:uid(),date:document.getElementById("calDate").value,text:document.getElementById("calText").value}); cals.push(c); saveAll(); renderCalendar(); renderDashboard(); }catch(e){ alert(t(e.message)); } }
 function renderTasks(){ const el=document.getElementById("tasksList"); if(el) el.innerHTML = tasks.slice().reverse().map(t=>"<div class='row'><input type='checkbox' "+(t.done?"checked":"")+" onchange='toggleTask(\""+t.id+"\")'><span>"+esc(t.text)+"</span><span class='tagchip'>"+esc(t.priority)+"</span><span class='muted'>"+esc(t.due||"")+"</span></div>").join("") || "<p class='muted'>"+esc(t("No tasks yet."))+"</p>"; }
 function toggleTask(id){ tasks = tasks.map(t=>t.id===id?Object.assign({},t,{done:!t.done}):t); saveAll(); renderTasks(); renderDashboard(); }
-function addTask(){ try{ const t=C.validateTask({id:uid(),text:document.getElementById("taskText").value,due:document.getElementById("taskDue").value||"",priority:document.getElementById("taskPri").value}); tasks.push(t); saveAll(); renderTasks(); renderDashboard(); }catch(e){ alert(t(e.message)); } }
+function addTask(){ try{ const nt=C.validateTask({id:uid(),text:document.getElementById("taskText").value,due:document.getElementById("taskDue").value||"",priority:document.getElementById("taskPri").value}); tasks.push(nt); saveAll(); renderTasks(); renderDashboard(); }catch(e){ alert(t(e.message)); } }
 function renderContacts(){ const el=document.getElementById("contactsList"); if(el) el.innerHTML = contacts.slice().reverse().map(c=>"<div class='row'><span>"+esc(c.name)+"</span><span>"+esc(c.phone||"")+"</span></div>").join("") || "<p class='muted'>"+esc(t("No contacts yet."))+"</p>"; }
 function addContact(){ try{ const c=C.validateContact({id:uid(),name:document.getElementById("contactName").value,phone:document.getElementById("contactPhone").value}); contacts.push(c); saveAll(); renderContacts(); }catch(e){ alert(t(e.message)); } }
 function exportContacts(){ download("yuglife-contacts.json", JSON.stringify(contacts,null,2)); }
@@ -333,10 +336,10 @@ function voiceSrvOk(){ try{ return localStorage.getItem(VOICE_SRV_LS)==="1"; }ca
 function setVoiceSrvOk(on){ try{ if(on) localStorage.setItem(VOICE_SRV_LS,"1"); else localStorage.removeItem(VOICE_SRV_LS); }catch(e){} refreshVoiceNote(); }
 function voiceLocalSupported(){ const SR = window.SpeechRecognition || window.webkitSpeechRecognition; return !!(SR && "processLocally" in SR.prototype); }
 function refreshVoiceNote(){
-  const t = voiceLocalSupported()
+  const vn = voiceLocalSupported()
     ? t("Mic: this browser tries on-device recognition (if the language pack is available). If it is not available, the mic works only when 'browser speech service' is allowed in Settings.")
     : t("Mic: this browser has no on-device recognition, so the mic uses the browser's speech service. Audio may be sent to the browser vendor or Google. The private option is typing.");
-  ["voiceNote","voiceNoteMini"].forEach(id=>{ const e=document.getElementById(id); if(e) e.textContent=t; });
+  ["voiceNote","voiceNoteMini"].forEach(id=>{ const e=document.getElementById(id); if(e) e.textContent=vn; });
   const c=document.getElementById("voiceSrvChk"); if(c) c.checked = voiceSrvOk();
 }
 function makeRecognizer(lang, interim, continuous){
@@ -463,14 +466,14 @@ function saveGoalUI(){ goal = Number(document.getElementById("goalInput").value)
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
 function backupAllUI(){ const data = { finance, duty, notes, cals, contacts, tasks, budgets, goals, health, learn, home, family, goal, currency }; download("yuglife-backup.json", C.backupAll(data)); alert(t("Backup downloaded. It is only a file on this device.")); }
-function restoreAllUI(ev){ readJsonFile(ev, t=>{ const d = C.restoreAll(t); if(d.finance) finance=d.finance; if(d.duty) duty=d.duty; if(d.notes) notes=d.notes; if(d.cals) cals=d.cals; if(d.tasks) tasks=d.tasks; if(d.contacts) contacts=d.contacts; if(d.budgets) budgets=d.budgets; if(d.goals) goals=d.goals; if(d.health) health=d.health; if(d.goal!==undefined) goal=d.goal; saveAll(); renderDashboard(); alert(t("Backup restored.")); }); }
+function restoreAllUI(ev){ readJsonFile(ev, txt=>{ const d = C.restoreAll(txt); if(d.finance) finance=d.finance; if(d.duty) duty=d.duty; if(d.notes) notes=d.notes; if(d.cals) cals=d.cals; if(d.tasks) tasks=d.tasks; if(d.contacts) contacts=d.contacts; if(d.budgets) budgets=d.budgets; if(d.goals) goals=d.goals; if(d.health) health=d.health; if(d.goal!==undefined) goal=d.goal; saveAll(); renderDashboard(); alert(t("Backup restored.")); }); }
 function readJsonFile(ev, cb){ const f = ev.target.files && ev.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = e=>{ try{ const t = e.target.result; const parsed = JSON.parse(t); cb(parsed && parsed.data ? t : parsed); }catch(err){ try{ cb(JSON.parse(e.target.result)); }catch(e2){ alert(t("This file is not valid JSON.")); } } }; r.readAsText(f); }
 function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the data of the built-in apps). Are you sure?")) && confirm(t("Confirm again: delete everything?"))){ ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_health","yuglife_learn","yuglife_home","yuglife_family","yuglife_chat","yuglife_goal","yuglife_currency","yugmind_gemini_key","yugmind_gemini_model","yugmind_voice_srv_ok"].forEach(k=>localStorage.removeItem(k)); try{ sessionStorage.removeItem("yugmind_gemini_key"); }catch(e){} location.reload(); } }
 // init
 document.body.dataset.theme = theme;
 I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); try{ if(!LS.get("yuglife_i18n_v",0)){ chat=[]; LS.set("yuglife_chat",[]); LS.set("yuglife_i18n_v",1); } }catch(e){} })();
 renderDashboard(); updateStorageInfo();
-if("serviceWorker" in navigator){ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){} }
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){} }
 
 // ---------- Gemini (optional, user's own key) ----------
 // Key lives only in this browser's localStorage. Finance, duty, vault and note commands never reach this code.
