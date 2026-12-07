@@ -37,7 +37,7 @@
     <a href="#" onclick="showView('help');return false">❓ Help &amp; Support</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
-  <div class="ver">v2.2.2</div>
+  <div class="ver">v2.3.0</div>
 </aside>
 <div class="maincol">
   <div class="topbar">
@@ -279,18 +279,22 @@
 
 <!-- RIGHT AI PANEL (desktop) -->
 <aside class="aipanel" id="aiPanel">
-  <div class="slidehead">🧠 YUGMIND AI <span class="live-dot">Online</span></div>
-  <div id="aiChatMini"></div>
-  <div class="chips">
-    <button onclick="chipSend('Mujhe is mahine ka kharcha batayein')">Is mahine ka kharcha</button>
-    <button onclick="chipSend('Meri duty ka hisab dikhao')">Duty ka hisab</button>
-    <button onclick="chipSend('Meri pending tasks kya hain?')">Pending tasks</button>
-    <button onclick="chipSend('Koi idea do mere liye')">Idea do</button>
-    <button onclick="chipSend('Aaj 120 rupaye kharch hue lunch mein')">+120 Lunch</button>
-    <button onclick="undoLastFinance()">↩ Undo last</button>
+  <div class="dockbody">
+    <div class="dockhead"><b>🧠 YUGMIND AI</b><span class="online">● Online</span><button class="ghost" id="dockToggle" onclick="toggleDock()">▲ Bada karo</button></div>
+    <div id="aiChatMini"></div>
+    <div class="chips">
+      <button onclick="dockChip('Mujhe is mahine ka kharcha batayein')">Is mahine ka kharcha</button>
+      <button onclick="dockChip('Meri duty ka hisab dikhao')">Duty ka hisab</button>
+      <button onclick="dockChip('Meri pending tasks kya hain?')">Pending tasks</button>
+      <button onclick="dockChip('Koi idea do mere liye')">Idea do</button>
+      <button onclick="dockChip('Aaj 120 rupaye kharch hue lunch mein')">+120 Lunch</button>
+      <button onclick="undoLastFinance()">↩ Undo last</button>
+    </div>
+    <div class="microw" id="fmPinRowDock" style="display:none"><input id="fmPinInDock" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (sirf is session ke liye)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
+    <p class="muted" id="voiceMsgMini"></p><p class="muted" id="voiceNoteMini" style="font-size:12px"></p><div class="microw"><span id="voiceStatusMini" class="muted"></span></div>
+    <div class="flexrow"><button class="ghost" onclick="stopSpeaking()">⏹ Stop</button><button class="ghost" onclick="replayLastAnswer()">↻ Replay</button></div>
   </div>
-  <div class="microw"><input id="chatInMini" placeholder="YUGMIND AI se poochho..." onkeydown="if(event.key==='Enter')sendChatMini()"><button class="mic" onclick="tapToSpeakMini()">🎙</button><button class="primary" onclick="sendChatMini()">➤</button></div>
-  <p class="muted" id="voiceMsgMini">Tap to Speak — mic browser me allow karo.</p><p class="muted" id="voiceNoteMini" style="font-size:12px"></p><div class="microw"><span id="voiceStatusMini" class="muted"></span></div><div class="flexrow"><button class="ghost" onclick="stopSpeaking()">⏹ Stop</button><button class="ghost" onclick="replayLastAnswer()">↻ Replay</button></div>
+  <div class="dockbar"><input id="chatInMini" placeholder="YUGMIND AI se poochho..." onfocus="openDock(true)" onkeydown="if(event.key==='Enter')dockSend()"><button class="mic" aria-label="Mic" onclick="openDock(true);tapToSpeakMini()">🎙</button><button class="primary" aria-label="Bhejo" onclick="dockSend()">➤</button></div>
 </aside>
 </div>
 <script src="core.js"></script>
