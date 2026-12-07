@@ -349,6 +349,7 @@ var HI = {
 "Model": "मॉडल",
 "Automatic (recommended)": "स्वचालित (अनुशंसित)",
 "Model name (advanced, leave empty for automatic)": "मॉडल का नाम (उन्नत, स्वचालित के लिए खाली छोड़ें)",
+"Tap the mic to talk. Typed messages get text replies.": "बोलने के लिए माइक दबाएँ। टाइप किए संदेशों का उत्तर टेक्स्ट में मिलता है।",
 "Close menu": "मेन्यू बंद करें",
 "Settings saved.": "सेटिंग्स सहेज ली गईं।",
 "Backup downloaded. It is only a file on this device.": "बैकअप डाउनलोड हो गया। यह केवल इसी डिवाइस की फ़ाइल है।",
