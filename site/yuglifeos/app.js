@@ -72,7 +72,7 @@ function renderDashboard(){
   const d = C.dutySummary(allDuty(), m);
   const tasksPending = tasks.filter(t=>!t.done).length;
   const evs = C.upcomingEvents(cals, todayISO());
-  setText("statIncome", money(f.income)); setText("statExpense", money(f.expense));
+  const lk = fmLocked(); setText("statIncome", lk ? "🔒" : money(f.income)); setText("statExpense", lk ? "🔒" : money(f.expense));
   setText("statTasks", String(tasksPending)); setText("statEvents", String(evs.count));
   setText("statDuty", d.totalHours + "h"); setText("bellCount", String(evs.count));
   setText("dashFinance", t("{e} spending / {i} income",{e:money(f.expense),i:money(f.income)}));
@@ -94,7 +94,7 @@ function renderFinance(){
   const m = (document.getElementById("finMonth") && document.getElementById("finMonth").value) || monthNow();
   const list = allFinanceTx().filter(t=>C.monthKey(t.date)===m);
   const f = C.financeTotals(allFinanceTx(), m);
-  setText("finSummary", t("Income {i} • Expenses {e} • Net {n} ({m})",{i:money(f.income),e:money(f.expense),n:money(f.net),m:m}));
+  if(fmLocked()){ setText("finSummary", t("Finance Manager is locked. Unlock it below to see its entries.")); } else setText("finSummary", t("Income {i} • Expenses {e} • Net {n} ({m})",{i:money(f.income),e:money(f.expense),n:money(f.net),m:m}));
   const cats = C.categorySummary(list, m);
   const ce = document.getElementById("finCats"); if(ce) ce.innerHTML = cats.map(c=>"<div class='row'><span>"+esc(t(c.category))+"</span><span>"+esc(t(c.type))+"</span><b>"+money(c.total)+"</b></div>").join("");
   const bs = C.budgetStatus(allFinanceTx(), budgets, m);
@@ -205,7 +205,7 @@ async function fmUnlockWithPin(pin){
   try{
     const kek = await fmKek(pin, p.pinSalt, p.kdfIterations);
     const dek = await crypto.subtle.unwrapKey("raw", fmUnb64(p.pinWrappedDek), kek, {name:"AES-GCM",iv:fmUnb64(p.pinWrapIv)}, "AES-GCM", true, ["encrypt","decrypt"]);
-    fmDEK = dek; fmPayload = p; return {ok:true};
+    fmDEK = dek; fmPayload = p; try{ const raw = await crypto.subtle.exportKey("raw", dek); sessionStorage.setItem("yuglife_fmk", fmB64(raw)); }catch(e){} return {ok:true};
   }catch(e){ return {ok:false,msg:t("Wrong PIN. Please try again.")}; }
 }
 async function fmReadData(){
@@ -221,9 +221,50 @@ async function fmWriteEncrypted(data){
   localStorage.setItem(FM_ENC_KEY, JSON.stringify(fmPayload));
 }
 async function fmRefreshCache(){
-  if(fmDEK && fmPayload){ try{ const data = await fmReadData(); fmCachedTxs = C.adaptFinanceDb(data).txs; }catch(e){} }
-  else fmCachedTxs = [];
+  if(fmDEK){
+    try{
+      const raw = localStorage.getItem(FM_ENC_KEY);
+      if(raw){ const p = JSON.parse(raw); if(p && p.ciphertext) fmPayload = p; }
+      const data = await fmReadData(); fmCachedTxs = C.adaptFinanceDb(data).txs; fmState.err = "";
+    }catch(e){ fmDEK = null; fmPayload = null; fmCachedTxs = []; try{ sessionStorage.removeItem("yuglife_fmk"); }catch(x){} fmState.err = "relock"; }
+  } else fmCachedTxs = [];
 }
+const fmState = { err: "" };
+async function fmRestore(){
+  try{
+    const k = sessionStorage.getItem("yuglife_fmk"), raw = localStorage.getItem(FM_ENC_KEY);
+    if(!k || !raw || fmDEK) return;
+    fmDEK = await crypto.subtle.importKey("raw", fmUnb64(k), {name:"AES-GCM"}, true, ["encrypt","decrypt"]);
+    fmPayload = JSON.parse(raw);
+    await fmRefreshCache();
+  }catch(e){ fmDEK = null; try{ sessionStorage.removeItem("yuglife_fmk"); }catch(x){} }
+}
+function fmLock(){ fmDEK = null; fmPayload = null; fmCachedTxs = []; try{ sessionStorage.removeItem("yuglife_fmk"); }catch(e){} syncTools(false); }
+function activeViewId(){ const v = document.querySelector(".view.active"); return v ? v.id.replace("view-","") : "dashboard"; }
+async function syncTools(reread){
+  try{ if(reread!==false) await fmRefreshCache(); }catch(e){}
+  try{ renderToolStatus(); const id = activeViewId(); if(id==="dashboard") renderDashboard(); else if(id==="finance") renderFinance(); else if(id==="duty") renderDuty(); else if(id==="assistant") renderChat(); }catch(e){}
+}
+function toolStatusHTML(sfx){
+  const rows = [];
+  const hasEnc = fmHasEncrypted(), legacy = !!(localStorage.getItem("yug_finance_v2_data") || localStorage.getItem("ultimateManagerData"));
+  if(hasEnc && !fmDEK){
+    rows.push("<div class='tstat warn'>🔒 "+esc(fmState.err==="relock" ? t("Finance Manager data changed or the saved unlock expired. Enter its PIN again.") : t("Finance Manager is locked, so its income and expenses cannot be shown. Enter its PIN to unlock (kept for this browser tab only)."))+"</div><div class='microw'><input id='fmPinIn"+sfx+"' type='password' inputmode='numeric' autocomplete='off' placeholder='"+esc(t("Finance Manager PIN"))+"' onkeydown=\"if(event.key==='Enter')fmUnlock('"+sfx+"')\"><button class='primary' onclick=\"fmUnlock('"+sfx+"')\">"+esc(t("Unlock"))+"</button></div>");
+  } else if(hasEnc){
+    rows.push("<div class='tstat ok'>✅ "+esc(t("Finance Manager connected: {n} entries read.",{n:fmCachedTxs.length}))+" <button class='ghost' onclick='fmLock()'>"+esc(t("Lock"))+"</button></div>");
+  } else if(legacy){
+    rows.push("<div class='tstat ok'>✅ "+esc(t("Finance Manager connected."))+"</div>");
+  } else {
+    rows.push("<div class='tstat'>ℹ️ "+esc(t("Finance Manager has no data on this device yet. Add entries there and come back."))+"</div>");
+  }
+  if(!localStorage.getItem("wtp_single_user_data")) rows.push("<div class='tstat'>ℹ️ "+esc(t("WorkTime Pro has no data on this device yet."))+"</div>");
+  return rows.join("");
+}
+function renderToolStatus(){ [["toolStatus","Dash"],["toolStatusFin","Fin"]].forEach(p=>{ const el=document.getElementById(p[0]); if(el) el.innerHTML = toolStatusHTML(p[1]); }); }
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") syncTools(true); });
+window.addEventListener("focus", function(){ syncTools(true); });
+window.addEventListener("pageshow", function(){ syncTools(true); });
+window.addEventListener("storage", function(e){ if(!e.key || /^(yug_finance_v2|ultimateManagerData|wtp_single_user_data|yg_vault)/.test(e.key)) syncTools(true); });
 function fmNewTxRec(tx){
   const id = (typeof crypto!=="undefined" && crypto.randomUUID) ? ("tx_"+crypto.randomUUID()) : ("tx_"+Date.now()+"_"+Math.random().toString(36).slice(2,9));
   return { id, type: tx.type, amount: Math.abs(Number(tx.amount)), description: String(tx.note||tx.description||"YUGMIND entry").slice(0,120), date: tx.date, category: tx.category||"other", paymentMethod: "Cash", createdAt: new Date().toISOString() };
@@ -255,12 +296,12 @@ async function addToFinanceManager(tx){
 }
 let lastAddedStore = "native";
 function showFmPinRow(){ ["fmPinRow","fmPinRowDock"].forEach(id=>{ const r=document.getElementById(id); if(r) r.style.display="flex"; }); openDock(true); const dock=document.getElementById("aiPanel"); const i = document.getElementById((dock && dock.offsetParent!==null && !document.getElementById("view-assistant").classList.contains("active")) ? "fmPinInDock" : "fmPinIn"); if(i) setTimeout(()=>i.focus(), 100); }
-async function fmUnlock(){
-  const el1 = document.getElementById("fmPinIn"), el2 = document.getElementById("fmPinInDock"); let pin = ""; if(el1&&el1.value){ pin = el1.value; } else if(el2&&el2.value){ pin = el2.value; } if(el1) el1.value=""; if(el2) el2.value="";
+async function fmUnlock(sfx){
+  let pin = ""; ["fmPinIn","fmPinInDock","fmPinInDash","fmPinInFin"].forEach(id=>{ const e=document.getElementById(id); if(e){ if(!pin && e.value) pin = e.value; e.value=""; } });
   if(!pin){ return; }
   const res = await fmUnlockWithPin(pin);
-  if(!res.ok){ chat.push({role:"ai",text:res.msg}); saveAll(); renderChat(); return; }
-  await fmRefreshCache();
+  if(!res.ok){ chat.push({role:"ai",text:res.msg}); saveAll(); renderChat(); { const tsEl=document.querySelector(".tstat.warn"); if(tsEl) tsEl.textContent="⚠️ "+res.msg; } return; }
+  await fmRefreshCache(); fmState.err = "";
   ["fmPinRow","fmPinRowDock"].forEach(id=>{ const r=document.getElementById(id); if(r) r.style.display="none"; });
   let msg = t("Finance Manager is unlocked for this session only. The PIN is not saved anywhere.");
   if(pendingFmTx){
@@ -403,8 +444,8 @@ function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the d
 // init
 document.body.dataset.theme = theme;
 I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); try{ if(!LS.get("yuglife_i18n_v",0)){ chat=[]; LS.set("yuglife_chat",[]); LS.set("yuglife_i18n_v",1); } }catch(e){} })();
-renderDashboard(); updateStorageInfo();
-const APP_VER="2.6.0";
+renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
+const APP_VER="2.6.1";
 function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
