@@ -301,7 +301,7 @@ async function fmUnlock(sfx){
   if(!pin){ return; }
   const res = await fmUnlockWithPin(pin);
   if(!res.ok){ chat.push({role:"ai",text:res.msg}); saveAll(); renderChat(); { const tsEl=document.querySelector(".tstat.warn"); if(tsEl) tsEl.textContent="⚠️ "+res.msg; } return; }
-  await fmRefreshCache(); fmState.err = "";
+  await fmRefreshCache(); fmState.err = ""; renderToolStatus(); renderDashboard(); renderFinance();
   ["fmPinRow","fmPinRowDock"].forEach(id=>{ const r=document.getElementById(id); if(r) r.style.display="none"; });
   let msg = t("Finance Manager is unlocked for this session only. The PIN is not saved anywhere.");
   if(pendingFmTx){
@@ -445,7 +445,7 @@ function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the d
 document.body.dataset.theme = theme;
 I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); try{ if(!LS.get("yuglife_i18n_v",0)){ chat=[]; LS.set("yuglife_chat",[]); LS.set("yuglife_i18n_v",1); } }catch(e){} })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
-const APP_VER="2.6.1";
+const APP_VER="2.6.2";
 function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
