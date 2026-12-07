@@ -888,7 +888,7 @@ async function exportVideo(){
       let fstr=C.filterString(e); if(oblur>0.05) fstr+=' blur('+oblur.toFixed(1)+'px)'; ctx.filter=fstr; ctx.globalAlpha=alpha; ctx.fillStyle=project.settings.backgroundColor||'#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
       const cr=C.cropRect(v.videoWidth||canvas.width, v.videoHeight||canvas.height, clipObj.crop||{});
       ctx.save(); ctx.translate(canvas.width/2+ox,canvas.height/2+oy); ctx.scale((tr.scale||1)*tScale*(tr.flipX?-1:1),(tr.scale||1)*tScale*(tr.flipY?-1:1)); ctx.rotate(((tr.rotate||0)+orot)*Math.PI/180);
-      try{ ctx.drawImage(v,cr.x,cr.y,cr.w,cr.h,-canvas.width/2,-canvas.height/2,canvas.width,canvas.height); }catch(err){ ctx.drawImage(v,-canvas.width/2,-canvas.height/2,canvas.width,canvas.height); }
+      try{ const fitS=Math.min(canvas.width/cr.w, canvas.height/cr.h); const dw=cr.w*fitS, dh=cr.h*fitS; ctx.drawImage(v,cr.x,cr.y,cr.w,cr.h,-dw/2,-dh/2,dw,dh); }catch(err){ ctx.drawImage(v,-canvas.width/2,-canvas.height/2,canvas.width,canvas.height); }
       ctx.restore(); ctx.filter='none'; ctx.globalAlpha=1;
       applyPixelEffects(ctx,canvas.width,canvas.height,clipObj);
       if(e.extra&&(e.extra.rgbSplit||e.extra.glitch||e.extra.vhs||e.extra.grain||e.extra.pixelate||e.extra.oldFilm)){
