@@ -499,6 +499,12 @@ const $$ = s=>Array.from(document.querySelectorAll(s));
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let project = C.createProject('My First Project');
 let selectedClipId=null, playhead=0, zoom=30, playing=false, undoStack=[], redoStack=[], objectUrls=new Map(), exportCancel=false, recorder=null;
+let _idb=null;
+function idbOpen(){ if(_idb) return Promise.resolve(_idb); return new Promise((res,rej)=>{ try{ const q=indexedDB.open('yugve_media',1); q.onupgradeneeded=()=>{ q.result.createObjectStore('blobs'); }; q.onsuccess=()=>{ _idb=q.result; res(_idb); }; q.onerror=()=>rej(q.error); }catch(e){ rej(e); } }); }
+function idbPut(id,blob){ return idbOpen().then(db=>new Promise((res,rej)=>{ const t=db.transaction('blobs','readwrite'); t.objectStore('blobs').put(blob,id); t.oncomplete=res; t.onerror=()=>rej(t.error); })).catch(()=>{}); }
+function idbGet(id){ return idbOpen().then(db=>new Promise((res,rej)=>{ const r=db.transaction('blobs','readonly').objectStore('blobs').get(id); r.onsuccess=()=>res(r.result||null); r.onerror=()=>rej(r.error); })).catch(()=>null); }
+function idbDel(id){ return idbOpen().then(db=>new Promise((res,rej)=>{ const t=db.transaction('blobs','readwrite'); t.objectStore('blobs').delete(id); t.oncomplete=res; t.onerror=()=>rej(t.error); })).catch(()=>{}); }
+
 const video = ()=> $('#previewVideo');
 function saveLocal(){ try{ localStorage.setItem('yugve_project', C.serializeProject(project)); $('#storageInfo').textContent='Saved '+new Date().toLocaleTimeString()+' · Storage: '+Math.round((localStorage.getItem('yugve_project')||'').length/1024)+' KB'; }catch(e){ $('#storageInfo').textContent='Storage full - export JSON backup.'; } }
 function pushUndo(){ undoStack.push(JSON.stringify({timeline:project.timeline,texts:project.texts,captions:project.captions,settings:project.settings,overlays:project.overlays||[],audioTrack:project.audioTrack||[],tracks:project.tracks,captionStyle:project.captionStyle,luts:project.luts||[],audioFx:project.audioFx})); if(undoStack.length>50) undoStack.shift(); redoStack=[]; }
@@ -520,7 +526,7 @@ function loadMediaFile(file){
   });
 }
 async function importFiles(files){
-  for(const f of files){ const m=await loadMediaFile(f); if(!m) alert('Could not read: '+f.name); }
+  for(const f of files){ const m=await loadMediaFile(f); if(!m){ alert('Could not read: '+f.name); continue; } idbPut(m.id, f); }
   pushUndo(); renderAll(); saveLocal();
 }
 function renderMedia(){
@@ -530,7 +536,7 @@ function renderMedia(){
     return `<div class="mediaItem"><div><strong>${esc(m.name)}</strong><div class="small muted">${esc(m.type)} ${m.duration?fmt(m.duration):''} ${m.width?m.width+'x'+m.height:''} ${missing?'<span class="warn">· missing (relink)</span>':''}</div></div><button data-add="${m.id}" ${missing?'disabled title="Re-import this file first"':''}>+ Timeline</button><button data-delmed="${m.id}">Delete</button></div>`;
   }).join('') || '<p class="muted">No media yet. Import video/audio/image.</p>';
   el.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ pushUndo(); const r=C.addClip(project,b.dataset.add); if(r.ok){ selectedClipId=r.clip.id; } else alert(r.error); renderAll(); saveLocal(); });
-  el.querySelectorAll('[data-delmed]').forEach(b=>b.onclick=()=>{ pushUndo(); project.media=project.media.filter(m=>m.id!==b.dataset.delmed); project.timeline=project.timeline.filter(c=>c.mediaId!==b.dataset.delmed); renderAll(); saveLocal(); });
+  el.querySelectorAll('[data-delmed]').forEach(b=>b.onclick=()=>{ pushUndo(); project.media=project.media.filter(m=>m.id!==b.dataset.delmed); idbDel(b.dataset.delmed); project.timeline=project.timeline.filter(c=>c.mediaId!==b.dataset.delmed); renderAll(); saveLocal(); });
 }
 const wavePeaks=new Map();
 async function getPeaks(m){
@@ -774,7 +780,7 @@ function renderAdvancedAudioPanel(){
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){ if(st) st.textContent='Voice-over supported nahi (MediaDevices/MediaRecorder missing).'; return; }
     navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
       const rec=new MediaRecorder(stream); const chunks=[]; rec.ondataavailable=e=>chunks.push(e.data);
-      rec.onstop=()=>{ stream.getTracks().forEach(t=>t.stop()); const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'}); const url=URL.createObjectURL(blob); const id=C.uid('med'); const m={id,name:'Voice-over '+(new Date().toLocaleTimeString()),type:'audio',duration:0,width:0,height:0,url,thumb:null}; objectUrls.set(id,url); project.media.push(m); pushUndo(); renderAll(); saveLocal(); const st2=$('#voiceStatus'); if(st2) st2.textContent='Voice-over recorded + library mein add. Audio track mein dalo.'; };
+      rec.onstop=()=>{ stream.getTracks().forEach(t=>t.stop()); const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'}); const url=URL.createObjectURL(blob); const id=C.uid('med'); idbPut(id,blob); const m={id,name:'Voice-over '+(new Date().toLocaleTimeString()),type:'audio',duration:0,width:0,height:0,url,thumb:null}; objectUrls.set(id,url); project.media.push(m); pushUndo(); renderAll(); saveLocal(); const st2=$('#voiceStatus'); if(st2) st2.textContent='Voice-over recorded + library mein add. Audio track mein dalo.'; };
       rec.start(); if(st) st.textContent='Recording... click again to stop.'; vb.textContent='⏹ Stop Recording';
       vb.onclick=()=>{ try{ rec.stop(); }catch(e){} vb.textContent='🎤 Voice-over Record (browser mic)'; vb.onclick=startVoiceRec; };
     }).catch(e=>{ const st2=$('#voiceStatus'); if(st2) st2.textContent='Mic permission was not granted: '+e.message+' — voice-over skipped; the rest ki app chalu.'; });
@@ -839,6 +845,8 @@ function wrapLines(ctx,text,maxW){ const words=String(text).split(/\s+/); const 
 async function exportVideo(){
   const plan=C.buildExportPlan(project,{resolution:$('#expRes').value, fps:+$('#fpsSel').value, format:$('#expFmt').value});
   if(!plan.ok){ alert(plan.error); return; }
+  { const missing=project.timeline.filter(c=>{ const m=project.media.find(x=>x.id===c.mediaId); return !m || !objectUrls.has(c.mediaId); });
+    if(missing.length){ alert('Some clips have no media loaded (the page was reloaded without the files). Re-import the files, then export again. Affected: '+missing.map(c=>c.name).join(', ')); return; } }
   if(!video().captureStream || !window.MediaRecorder){ alert('Export not supported in this browser. Use Chrome.'); return; }
   exportCancel=false;
   const canvas=document.createElement('canvas'); canvas.width=plan.plan.width; canvas.height=plan.plan.height;
@@ -1008,7 +1016,9 @@ function init(){
   $('#cancelExport').onclick=()=>{ exportCancel=true; if(recorder) recorder.stop(); };
   $('#contactForm').onsubmit=e=>{ e.preventDefault(); const cfg=window.YUGVE_CONFIG||{}; if(cfg.contactEmail){ location.href='mailto:'+cfg.contactEmail+'?subject='+encodeURIComponent($('#contactSub').value)+'&body='+encodeURIComponent($('#contactMsg').value); } else { alert('Owner ne abhi contact email set nahi kiya (app.js mein YUGVE_CONFIG.contactEmail). Message copy karke bhejein.'); } };
   // restore
-  try{ const old=localStorage.getItem('yugve_project'); if(old){ const p=C.deserializeProject(old); p.media.forEach(m=>m.missing=true); project=p; } }catch(e){}
+  try{ const old=localStorage.getItem('yugve_project'); if(old){ const p=C.deserializeProject(old); p.media.forEach(m=>m.missing=true); project=p;
+    for(const m of project.media){ idbGet(m.id).then(bl=>{ if(bl){ objectUrls.set(m.id, URL.createObjectURL(bl)); m.missing=false; renderAll(); } }); }
+  } }catch(e){}
   buildExportMenu(); renderAll(); saveLocal();
   (async function storageInfo(){
     try{ const info=$('#storageInfo'); if(!info||!navigator.storage||!navigator.storage.estimate) return; const est=await navigator.storage.estimate(); const usedMB=est.usage?Math.round(est.usage/1048576*10)/10:0; const quotaMB=est.quota?Math.round(est.quota/1048576):0; let opfs='OPFS: nahi/insecure'; try{ if(navigator.storage&&navigator.storage.getDirectory){ const dir=await navigator.storage.getDirectory(); opfs='OPFS: available'; } }catch(e){ opfs='OPFS: error'; } info.textContent='Storage '+usedMB+' MB / '+quotaMB+' MB · '+opfs+' · Local autosave on hai.'; }catch(e){}
