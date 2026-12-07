@@ -40,7 +40,7 @@
     <a href="#" onclick="showView('about');return false">ℹ️ About</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
-  <div class="ver">v2.6.0</div>
+  <div class="ver">v2.6.1</div>
 </aside>
 <div id="updBar" class="updbar" style="display:none" onclick="location.reload()">New version available. Tap to reload.</div>
 <div class="maincol">
@@ -62,6 +62,7 @@
       <div class="stat"><small>📅 Upcoming Events</small><b id="statEvents">0</b><small>Live from Calendar</small></div>
       <div class="stat"><small>⏰ Duty Hours (month)</small><b id="statDuty">0h</b><small>Live from WorkTime</small></div>
     </div>
+    <div id="toolStatus" class="toolstat"></div>
 
     <div class="section"><h2>🗂️ All Applications</h2>
       <div class="apps" id="appsGrid">
@@ -115,7 +116,7 @@
   <section id="view-finance" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button>
     <h2>Yug Finance</h2>
-    <section class="panel"><label>Month <input id="finMonth" type="month" onchange="renderFinance()"></label><p id="finSummary" class="muted"></p><div id="finCats"></div></section>
+    <section class="panel"><div id="toolStatusFin" class="toolstat"></div><label>Month <input id="finMonth" type="month" onchange="renderFinance()"></label><p id="finSummary" class="muted"></p><div id="finCats"></div></section>
     <section class="panel"><label>Amount <input id="finAmount" type="number" placeholder="500"></label><label>Type <select id="finType"><option value="expense">Expense</option><option value="income">Income</option></select></label><label>Category <select id="finCat"><option value="food">Food</option><option value="travel">Travel</option><option value="bill">Bill</option><option value="salary">Salary</option><option value="recharge">Recharge</option><option value="other">Other</option></select></label><label>Date <input id="finDate" type="date"></label><label>Note <input id="finNote" placeholder="Tea, fuel..."></label><button class="primary" onclick="addFinance()">Add Transaction</button><div class="flexrow"><button class="ghost" onclick="exportFinance()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importFinance(event)"></label></div></section>
     <section class="panel"><b>Budgets</b><label>Category <input id="budCat" placeholder="food"></label><label>Limit <input id="budLimit" type="number" placeholder="3000"></label><button class="ghost" onclick="addBudget()">Set Budget</button><div id="budList"></div></section>
     <section class="panel"><b>Goals</b><label>Name <input id="goalName" placeholder="Phone / Bike..."></label><label>Target <input id="goalTarget" type="number" placeholder="100000"></label><label>Current <input id="goalCurrent" type="number" placeholder="10000"></label><button class="ghost" onclick="addGoal()">Add Goal</button><div id="goalList"></div></section>
