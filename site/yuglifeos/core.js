@@ -109,21 +109,21 @@ if(/(tools|\bhelp\b|finance|worktime|vault|pdf|\u091f\u0942\u0932)/.test(t)){r.i
 return r;}
 function shiftISO(days){const d=new Date(Date.now()+days*864e5);return localISODate(d);}
 function answerFromData(p,financeList,dutyList,extra){const month=p.month||new Date().toISOString().slice(0,7);const ex=extra||{};const T=ex.t||function(s,q){return String(s).replace(/\{(\w+)\}/g,function(m,k){return q&&q[k]!=null?q[k]:m;});};
-if(p.intent==="finance_net"||p.intent==="finance_expense"||p.intent==="finance_income"){const f=financeTotals(financeList,month);if(p.intent==="finance_income")return T("Total income for this month ({month}) is {v}.",{month:month,v:f.income});if(p.intent==="finance_expense")return T("Total spending for this month ({month}) is {v}.",{month:month,v:f.expense});return T("This month ({month}): Income {i}, Expenses {e}, Net balance {n}.",{month:month,i:f.income,e:f.expense,n:f.net});}
-if(p.intent==="duty_total"){const d=dutySummary(dutyList,month);return T("This month ({month}): Total duty {h} hours, Overtime {ot} hours, Days {d}. (Normal day 8.5h = 8h + 30min lunch)",{month:month,h:d.totalHours,ot:d.totalOvertime,d:d.days});}
-if(p.intent==="pending_tasks"){const n=(ex.tasks||ex.notes||[]).filter(x=>!x.done);return T("Pending tasks: {n}. First task: {first}.",{n:n.length,first:n.length?String(n[0].text||n[0].note||"").slice(0,60):T("none")});}
-if(p.intent==="upcoming"){const u=upcomingEvents(ex.events||[],todayStr());return T("Upcoming events: {n}. First: {first}.",{n:u.count,first:u.count?String(u.items[0].text||"").slice(0,60):T("none")});}
-if(p.intent==="budget_left"){const bs=budgetStatus(financeList,ex.budgets||[],month);if(!bs.length)return T("No budget is set for this month.");return bs.map(b=>T("{cat}: {rem} left of {lim}",{cat:b.category,rem:b.remaining,lim:b.limit})).join("; ")+".";}
-if(p.intent==="savings_progress"){const gp=goalProgressList(financeList,ex.goals||[]);if(!gp.length)return T("No savings goal is set. Create a goal in the Finance section.");return gp.map(g=>g.name+": "+g.current+" / "+g.target+" ("+g.pct+"%)").join("; ")+".";}
+if(p.intent==="finance_net"||p.intent==="finance_expense"||p.intent==="finance_income"){const f=financeTotals(financeList,month);if(p.intent==="finance_income")return T("You've brought in {v} so far this month ({month}).",{month:month,v:f.income});if(p.intent==="finance_expense")return T("You've spent {v} so far this month ({month}).",{month:month,v:f.expense});return T("This month ({month}) you earned {i} and spent {e}, which leaves you with {n}.",{month:month,i:f.income,e:f.expense,n:f.net});}
+if(p.intent==="duty_total"){const d=dutySummary(dutyList,month);return T("This month ({month}) you've worked {h} hours over {d} days, with {ot} hours of overtime. (A normal day counts as 8.5h: 8h plus a 30 min lunch.)",{month:month,h:d.totalHours,ot:d.totalOvertime,d:d.days});}
+if(p.intent==="pending_tasks"){const n=(ex.tasks||ex.notes||[]).filter(x=>!x.done);if(!n.length)return T("You're all caught up. No pending tasks!");return T("You have {n} pending tasks. Next up: {first}.",{n:n.length,first:n.length?String(n[0].text||n[0].note||"").slice(0,60):T("none")});}
+if(p.intent==="upcoming"){const u=upcomingEvents(ex.events||[],todayStr());if(!u.count)return T("Nothing coming up on your calendar.");return T("You have {n} upcoming events. First one: {first}.",{n:u.count,first:u.count?String(u.items[0].text||"").slice(0,60):T("none")});}
+if(p.intent==="budget_left"){const bs=budgetStatus(financeList,ex.budgets||[],month);if(!bs.length)return T("You haven't set a budget for this month yet.");return bs.map(b=>T("{cat}: {rem} left of {lim}",{cat:b.category,rem:b.remaining,lim:b.limit})).join("; ")+".";}
+if(p.intent==="savings_progress"){const gp=goalProgressList(financeList,ex.goals||[]);if(!gp.length)return T("You haven't set a savings goal yet. You can create one in Finance.");return gp.map(g=>g.name+": "+g.current+" / "+g.target+" ("+g.pct+"%)").join("; ")+".";}
 if(p.intent==="finance_add")return T("Add: {type} {amount} ({cat}, {date})",{type:p.type==="income"?T("Income"):T("Expense"),amount:p.amount,cat:p.category,date:p.date||todayStr()});
-if(p.intent==="finance_ambiguous")return T("I could not tell if this is an expense or income. Say something like '120 expense lunch' or '120 received' and I will add it.");
-if(p.intent==="finance_undo")return T("To undo, say 'undo last'. The last entry will be removed.");
+if(p.intent==="finance_ambiguous")return T("Was that an expense or income? Try something like '120 expense lunch' or '120 received'.");
+if(p.intent==="finance_undo")return T("Want to undo? Just say 'undo last' and I'll remove the latest entry.");
 if(p.intent==="duty_add")return T("Add: Duty {h} hours",{h:p.hours});
 if(p.intent==="duty_add_times")return T("Duty: {a} to {b} ({date})",{a:p.inTime,b:p.outTime,date:p.date||todayStr()});
-if(p.intent==="pdf_help")return T("To work with PDFs, open YugPDF. Merge, split, compress and rotate all work. Beyond name, size and date, OCR and full conversion are limited.");
-if(p.intent==="idea_help")return T("Local tip: review your spending by category, set a budget, and count overtime in half-hour steps. This comes from your local data, not from a paid AI.");
-if(p.intent==="help_tool")return T("Tools: Finance, WorkTime Pro, Vault, YugPDF (built-in apps), plus Notes, Calendar, Tasks, Contacts, Health, Learn, Home, Family, Scan, Translate, Docs, Search, Notifications, Settings. Vault data never appears in my ordinary search or answers.");
-return T("I did not understand that. Try: 'spending this month' / 'duty total' / '500 tea expense' / 'pending tasks'.");}
+if(p.intent==="pdf_help")return T("For PDFs, open YugPDF. It can merge, split, compress and rotate. OCR and full conversion are limited.");
+if(p.intent==="idea_help")return T("Quick tip: check your spending by category, set a budget, and count overtime in half-hour steps. This comes from your own data and nothing is sent anywhere.");
+if(p.intent==="help_tool")return T("I can help with Finance, WorkTime Pro, Vault and YugPDF, plus Notes, Calendar, Tasks, Contacts, Health, Learn, Home, Family, Scan, Translate, Docs, Search and Settings. Your Vault never shows up in my answers.");
+return T("Hmm, I didn't catch that. You can say things like 'spending this month', 'duty total', '500 tea expense' or 'pending tasks'.");}
 function pendingTasks(notesList){if(!Array.isArray(notesList))return{count:0,items:[]};const items=notesList.filter(n=>!n.done);return{count:items.length,items};}
 function upcomingEvents(cals,today){if(!Array.isArray(cals))return{count:0,items:[]};const td=today||todayStr();const items=cals.filter(c=>String(c.date||"")>=td).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));return{count:items.length,items};}
 function goalProgress(financeList,goal){const g=Number(goal)||100000;const f=financeTotals(financeList,null);const saved=f.net;const percent=saved<=0?0:Math.min(100,Math.round(saved/g*100));return{saved,goal:g,percent,onTrack:percent>0};}
@@ -138,23 +138,6 @@ function restoreAll(jsonStr){const o=JSON.parse(jsonStr);if(o.app!=="YugLifeOS")
 function safeParse(s,fb){try{return JSON.parse(s);}catch(e){return fb;}}
 function formatMoney(amount,currency){const amt=Number(amount)||0;try{return new Intl.NumberFormat(undefined,{style:"currency",currency:currency||"INR",maximumFractionDigits:2}).format(amt);}catch(e){return (currency||"INR")+" "+amt;}}
 
-// ---------- Voice state machine (Master §9A, testable in Node) ----------
-const VOICE_STATES = ["idle","listening","processing","speaking"];
-function voiceLocale(lang){ return (String(lang||"").toLowerCase().startsWith("hi")) ? "hi-IN" : "en-IN"; }
-function voiceReducer(state, event){
-  const st = VOICE_STATES.includes(state) ? state : "idle";
-  const ev = event && event.type;
-  if(ev==="start-listening") return { next:"listening", action:"start-recognition" };
-  if(ev==="interim-result") return { next:"listening", action:"show-interim", interim:String((event&&event.text)||"") };
-  if(ev==="final-result") return { next:"processing", action:"compute-answer" };
-  if(ev==="answer-ready") return { next:"speaking", action:"speak" };
-  if(ev==="speak-end") return { next:"idle", action:"hands-free" };
-  if(ev==="stop") return { next:"idle", action:"cancel-all" };
-  if(ev==="error") return { next:"idle", action:"show-fallback" };
-  if(ev==="tick"){ return { next: st==="listening" ? "processing" : st, action:"none" }; }
-  return { next: st, action:"none" };
-}
-
-const EXPORTS={monthKey,todayStr,uid,isISODate,financeTotals,categorySummary,validateTx,budgetStatus,goalProgressList,emiCalc,overtimeFor,dutySummary,validateDuty,parseHM,worktimeEntryHours,adaptFinanceDb,adaptWorktimeDb,vaultEncrypt,vaultDecrypt,nodeVaultEncrypt,nodeVaultDecrypt,vaultSearchAllowed,pinVerifier,verifyPin,crudAdd,crudUpdate,crudDelete,validateTask,validateEvent,validateContact,validateNote,bmiCalc,parseAssistant,answerFromData,isDuplicateTx,shiftISO,pendingTasks,upcomingEvents,goalProgress,universalSearch,buildNotifications,checksumStr,backupAll,restoreAll,safeParse,formatMoney,voiceLocale,voiceReducer,VOICE_STATES,devDigits,parseTimeList,timeToMin,addHoursToTime,localISODate};
+const EXPORTS={monthKey,todayStr,uid,isISODate,financeTotals,categorySummary,validateTx,budgetStatus,goalProgressList,emiCalc,overtimeFor,dutySummary,validateDuty,parseHM,worktimeEntryHours,adaptFinanceDb,adaptWorktimeDb,vaultEncrypt,vaultDecrypt,nodeVaultEncrypt,nodeVaultDecrypt,vaultSearchAllowed,pinVerifier,verifyPin,crudAdd,crudUpdate,crudDelete,validateTask,validateEvent,validateContact,validateNote,bmiCalc,parseAssistant,answerFromData,isDuplicateTx,shiftISO,pendingTasks,upcomingEvents,goalProgress,universalSearch,buildNotifications,checksumStr,backupAll,restoreAll,safeParse,formatMoney,devDigits,parseTimeList,timeToMin,addHoursToTime,localISODate};
 if(typeof module!=="undefined"&&module.exports){module.exports=EXPORTS;}
 if(typeof window!=="undefined"){window.YugLifeCore=EXPORTS;}
