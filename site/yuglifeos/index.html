@@ -9,7 +9,9 @@
 </head>
 <body data-theme="light">
 <div class="layout">
+<div id="menuOverlay" class="menu-overlay" onclick="setSidebar(false)"></div>
 <aside id="sidebar" class="sidebar">
+  <button id="menuClose" class="menuclose" type="button" aria-label="Close menu" onclick="setSidebar(false)">✕</button>
   <div class="logo">🌱 YugLife OS<small>Your Life. Your Control.</small></div>
   <nav id="menu">
     <a href="#" class="active" onclick="showView('dashboard');return false">🏠 Home</a>
