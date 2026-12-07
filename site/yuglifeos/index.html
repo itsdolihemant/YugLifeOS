@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -37,14 +37,14 @@
     <a href="#" onclick="showView('help');return false">❓ Help &amp; Support</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
-  <div class="ver">v2.3.0</div>
+  <div class="ver">v2.4.0</div>
 </aside>
 <div class="maincol">
   <div class="topbar">
     <button id="menuBtn" class="iconbtn" onclick="toggleSidebar()">☰</button>
     <b>YugLife OS</b><span class="muted">Your Life. Your Control.</span>
     <span class="spacer"></span>
-    <select id="langSel" onchange="setLang()" aria-label="Language"><option value="en">EN</option><option value="hi">HI</option></select>
+    <select id="langSel" onchange="setLang(this.value)" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option></select>
     <button id="bellBtn" class="iconbtn" onclick="showView('notifications')" aria-label="Alerts">🔔 <span id="bellCount">0</span></button>
     <button id="themeBtn" class="iconbtn">Theme</button>
   </div>
@@ -52,15 +52,15 @@
   <!-- DASHBOARD -->
   <section id="view-dashboard" class="view active">
     <div class="hero">
-      <div><h1>YugLife OS</h1><div class="tag">Your Life. Your Control.</div><p>Aapka data (finance, duty, notes, vault) sirf is device me rehta hai aur finance/duty/vault ke commands kabhi kisi AI ko nahi jaate. Bina login. Do optional cheezein bahar ja sakti hain: (1) Gemini ko general sawal ya aapki chuni hui file, sirf aapki apni key aur haan kehne par; (2) mic ki awaaz, agar aapka browser speech service use kare. Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login.</p></div>
+      <div><h1>YugLife OS</h1><div class="tag">Your Life. Your Control.</div><p>Your data (finance, duty, notes, vault) stays on this device, and finance, duty and vault commands are never sent to any AI. No login needed. Two optional things can leave your device: (1) a general question or a file you choose, sent to Gemini only with your own key and your consent; (2) your voice, if your browser uses its speech service. Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login.</p></div>
       <div class="live">YUGMIND AI<br>Online<small style="font-size:13px;font-style:normal">Secure | Local First | No Login Required</small></div>
     </div>
     <div class="stats">
-      <div class="stat"><small>💰 This Month Income</small><b id="statIncome">₹0</b><small>Finance se live</small></div>
-      <div class="stat"><small>💳 This Month Expenses</small><b id="statExpense">₹0</b><small>Finance se live</small></div>
-      <div class="stat"><small>✅ Pending Tasks</small><b id="statTasks">0</b><small>Tasks se live</small></div>
-      <div class="stat"><small>📅 Upcoming Events</small><b id="statEvents">0</b><small>Calendar se live</small></div>
-      <div class="stat"><small>⏰ Duty Hours (month)</small><b id="statDuty">0h</b><small>WorkTime se live</small></div>
+      <div class="stat"><small>💰 This Month Income</small><b id="statIncome">₹0</b><small>Live from Finance</small></div>
+      <div class="stat"><small>💳 This Month Expenses</small><b id="statExpense">₹0</b><small>Live from Finance</small></div>
+      <div class="stat"><small>✅ Pending Tasks</small><b id="statTasks">0</b><small>Live from Tasks</small></div>
+      <div class="stat"><small>📅 Upcoming Events</small><b id="statEvents">0</b><small>Live from Calendar</small></div>
+      <div class="stat"><small>⏰ Duty Hours (month)</small><b id="statDuty">0h</b><small>Live from WorkTime</small></div>
     </div>
 
     <div class="section"><h2>🗂️ All Applications</h2>
@@ -85,7 +85,7 @@
     </div>
 
     <div class="trio">
-      <section class="panel"><b>Today's Overview</b> <a href="#" onclick="showView('calendar');return false">View Details →</a><div id="todayOverview"><p class="muted">Abhi aaj ka koi plan nahi hai.</p></div></section>
+      <section class="panel"><b>Today's Overview</b> <a href="#" onclick="showView('calendar');return false">View Details →</a><div id="todayOverview"><p class="muted">Nothing planned for today.</p></div></section>
       <section class="panel"><b>Quick Actions</b>
         <div class="quick">
           <button onclick="quickScan()">📷 Scan Document</button>
@@ -100,11 +100,11 @@
       <section class="panel"><b>Your Goals</b> <a href="#" onclick="showView('finance');return false">View All →</a>
         <div class="ring" id="goalRing"><span id="goalPct">0%</span></div>
         <p style="text-align:center">Financial Goal<br><b id="goalText">₹0 / ₹1,00,000</b><br><small class="muted">Local Save</small></p>
-        <p id="goalMsg" style="text-align:center;background:#dcfce7;padding:6px;border-radius:10px">Data add karo to progress dikhega.</p>
+        <p id="goalMsg" style="text-align:center;background:#dcfce7;padding:6px;border-radius:10px">Add data to see your progress.</p>
       </section>
     </div>
 
-    <section class="panel"><b>Backup</b><p class="muted">JSON backup local file me save hota hai. Upload nahi hota.</p>
+    <section class="panel"><b>Backup</b><p class="muted">The JSON backup is saved as a file on this device. Nothing is uploaded.</p>
       <div class="flexrow"><button class="ghost" onclick="backupAllUI()">Backup download</button><label class="ghost">Restore <input type="file" accept=".json" onchange="restoreAllUI(event)"></label></div>
       <p id="storageInfo" class="muted"></p>
     </section>
@@ -115,8 +115,8 @@
   <section id="view-finance" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button>
     <h2>Yug Finance</h2>
-    <section class="panel"><label>Mahina <input id="finMonth" type="month" onchange="renderFinance()"></label><p id="finSummary" class="muted"></p><div id="finCats"></div></section>
-    <section class="panel"><label>Amount <input id="finAmount" type="number" placeholder="500"></label><label>Type <select id="finType"><option value="expense">Kharcha</option><option value="income">Income</option></select></label><label>Category <select id="finCat"><option value="food">Food</option><option value="travel">Travel</option><option value="bill">Bill</option><option value="salary">Salary</option><option value="recharge">Recharge</option><option value="other">Other</option></select></label><label>Date <input id="finDate" type="date"></label><label>Note <input id="finNote" placeholder="Chai, petrol..."></label><button class="primary" onclick="addFinance()">Add Transaction</button><div class="flexrow"><button class="ghost" onclick="exportFinance()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importFinance(event)"></label></div></section>
+    <section class="panel"><label>Month <input id="finMonth" type="month" onchange="renderFinance()"></label><p id="finSummary" class="muted"></p><div id="finCats"></div></section>
+    <section class="panel"><label>Amount <input id="finAmount" type="number" placeholder="500"></label><label>Type <select id="finType"><option value="expense">Expense</option><option value="income">Income</option></select></label><label>Category <select id="finCat"><option value="food">Food</option><option value="travel">Travel</option><option value="bill">Bill</option><option value="salary">Salary</option><option value="recharge">Recharge</option><option value="other">Other</option></select></label><label>Date <input id="finDate" type="date"></label><label>Note <input id="finNote" placeholder="Tea, fuel..."></label><button class="primary" onclick="addFinance()">Add Transaction</button><div class="flexrow"><button class="ghost" onclick="exportFinance()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importFinance(event)"></label></div></section>
     <section class="panel"><b>Budgets</b><label>Category <input id="budCat" placeholder="food"></label><label>Limit <input id="budLimit" type="number" placeholder="3000"></label><button class="ghost" onclick="addBudget()">Set Budget</button><div id="budList"></div></section>
     <section class="panel"><b>Goals</b><label>Name <input id="goalName" placeholder="Phone / Bike..."></label><label>Target <input id="goalTarget" type="number" placeholder="100000"></label><label>Current <input id="goalCurrent" type="number" placeholder="10000"></label><button class="ghost" onclick="addGoal()">Add Goal</button><div id="goalList"></div></section>
     <section class="panel"><div id="finList"></div></section>
@@ -124,22 +124,22 @@
 
   <!-- DUTY -->
   <section id="view-duty" class="view"><div class="view-wrap">
-    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>WorkTime — Duty Hisab</h2>
-    <section class="panel"><label>Mahina <input id="dutyMonth" type="month" onchange="renderDuty()"></label><p id="dutySummary" class="muted"></p></section>
-    <section class="panel"><label>Date <input id="dutyDate" type="date"></label><label>Hours (e.g. 9) <input id="dutyHours" type="number" step="0.5" placeholder="9"></label><label>Note <input id="dutyNote" placeholder="SMMIPL shift..."></label><button class="primary" onclick="addDuty()">Add Duty</button><p class="muted">Rule: Normal 8.5h (8h + 30min lunch). Uske upar overtime, half-hour me ginna.</p></section>
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>WorkTime — Duty Hours</h2>
+    <section class="panel"><label>Month <input id="dutyMonth" type="month" onchange="renderDuty()"></label><p id="dutySummary" class="muted"></p></section>
+    <section class="panel"><label>Date <input id="dutyDate" type="date"></label><label>Hours (e.g. 9) <input id="dutyHours" type="number" step="0.5" placeholder="9"></label><label>Note <input id="dutyNote" placeholder="Morning shift..."></label><button class="primary" onclick="addDuty()">Add Duty</button><p class="muted">Rule: a normal day is 8.5h (8h + 30min lunch). Anything above that is overtime, counted in half-hour steps.</p></section>
     <section class="panel"><div id="dutyList"></div></section>
   </div></section>
 
   <!-- PDF / HUB -->
   <section id="view-pdf" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugPDF</h2>
-    <section class="panel"><p class="muted">Full PDF tools ke liye embedded YugPDF kholo (merge, split, compress, rotate, reorder + 40 se zyada tools, offline vendored libraries ke saath).</p><button class="primary" onclick="openSubApp('../yugpdf/')">YugPDF kholo</button></section>
+    <section class="panel"><p class="muted">For the full PDF tools, open the built-in YugPDF (merge, split, compress, rotate, reorder and 40+ more tools, working offline).</p><button class="primary" onclick="openSubApp('../yugpdf/')">Open YugPDF</button></section>
   </div></section>
 
   <!-- NOTES -->
   <section id="view-notes" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugNotes</h2>
-    <section class="panel"><label>Note <input id="noteText" placeholder="Idea ya note likho..."></label><label>Tags (comma) <input id="noteTags" placeholder="idea, kaam"></label><button class="primary" onclick="addNote()">Save Note</button></section>
+    <section class="panel"><label>Note <input id="noteText" placeholder="Write an idea or note..."></label><label>Tags (comma) <input id="noteTags" placeholder="idea, work"></label><button class="primary" onclick="addNote()">Save Note</button></section>
     <section class="panel"><div id="notesList"></div></section>
   </div></section>
 
@@ -153,66 +153,66 @@
   <!-- TASKS -->
   <section id="view-tasks" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTasks</h2>
-    <section class="panel"><label>Task <input id="taskText" placeholder="Task likho..."></label><label>Due <input id="taskDue" type="date"></label><label>Priority <select id="taskPri"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><button class="primary" onclick="addTask()">Add Task</button></section>
+    <section class="panel"><label>Task <input id="taskText" placeholder="Write a task..."></label><label>Due <input id="taskDue" type="date"></label><label>Priority <select id="taskPri"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><button class="primary" onclick="addTask()">Add Task</button></section>
     <section class="panel"><div id="tasksList"></div></section>
   </div></section>
 
   <!-- CONTACTS -->
   <section id="view-contacts" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugContacts</h2>
-    <section class="panel"><label>Name <input id="contactName" placeholder="Naam"></label><label>Phone <input id="contactPhone" placeholder="+91..."></label><button class="primary" onclick="addContact()">Add Contact</button><div class="flexrow"><button class="ghost" onclick="exportContacts()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importContacts(event)"></label></div></section>
+    <section class="panel"><label>Name <input id="contactName" placeholder="Name"></label><label>Phone <input id="contactPhone" placeholder="+91..."></label><button class="primary" onclick="addContact()">Add Contact</button><div class="flexrow"><button class="ghost" onclick="exportContacts()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importContacts(event)"></label></div></section>
     <section class="panel"><div id="contactsList"></div></section>
   </div></section>
 
   <!-- HEALTH -->
   <section id="view-health" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugHealth</h2>
-    <p class="notice">Ye general wellness tracker hai — medical advice nahi hai.</p>
-    <section class="panel"><label>Height (cm) <input id="hCm" type="number" placeholder="170"></label><label>Weight (kg) <input id="hKg" type="number" placeholder="65"></label><button class="primary" onclick="calcBmi()">BMI Nikalo</button><p id="bmiOut" class="muted"></p></section>
-    <section class="panel"><label>Water (glass) <input id="waterGlass" type="number" placeholder="0"></label><label>Sleep (hours) <input id="sleepH" type="number" step="0.5" placeholder="7"></label><label>Medicine note <input id="medName" placeholder="Dawai ka naam"></label><button class="primary" onclick="saveHealth()">Save</button><div id="healthList"></div></section>
+    <p class="notice">This is a general wellness tracker. It is not medical advice.</p>
+    <section class="panel"><label>Height (cm) <input id="hCm" type="number" placeholder="170"></label><label>Weight (kg) <input id="hKg" type="number" placeholder="65"></label><button class="primary" onclick="calcBmi()">Calculate BMI</button><p id="bmiOut" class="muted"></p></section>
+    <section class="panel"><label>Water (glass) <input id="waterGlass" type="number" placeholder="0"></label><label>Sleep (hours) <input id="sleepH" type="number" step="0.5" placeholder="7"></label><label>Medicine note <input id="medName" placeholder="Medicine name"></label><button class="primary" onclick="saveHealth()">Save</button><div id="healthList"></div></section>
   </div></section>
 
   <!-- LEARN -->
   <section id="view-learn" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugLearn</h2>
-    <section class="panel"><label>Goal / Course <input id="learnText" placeholder="NX seekhna..."></label><label>Progress % <input id="learnPct" type="number" placeholder="0"></label><button class="primary" onclick="addLearn()">Add</button><div id="learnList"></div></section>
+    <section class="panel"><label>Goal / Course <input id="learnText" placeholder="Learn a new skill..."></label><label>Progress % <input id="learnPct" type="number" placeholder="0"></label><button class="primary" onclick="addLearn()">Add</button><div id="learnList"></div></section>
   </div></section>
 
   <!-- HOME -->
   <section id="view-home" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugHome</h2>
-    <section class="panel"><label>Item <input id="homeText" placeholder="Dooh, bijli bill..."></label><label>Done <input id="homeDone" type="checkbox"></label><button class="primary" onclick="addHome()">Add</button><div id="homeList"></div></section>
+    <section class="panel"><label>Item <input id="homeText" placeholder="Milk, electricity bill..."></label><label>Done <input id="homeDone" type="checkbox"></label><button class="primary" onclick="addHome()">Add</button><div id="homeList"></div></section>
   </div></section>
 
   <!-- FAMILY -->
   <section id="view-family" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugFamily</h2>
-    <p class="notice">Family data sirf is device me. Koi shared server nahi hai.</p>
-    <section class="panel"><label>Name / Event <input id="famText" placeholder="Yugansh birthday..."></label><label>Date <input id="famDate" type="date"></label><button class="primary" onclick="addFam()">Add</button><div id="famList"></div></section>
+    <p class="notice">Family data stays on this device only. There is no shared server.</p>
+    <section class="panel"><label>Name / Event <input id="famText" placeholder="Birthday, anniversary..."></label><label>Date <input id="famDate" type="date"></label><button class="primary" onclick="addFam()">Add</button><div id="famList"></div></section>
   </div></section>
 
   <!-- SCAN -->
   <section id="view-scan" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugScan</h2>
-    <section class="panel"><p class="muted" id="scanStatus">Camera scan browser support par depend karta hai. QR generate karne ke liye QR Pro (vendored) kholo.</p><div class="flexrow"><button class="primary" onclick="scanQR()">📷 Scan QR</button><button class="ghost" onclick="openSubApp('../qr-pro/')">QR Pro kholo</button></div><video id="scanVideo" autoplay playsinline style="width:100%;display:none;border-radius:12px"></video><p id="scanOut" class="muted"></p></section>
+    <section class="panel"><p class="muted" id="scanStatus">Camera scanning depends on browser support. To create QR codes, open QR Pro.</p><div class="flexrow"><button class="primary" onclick="scanQR()">📷 Scan QR</button><button class="ghost" onclick="openSubApp('../qr-pro/')">Open QR Pro</button></div><video id="scanVideo" autoplay playsinline style="width:100%;display:none;border-radius:12px"></video><p id="scanOut" class="muted"></p></section>
   </div></section>
 
   <!-- TRANSLATE -->
   <section id="view-translate" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTranslate</h2>
-    <section class="panel"><p class="muted">Roman ↔ Devanagari converter offline kaam karta hai (vendored). Full language translation ke liye online service chahiye — yahan sirf roman/devanagari hai, imandaari se.</p><button class="primary" onclick="openSubApp('apps/roman/index.html')">Roman-Devanagari kholo</button></section>
+    <section class="panel"><p class="muted">The Roman ↔ Devanagari converter works offline. Full language translation needs an online service, so this tool only converts between Roman and Devanagari script.</p><button class="primary" onclick="openSubApp('apps/roman/index.html')">Open Roman-Devanagari</button></section>
   </div></section>
 
   <!-- DOCS -->
   <section id="view-docs" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTools Hub / Documents</h2>
-    <section class="panel"><p class="muted">Sab vendored tools ek jagah:</p><div id="docsList"></div></section>
+    <section class="panel"><p class="muted">All built-in tools in one place:</p><div id="docsList"></div></section>
   </div></section>
 
   <!-- SEARCH -->
   <section id="view-search" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Universal Search</h2>
-    <section class="panel"><input id="searchQ" class="searchbox" placeholder="Search notes, tasks, contacts, finance..." oninput="runSearch()"><div id="searchOut"></div><p class="muted">Vault data search me nahi aata (locked vault kabhi search nahi hota).</p></section>
+    <section class="panel"><input id="searchQ" class="searchbox" placeholder="Search notes, tasks, contacts, finance..." oninput="runSearch()"><div id="searchOut"></div><p class="muted">Vault data never appears in search (a locked vault is never searched).</p></section>
   </div></section>
 
   <!-- NOTIFICATIONS -->
@@ -224,41 +224,41 @@
   <!-- SECURITY -->
   <section id="view-security" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Security Center</h2>
-    <section class="panel"><p class="muted">App lock: Vault PIN se. Auto-lock: Vault settings me. Privacy dashboard: neeche storage + export/delete.</p><div class="flexrow"><button class="primary" onclick="openSubApp('vault.html')">Vault kholo</button><button class="ghost" onclick="backupAllUI()">Export backup</button><button class="ghost" onclick="wipeAll()">Sab data delete karo</button></div><p id="storageInfo2" class="muted"></p></section>
+    <section class="panel"><p class="muted">App lock: use your Vault PIN. Auto-lock: in Vault settings. Privacy dashboard: storage, export and delete are below.</p><div class="flexrow"><button class="primary" onclick="openSubApp('vault.html')">Open Vault</button><button class="ghost" onclick="backupAllUI()">Export backup</button><button class="ghost" onclick="wipeAll()">Delete all data</button></div><p id="storageInfo2" class="muted"></p></section>
   </div></section>
 
   <!-- SETTINGS -->
   <section id="view-settings" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Settings</h2>
-    <section class="panel"><h3>🤖 Gemini (optional, general sawal + PDF/photo)</h3><p class="muted">Apni free key aistudio.google.com se banao aur yahan paste karo. Key aapke browser ki storage me rehti hai (kisi server par nahi). Dhyan: ye storage YugTools ke baaki tools ke saath ek hi website-origin par hai, aur browser extension ya is origin ka koi bhi script ise padh sakta hai. Is app ke export/backup me key nahi jaati. Shared phone/PC par "sirf is tab" chuno, aur kaam ke baad "Key hatao" dabao. Baaki tools key ko nahi padhte (maine unka code check kiya). Finance, duty, vault aur notes ke commands kabhi Gemini ko nahi jaate - wo hamesha is device par hi chalte hain. Sirf general sawal (jaise news, jankari) Gemini ko jaate hain.</p><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="paste key"></label><label><input type="checkbox" id="gemSessChk"> Key sirf is tab ke liye rakho (tab band = key gayab, zyada safe)</label><label>Model (khali = auto) <input id="gemModelIn" placeholder="auto"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="testGem()">Test</button><button class="ghost" onclick="removeGemKey()">Key hatao</button></div><p class="muted" id="gemStatus"></p></section>
-    <section class="panel"><h3>📎 PDF / photo samjhao</h3><p class="muted">File chunne ke baad poochhunga ki bhejni hai ya nahi. Haan kahoge tabhi Gemini ko jayegi.</p><input id="docFile" type="file" accept="application/pdf,image/*,text/plain"><label>Sawal (optional) <input id="docQ" placeholder="jaise: isme total kitna hai?"></label><button class="primary" onclick="analyzeDocPick()">Samjhao</button><p id="docOut" style="white-space:pre-wrap"></p></section>
-    <section class="panel"><h3>🎙 Voice input (mic)</h3><p class="muted" id="voiceNote"></p><label><input type="checkbox" id="voiceSrvChk" onchange="setVoiceSrvOk(this.checked)"> Browser ki speech service allow karo (audio browser/Google ko ja sakta hai; on-device na mile tab ke liye)</label></section>
-    <section class="panel"><label>Language <select id="setLang"><option value="hi">Hindi / Hinglish</option><option value="en">English</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
+    <section class="panel"><h3>🤖 Gemini (optional: general questions + PDF/photo)</h3><p class="muted">Create a free key at aistudio.google.com and paste it here. The key stays in your browser's storage (not on any server). Note: this storage is shared with the other YugTools apps on the same website, so a browser extension or any script on this site could read it. The key is never included in this app's export or backup. On a shared phone or PC, choose "this tab only" and press "Remove key" when you are done. The other tools do not read the key (their code was checked). Finance, duty, vault and notes commands are never sent to Gemini; they always run on this device. Only general chat messages (such as news, facts or conversation) are sent to Google Gemini when you use a key.</p><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><label><input type="checkbox" id="gemSessChk"> Keep the key for this tab only (closing the tab removes it; safer)</label><label>Model (leave empty for auto) <input id="gemModelIn" placeholder="auto"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="testGem()">Test</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
+    <section class="panel"><h3>📎 Explain a PDF / photo</h3><p class="muted">After you choose a file, I will ask whether to send it. It goes to Gemini only if you say yes.</p><input id="docFile" type="file" accept="application/pdf,image/*,text/plain"><label>Question (optional) <input id="docQ" placeholder="e.g. what is the total in this?"></label><button class="primary" onclick="analyzeDocPick()">Explain</button><p id="docOut" style="white-space:pre-wrap"></p></section>
+    <section class="panel"><h3>🎙 Voice input (mic)</h3><p class="muted" id="voiceNote"></p><label><input type="checkbox" id="voiceSrvChk" onchange="setVoiceSrvOk(this.checked)"> Allow the browser's speech service (audio may go to the browser or Google; used when on-device recognition is unavailable)</label></section>
+    <section class="panel"><label>Language <select id="setLang" onchange="setLang(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
   </div></section>
 
   <!-- BACKUP -->
   <section id="view-backup" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Backup (local only)</h2>
-    <section class="panel"><p class="muted">Backup sirf is device ki file hai. Koi upload nahi hota.</p><div class="flexrow"><button class="primary" onclick="backupAllUI()">Backup download</button><label class="ghost">Restore <input type="file" accept=".json" onchange="restoreAllUI(event)"></label></div></section>
+    <section class="panel"><p class="muted">This backup is only a file on this device. Nothing is uploaded.</p><div class="flexrow"><button class="primary" onclick="backupAllUI()">Backup download</button><label class="ghost">Restore <input type="file" accept=".json" onchange="restoreAllUI(event)"></label></div></section>
   </div></section>
 
   <!-- ASSISTANT -->
   <section id="view-assistant" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YUGMIND AI</h2>
-    <p class="notice">YUGMIND AI sirf tumhare local data se jawab deta hai. Private data internet par nahi bhejta. Vault data iske ordinary search/AI me kabhi nahi aata.</p>
+    <p class="notice">YUGMIND AI answers only from your local data. Private data is never sent to the internet. Vault data never appears in its ordinary search or answers.</p>
     <section class="panel"><div id="chatBox"></div>
       <div class="chips">
-        <button onclick="chipSend('Mujhe is mahine ka kharcha batayein')">Is mahine ka kharcha</button>
-        <button onclick="chipSend('Meri duty ka hisab dikhao')">Duty ka hisab</button>
-        <button onclick="chipSend('Meri pending tasks kya hain?')">Pending tasks</button>
-        <button onclick="chipSend('Koi idea do mere liye')">Idea do</button>
-        <button onclick="chipSend('Aaj 120 rupaye kharch hue lunch mein')">+120 Lunch</button>
+        <button onclick="chipSend('What is my spending this month?')">Spending this month</button>
+        <button onclick="chipSend('Show my duty hours')">Duty hours</button>
+        <button onclick="chipSend('What are my pending tasks?')">Pending tasks</button>
+        <button onclick="chipSend('Give me an idea')">Give me an idea</button>
+        <button onclick="chipSend('I spent 120 rupees on lunch today')">+120 Lunch</button>
         <button onclick="undoLastFinance()">↩ Undo last</button>
       </div>
-      <div class="microw"><input id="chatIn" placeholder="YUGMIND AI se poochho..." onkeydown="if(event.key==='Enter')sendChat()"><button class="mic" id="micBtn" onclick="tapToSpeak()">🎙</button><button class="primary" onclick="sendChat()">Bhejo</button></div>
-      <div class="microw" id="fmPinRow" style="display:none"><input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (sirf is session ke liye)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
+      <div class="microw"><input id="chatIn" placeholder="Ask YUGMIND AI..." onkeydown="if(event.key==='Enter')sendChat()"><button class="mic" id="micBtn" onclick="tapToSpeak()">🎙</button><button class="primary" onclick="sendChat()">Send</button></div>
+      <div class="microw" id="fmPinRow" style="display:none"><input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
       <p id="voiceMsg" class="muted"></p>
-      <div class="microw"><span id="voiceDot" class="live-dot idle">●</span><span id="voiceStatus" class="muted">Mic dabao aur bolo — YUGMIND AI boleke jawab dega.</span></div><p class="muted" id="voiceNote2" style="font-size:12px">Mic privacy: browser ki speech service use ho sakti hai. Private raasta: type karna. Detail Settings me.</p>
+      <div class="microw"><span id="voiceDot" class="live-dot idle">●</span><span id="voiceStatus" class="muted">Tap the mic and speak. YUGMIND AI will answer aloud.</span></div><p class="muted" id="voiceNote2" style="font-size:12px">Mic privacy: the browser's speech service may be used. The private option is typing. Details are in Settings.</p>
       <div class="flexrow">
         <label><input type="checkbox" id="handsFreeChk" onchange="setHandsFree(this.checked)"> Hands-free loop</label>
         <label>Speed <input type="range" min="0.6" max="1.5" step="0.1" value="1" onchange="setVoiceRate(this.value)"></label>
@@ -273,31 +273,42 @@
   <!-- HELP -->
   <section id="view-help" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Help &amp; Support</h2>
-    <section class="panel"><p class="muted">YugLife OS — Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Data device me rehta hai (optional Gemini aur mic ke alawa, upar likha hai). Backup local file se banta hai. Vault PIN bhoolna mat — wo save nahi hota.</p></section>
+    <section class="panel"><p class="muted">YugLife OS: Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Your data stays on this device (except the optional Gemini and mic features described above). Backups are saved as local files. Do not forget your Vault PIN, because it is not stored anywhere.</p></section>
   </div></section>
 </div>
 
 <!-- RIGHT AI PANEL (desktop) -->
 <aside class="aipanel" id="aiPanel">
   <div class="dockbody">
-    <div class="dockhead"><b>🧠 YUGMIND AI</b><span class="online">● Online</span><button class="ghost" id="dockToggle" onclick="toggleDock()">▲ Bada karo</button></div>
+    <div class="dockhead"><b>🧠 YUGMIND AI</b><span class="online">● Online</span><button class="ghost" id="dockToggle" onclick="toggleDock()">▲ Expand</button></div>
     <div id="aiChatMini"></div>
     <div class="chips">
-      <button onclick="dockChip('Mujhe is mahine ka kharcha batayein')">Is mahine ka kharcha</button>
-      <button onclick="dockChip('Meri duty ka hisab dikhao')">Duty ka hisab</button>
-      <button onclick="dockChip('Meri pending tasks kya hain?')">Pending tasks</button>
-      <button onclick="dockChip('Koi idea do mere liye')">Idea do</button>
-      <button onclick="dockChip('Aaj 120 rupaye kharch hue lunch mein')">+120 Lunch</button>
+      <button onclick="dockChip('What is my spending this month?')">Spending this month</button>
+      <button onclick="dockChip('Show my duty hours')">Duty hours</button>
+      <button onclick="dockChip('What are my pending tasks?')">Pending tasks</button>
+      <button onclick="dockChip('Give me an idea')">Give me an idea</button>
+      <button onclick="dockChip('I spent 120 rupees on lunch today')">+120 Lunch</button>
       <button onclick="undoLastFinance()">↩ Undo last</button>
     </div>
-    <div class="microw" id="fmPinRowDock" style="display:none"><input id="fmPinInDock" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (sirf is session ke liye)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
+    <div class="microw" id="fmPinRowDock" style="display:none"><input id="fmPinInDock" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
     <p class="muted" id="voiceMsgMini"></p><p class="muted" id="voiceNoteMini" style="font-size:12px"></p><div class="microw"><span id="voiceStatusMini" class="muted"></span></div>
     <div class="flexrow"><button class="ghost" onclick="stopSpeaking()">⏹ Stop</button><button class="ghost" onclick="replayLastAnswer()">↻ Replay</button></div>
   </div>
-  <div class="dockbar"><input id="chatInMini" placeholder="YUGMIND AI se poochho..." onfocus="openDock(true)" onkeydown="if(event.key==='Enter')dockSend()"><button class="mic" aria-label="Mic" onclick="openDock(true);tapToSpeakMini()">🎙</button><button class="primary" aria-label="Bhejo" onclick="dockSend()">➤</button></div>
+  <div class="dockbar"><input id="chatInMini" placeholder="Ask YUGMIND AI..." onfocus="openDock(true)" onkeydown="if(event.key==='Enter')dockSend()"><button class="mic" aria-label="Mic" onclick="openDock(true);tapToSpeakMini()">🎙</button><button class="primary" aria-label="Send" onclick="dockSend()">➤</button></div>
 </aside>
 </div>
+<div id="keyModal" class="modal" style="display:none" role="dialog" aria-modal="true">
+  <div class="modalcard">
+    <h3>Add Gemini key</h3>
+    <p class="muted">Create a free key at aistudio.google.com and paste it here. It is stored in this browser only. General chat messages are sent to Google Gemini using this key. Finance, duty, vault and notes commands always stay on this device.</p>
+    <label>API key <input id="gemKeyIn2" type="password" autocomplete="off" placeholder="Paste key"></label>
+    <label><input type="checkbox" id="gemSessChk2"> Keep the key for this tab only (closing the tab removes it; safer)</label>
+    <div class="flexrow"><button class="primary" onclick="saveKeyModal()">Save key</button><button class="ghost" onclick="closeKeyModal()">Cancel</button></div>
+    <p id="keyModalMsg" class="muted"></p>
+  </div>
+</div>
 <script src="core.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
