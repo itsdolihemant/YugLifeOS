@@ -196,8 +196,8 @@ function updateOverlay(project,id,patch){ const o=getOverlay(project,id); if(!o)
 function deleteOverlay(project,id){ ensurePhase2(project); const i=project.overlays.findIndex(o=>o.id===id); if(i<0) return {ok:false,error:'Overlay not found'}; project.overlays.splice(i,1); return {ok:true}; }
 function overlayGeometry(mode, W, H){
   W=W||1280; H=H||720;
-  if(mode==='split-left') return {main:{x:0,y:0,w:W/2,h:H}, sub:{x:W/2,y:0,w:W/2,h:H}};
-  if(mode==='split-right') return {main:{x:W/2,y:0,w:W/2,h:H}, sub:{x:0,y:0,w:W/2,h:H}};
+  if(mode==='split-left') return {main:{x:W/2,y:0,w:W/2,h:H}, sub:{x:0,y:0,w:W/2,h:H}};
+  if(mode==='split-right') return {main:{x:0,y:0,w:W/2,h:H}, sub:{x:W/2,y:0,w:W/2,h:H}};
   if(mode==='pip') return {main:{x:0,y:0,w:W,h:H}, sub:{x:W*0.62,y:H*0.58,w:W*0.34,h:H*0.34}};
   return {main:{x:0,y:0,w:W,h:H}, sub:{x:W*0.7,y:H*0.65,w:W*0.28,h:H*0.28}};
 }
@@ -603,7 +603,7 @@ function renderTexts(){
   // overlays preview
   let ovWrap=$('#overlayWrap'); if(!ovWrap){ ovWrap=document.createElement('div'); ovWrap.id='overlayWrap'; ovWrap.style.cssText='position:absolute;inset:0;pointer-events:none'; $('.previewWrap').appendChild(ovWrap); }
   if(!project.tracks || project.tracks.overlay.visible===false){ ovWrap.innerHTML=''; }
-  else { ovWrap.innerHTML=(project.overlays||[]).filter(o=>playhead>=o.start&&playhead<=o.end).map(o=>{ const m=project.media.find(x=>x.id===o.mediaId); const url=m&&objectUrls.has(m.id)?objectUrls.get(m.id):''; const kf=C.interpolateKeyframes(o.keyframes||[], playhead-o.start); const mode=o.mode||'pip'; const isSplit=mode.startsWith('split'); const style=isSplit?`position:absolute;${mode==='split-left'?'right:0':'left:0'};top:0;width:50%;height:100%;object-fit:cover;opacity:${kf.opacity*o.opacity}`:`position:absolute;left:${kf.x}%;top:${kf.y}%;width:${Math.round((o.scale||0.35)*40)}%;opacity:${kf.opacity*o.opacity};transform:scale(${kf.scale})`; return url?`<img src="${url}" style="${style}">`:''; }).join(''); }
+  else { ovWrap.innerHTML=(project.overlays||[]).filter(o=>playhead>=o.start&&playhead<=o.end).map(o=>{ const m=project.media.find(x=>x.id===o.mediaId); const url=m&&objectUrls.has(m.id)?objectUrls.get(m.id):''; const kf=C.interpolateKeyframes(o.keyframes||[], playhead-o.start); const mode=o.mode||'pip'; const isSplit=mode.startsWith('split'); const style=isSplit?`position:absolute;${mode==='split-left'?'left:0':'right:0'};top:0;width:50%;height:100%;object-fit:cover;opacity:${kf.opacity*o.opacity}`:`position:absolute;left:${kf.x}%;top:${kf.y}%;width:${Math.round((o.scale||0.35)*40)}%;opacity:${kf.opacity*o.opacity};transform:scale(${kf.scale})`; return url?`<img src="${url}" style="${style}">`:''; }).join(''); }
 }
 function renderInspector(){
   const c=selectedClip(); const box=$('#inspector');
@@ -806,14 +806,13 @@ function applyPixelEffects(ctx,W,H,clipObj){
     for(let y=0;y<H;y++){ for(let x=0;x<W;x++){ const idx=(y*W+x)*4; let r=d[idx],g=d[idx+1],b=d[idx+2];
       let graded=C.colorGradePixel(r,g,b,e); r=graded[0]; g=graded[1]; b=graded[2];
       if(lut){ const lv=C.applyLUT(r,g,b,lut,e.lutIntensity||0); r=lv[0]; g=lv[1]; b=lv[2]; }
-      if(e.extra&&e.extra.negative){ r=255-r; g=255-g; b=255-b; }
-      if(e.extra&&e.extra.emboss){ const f=0.6; r=clamp(128+(r-128)*f,0,255); }
+      if(e.extra&&e.extra.emboss){ const f=0.6; r=C.clamp(128+(r-128)*f,0,255); }
       if(e.chroma&&e.chroma.enabled){ const sp=C.suppressSpill(r,g,b,e.chroma.spill||0); d[idx+1]=sp[1]; const a=C.chromaKeyAlpha(sp[0],sp[1],sp[2],e.chroma); d[idx+3]=Math.round(d[idx+3]*(a/255)); }
       if(e.mask&&e.mask.type&&e.mask.type!=='none'){ const ma=C.maskAlpha(x,y,W,H,e.mask); d[idx+3]=Math.round(d[idx+3]*ma); }
       d[idx]=r; d[idx+1]=g; d[idx+2]=b;
     }}
     ctx.putImageData(img,0,0);
-  }catch(err){ /* canvas tainted or unsupported - keep normal export */ }
+  }catch(err){ console.warn('pixel pass failed', err); }
 }
 
 function deviceInfo(){
@@ -850,7 +849,7 @@ async function exportVideo(){
   if(!video().captureStream || !window.MediaRecorder){ alert('Export not supported in this browser. Use Chrome.'); return; }
   exportCancel=false;
   const canvas=document.createElement('canvas'); canvas.width=plan.plan.width; canvas.height=plan.plan.height;
-  const ctx=canvas.getContext('2d'); let stream=canvas.captureStream(plan.plan.fps);
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}); let stream=canvas.captureStream(plan.plan.fps);
   let expStatusNote=''; let audioCtx=null, audioDest=null, audioEls=[], vidGain=null, expV=null;
   expV=document.createElement('video'); expV.playsInline=true; expV.preload='auto';
   if(window.AudioContext||window.webkitAudioContext){
@@ -893,14 +892,14 @@ async function exportVideo(){
       applyPixelEffects(ctx,canvas.width,canvas.height,clipObj);
       if(e.extra&&(e.extra.rgbSplit||e.extra.glitch||e.extra.vhs||e.extra.grain||e.extra.pixelate||e.extra.oldFilm)){
         const ex=e.extra;
-        if(ex.rgbSplit){ const off=C.rgbSplitOffset(ex.rgbSplit); ctx.globalAlpha=clamp(ex.rgbSplit/150,0,0.6); ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(255,0,0,0.25)'; ctx.fillRect(off,0,canvas.width,canvas.height/2); ctx.fillStyle='rgba(0,255,255,0.25)'; ctx.fillRect(-off,canvas.height/2,canvas.width,canvas.height/2); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
-        if(ex.glitch){ for(let gi=0;gi<6;gi++){ const gy=Math.random()*canvas.height; ctx.fillStyle=`rgba(255,255,255,${clamp(ex.glitch/250,0,0.4)})`; ctx.fillRect(Math.random()<0.5?0:canvas.width-40, gy, 40, 3+Math.random()*5); } }
+        if(ex.rgbSplit){ const off=C.rgbSplitOffset(ex.rgbSplit); ctx.globalAlpha=C.clamp(ex.rgbSplit/150,0,0.6); ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(255,0,0,0.25)'; ctx.fillRect(off,0,canvas.width,canvas.height/2); ctx.fillStyle='rgba(0,255,255,0.25)'; ctx.fillRect(-off,canvas.height/2,canvas.width,canvas.height/2); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
+        if(ex.glitch){ for(let gi=0;gi<6;gi++){ const gy=Math.random()*canvas.height; ctx.fillStyle=`rgba(255,255,255,${C.clamp(ex.glitch/250,0,0.4)})`; ctx.fillRect(Math.random()<0.5?0:canvas.width-40, gy, 40, 3+Math.random()*5); } }
         if(ex.vhs){ ctx.fillStyle='rgba(0,0,0,0.15)'; for(let vline=0;vline<canvas.height;vline+=4) ctx.fillRect(0,vline,canvas.width,1); }
-        if(ex.grain){ for(let gn=0;gn<60;gn++){ ctx.fillStyle=`rgba(255,255,255,${clamp(ex.grain/600,0,0.3)})`; ctx.fillRect(Math.random()*canvas.width,Math.random()*canvas.height,2,2); } }
+        if(ex.grain){ for(let gn=0;gn<60;gn++){ ctx.fillStyle=`rgba(255,255,255,${C.clamp(ex.grain/600,0,0.3)})`; ctx.fillRect(Math.random()*canvas.width,Math.random()*canvas.height,2,2); } }
         if(ex.pixelate){ const bs=C.pixelateBlock(ex.pixelate); ctx.imageSmoothingEnabled=false; try{ const small=document.createElement('canvas'); small.width=Math.max(1,Math.round(canvas.width/bs)); small.height=Math.max(1,Math.round(canvas.height/bs)); small.getContext('2d').drawImage(canvas,0,0,small.width,small.height); ctx.drawImage(small,0,0,canvas.width,canvas.height); }catch(ee){} ctx.imageSmoothingEnabled=true; }
-        if(ex.oldFilm){ ctx.fillStyle=`rgba(120,90,40,${clamp(ex.oldFilm/400,0,0.25)})`; ctx.fillRect(0,0,canvas.width,canvas.height); }
+        if(ex.oldFilm){ ctx.fillStyle=`rgba(120,90,40,${C.clamp(ex.oldFilm/400,0,0.25)})`; ctx.fillRect(0,0,canvas.width,canvas.height); }
       }
-      if(e.bgBlur){ ctx.globalAlpha=clamp(e.bgBlur/40,0,0.5); ctx.filter=`blur(${e.bgBlur}px)`; try{ctx.drawImage(canvas,0,0);}catch(ee){} ctx.filter='none'; ctx.globalAlpha=1; }
+      if(e.bgBlur){ ctx.globalAlpha=C.clamp(e.bgBlur/40,0,0.5); ctx.filter=`blur(${e.bgBlur}px)`; try{ctx.drawImage(canvas,0,0);}catch(ee){} ctx.filter='none'; ctx.globalAlpha=1; }
       if(e.extra&&e.extra.mirror){ ctx.save(); ctx.translate(canvas.width,0); ctx.scale(-1,1); ctx.globalAlpha=0.6; try{ctx.drawImage(canvas,0,0);}catch(ee){} ctx.restore(); ctx.globalAlpha=1; }
       if(e.distortion){ try{ const distCtx=document.createElement('canvas'); distCtx.width=canvas.width; distCtx.height=canvas.height; const dctx=distCtx.getContext('2d'); dctx.drawImage(canvas,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,canvas.width,canvas.height); for(let yy=0;yy<canvas.height;yy+=8){ for(let xx=0;xx<canvas.width;xx+=8){ const dp=C.distortionPoint(xx,yy,canvas.width,canvas.height,e.distortion); ctx.drawImage(distCtx,dp.x,dp.y,8,8,xx,yy,8,8); } } }catch(ee){} }
       if(e.glow){ ctx.shadowColor='#fff'; ctx.shadowBlur=e.glow*2; }
