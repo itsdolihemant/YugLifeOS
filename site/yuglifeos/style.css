@@ -172,3 +172,4 @@ body.speaking .voicectl{display:inline-block}
 .vstat{justify-content:center}
 .vopt{display:block;margin:8px 0;font-size:13px}
 .vnote{font-size:12px;text-align:left}
+.updbar{position:fixed;top:0;left:0;right:0;z-index:100;background:#f59e0b;color:#111;text-align:center;padding:10px;font-weight:700;cursor:pointer}
