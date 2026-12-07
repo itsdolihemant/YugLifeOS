@@ -40,8 +40,9 @@
     <a href="#" onclick="showView('about');return false">ℹ️ About</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
-  <div class="ver">v2.5.0</div>
+  <div class="ver">v2.5.1</div>
 </aside>
+<div id="updBar" class="updbar" style="display:none" onclick="location.reload()">New version available. Tap to reload.</div>
 <div class="maincol">
   <div class="topbar">
     <button id="menuBtn" class="iconbtn" onclick="toggleSidebar()">☰</button>
@@ -264,7 +265,7 @@
 
   <!-- HELP -->
   <section id="view-about" class="view"><div class="view-wrap">
-    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>About YugLife OS</h2>
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>About YugLife OS</h2><p class="muted">Version <b id="aboutVer"></b></p>
     <div class="hero">
       <div><h1>YugLife OS</h1><div class="tag">Your Life. Your Control.</div><p>Your data (finance, duty, notes, vault) stays on this device, and finance, duty and vault commands are never sent to any AI. No login needed. Two optional things can leave your device: (1) a general question or a file you choose, sent to Gemini only with your own key and your consent; (2) your voice, if your browser uses its speech service. Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login.</p></div>
       <div class="live">YUGMIND AI<br>Online<small style="font-size:13px;font-style:normal">Secure | Local First | No Login Required</small></div>
@@ -289,19 +290,9 @@
   <div class="dockbody">
     <div class="dockhead"><b>🧠 YUGMIND AI</b><span class="online">● Online</span><button class="ghost" id="dockToggle" onclick="toggleDock()">▲ Expand</button></div>
     <div id="aiChatMini"></div>
-    <div class="chips" style="display:none">
-      <button onclick="dockChip('What is my spending this month?')">Spending this month</button>
-      <button onclick="dockChip('Show my duty hours')">Duty hours</button>
-      <button onclick="dockChip('What are my pending tasks?')">Pending tasks</button>
-      <button onclick="dockChip('Give me an idea')">Give me an idea</button>
-      <button onclick="dockChip('I spent 120 rupees on lunch today')">+120 Lunch</button>
-      <button onclick="undoLastFinance()">↩ Undo last</button>
-    </div>
     <div class="microw" id="fmPinRowDock" style="display:none"><input id="fmPinInDock" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
-    <p class="muted" id="voiceMsgMini"></p><p class="muted" id="voiceNoteMini" style="font-size:12px"></p><div class="microw"><span id="voiceStatusMini" class="muted"></span></div>
-    <div class="flexrow"><button class="ghost voicectl" onclick="stopSpeaking()">⏹ Stop</button><button class="ghost voicectl" onclick="replayLastAnswer()">↻ Replay</button></div>
   </div>
-  <div class="dockbar"><input id="chatInMini" placeholder="Ask YUGMIND AI..." onfocus="openDock(true)" onkeydown="if(event.key==='Enter')dockSend()"><button class="mic" aria-label="Mic" onclick="openDock(true);tapToSpeakMini()">🎙</button><button class="primary" aria-label="Send" onclick="dockSend()">➤</button></div>
+  <div class="dockbar"><input id="chatInMini" placeholder="Ask YUGMIND AI..." onfocus="openDock(true)" onkeydown="if(event.key==='Enter')dockSend()"><button class="mic" aria-label="Mic" onclick="openVoiceScreen()">🎙</button><button class="primary" aria-label="Send" onclick="dockSend()">➤</button></div>
 </aside>
 </div>
 <div id="keyModal" class="modal" style="display:none" role="dialog" aria-modal="true">
