@@ -55,7 +55,6 @@ button.ghost{background:#fff;border:1px solid var(--line);color:var(--text);padd
 .msg.user{align-self:flex-end;background:#2563eb;color:#fff}
 .msg.bot{align-self:flex-start;background:#e2e8f0}
 .microw{display:flex;align-items:center;gap:10px;margin-top:10px}
-.mic{width:58px;height:58px;border-radius:50%;background:#2563eb;color:#fff;border:none;font-size:24px;cursor:pointer}
 footer{background:#0b2340;color:#fff;margin-top:14px;padding:12px 16px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;align-items:center}
 footer .right{margin-left:auto}
 #menuBtn{display:none}
@@ -107,8 +106,7 @@ table.grid th,table.grid td{border-bottom:1px solid var(--line);padding:6px;text
 .aipanel .chips button{white-space:nowrap;flex:0 0 auto}
 .dockbar{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 .dockbar input{margin:0;flex:1;min-width:0}
-.dockbar .mic{width:44px;height:44px;font-size:20px;flex:0 0 auto}
-.dockbar .primary{flex:0 0 auto;height:44px;padding:0 16px}
+.dockbar .dockbar .primary{flex:0 0 auto;height:44px;padding:0 16px}
 .maincol{padding-bottom:84px}
 body.dock-open .maincol{padding-bottom:84px}
 @media(max-width:1100px){.layout{grid-template-columns:200px 1fr}.aipanel{left:200px}}
@@ -157,19 +155,4 @@ select#langSel{max-width:110px}
 .plist{margin:8px 0 0;padding-left:20px;line-height:1.6}
 #view-about .hero{margin:12px 0}
 .chips{display:none!important}
-#voiceNote2,#voiceNoteMini,#voiceMsg,#voiceMsgMini{display:none}
-.voicectl{display:none}
-body.speaking .voicectl{display:inline-block}
-#voiceStatus,#voiceStatusMini{font-size:12.5px}
-.modebar{display:flex;gap:8px;margin:8px 0}
-.modebtn{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:#f8fafc;font-size:14px;cursor:pointer;color:var(--text)}
-.modebtn.active{background:#2563eb;color:#fff;border-color:#2563eb}
-.voicepanel{text-align:center}
-.vtranscript{min-height:44px;font-size:15px;color:var(--text);padding:8px}
-.vreply{min-height:60px;max-height:34vh;overflow:auto;text-align:left;background:#e2e8f0;border-radius:12px;padding:10px;font-size:14px}
-.vreply:empty{display:none}
-.vmic{width:84px;height:84px;border-radius:50%;border:none;background:#2563eb;color:#fff;font-size:34px;margin:14px auto;display:block;cursor:pointer}
-.vstat{justify-content:center}
-.vopt{display:block;margin:8px 0;font-size:13px}
-.vnote{font-size:12px;text-align:left}
 .updbar{position:fixed;top:0;left:0;right:0;z-index:100;background:#f59e0b;color:#111;text-align:center;padding:10px;font-weight:700;cursor:pointer}
