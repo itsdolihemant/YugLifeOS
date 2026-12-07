@@ -156,3 +156,4 @@ select#langSel{max-width:110px}
 #view-about .hero{margin:12px 0}
 .chips{display:none!important}
 .updbar{position:fixed;top:0;left:0;right:0;z-index:100;background:#f59e0b;color:#111;text-align:center;padding:10px;font-weight:700;cursor:pointer}
+.toolstat{margin:8px 0}.tstat{padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.06);margin:6px 0;font-size:13.5px;line-height:1.4}.tstat.warn{background:rgba(245,158,11,.18)}.tstat.ok{background:rgba(22,163,74,.16)}.tstat .ghost{margin-left:8px;padding:3px 10px}
