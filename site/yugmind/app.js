@@ -324,16 +324,37 @@ function replayLastAnswer(){ if(lastAnswer) speak(lastAnswer); else setVoiceStat
 function setHandsFree(on){ handsFree = !!on; setVoiceStatus(handsFree ? "Hands-free on — mic sun raha hai." : "Hands-free off."); }
 function setVoiceRate(v){ voiceRate = Math.min(1.5, Math.max(0.6, Number(v)||1)); }
 function setVoicePitch(v){ voicePitch = Math.min(1.5, Math.max(0.5, Number(v)||1)); }
+
+// Voice input. Where the browser supports on-device recognition we request it. Otherwise the browser's own speech service may receive the audio.
+const VOICE_SRV_LS = "yugmind_voice_srv_ok";
+function voiceSrvOk(){ try{ return localStorage.getItem(VOICE_SRV_LS)==="1"; }catch(e){ return false; } }
+function setVoiceSrvOk(on){ try{ if(on) localStorage.setItem(VOICE_SRV_LS,"1"); else localStorage.removeItem(VOICE_SRV_LS); }catch(e){} refreshVoiceNote(); }
+function voiceLocalSupported(){ const SR = window.SpeechRecognition || window.webkitSpeechRecognition; return !!(SR && "processLocally" in SR.prototype); }
+function refreshVoiceNote(){
+  const t = voiceLocalSupported()
+    ? "Mic: ye browser on-device recognition maangta hai (agar bhasha pack mila). Na mila to tabhi chalega jab neeche 'browser speech service' allow ho."
+    : "Mic: is browser me on-device recognition nahi hai, isliye mic browser ki speech service use karta hai - audio browser/Google ke server ko ja sakta hai. Private raasta: type karo.";
+  ["voiceNote","voiceNoteMini"].forEach(id=>{ const e=document.getElementById(id); if(e) e.textContent=t; });
+  const c=document.getElementById("voiceSrvChk"); if(c) c.checked = voiceSrvOk();
+}
+function makeRecognizer(lang, interim, continuous){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if(!SR) return null;
+  const r = new SR(); r.lang = lang; r.interimResults = !!interim; r.continuous = !!continuous;
+  if(voiceLocalSupported()){ try{ r.processLocally = true; }catch(e){} }
+  return r;
+}
+function voiceErrMsg(ev){ const e = ev && ev.error; if(e==="language-not-supported") return "Is bhasha ka on-device pack nahi mila. Type karke poochho, ya Settings me 'browser speech service' allow karo."; if(e==="not-allowed"||e==="service-not-allowed") return "Mic permission nahi mili - browser me allow karo, ya type karo."; return "Mic nahi chala (" + (e||"error") + ") - type karke poochho."; }
 function startListenLoop(){
   if(userStopped) return;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const msgEl = document.getElementById("voiceMsg") || document.getElementById("voiceMsgMini");
   if(!SR){ setVoiceStatus("Is browser me mic (voice input) support nahi hai — type karke poochho."); return; }
-  const r = new SR(); r.lang = C.voiceLocale(document.getElementById("langSel").value); r.interimResults = true; r.continuous = false;
+  const r = makeRecognizer(C.voiceLocale(document.getElementById("langSel").value), true, false);
+  if(!voiceLocalSupported() && !voiceSrvOk()){ setVoiceStatus("Is browser me on-device mic nahi hai. Mic ke liye Settings me 'browser speech service' allow karo, ya type karo."); return; }
   voiceState = "listening"; setVoiceStatus("🎙 Suna raha hoon... bolo.");
   r.onresult = e=>{ let interim="", final=""; for(let i=e.resultIndex;i<e.results.length;i++){ const tr=e.results[i][0].transcript; if(e.results[i].isFinal) final+=tr; else interim+=tr; }
     if(interim) setVoiceStatus("🎙 " + interim); if(final){ voiceState="processing"; const box=document.getElementById("chatIn"); if(box) box.value=final; askAI(final); } };
-  r.onerror = ()=>{ voiceState="idle"; if(msgEl) msgEl.textContent="Mic nahi mila — type karke poochho."; };
+  r.onerror = (ev)=>{ voiceState="idle"; setVoiceStatus(voiceErrMsg(ev)); };
   r.onend = ()=>{ if(voiceState==="listening"){ voiceState="idle"; } };
   try{ r.start(); }catch(e){ voiceState="idle"; setVoiceStatus("Mic start nahi hua — browser permission check karo."); }
 }
@@ -410,9 +431,10 @@ function chipSend(t){ askAI(t); }
 function startListen(cb, msgEl){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if(!SR){ if(msgEl) msgEl.textContent = "Is browser me voice input support nahi hai — type karke poochho."; return; }
-  const r = new SR(); r.lang = (document.getElementById("langSel").value==="hi") ? "hi-IN" : "en-IN"; r.interimResults = false;
-  r.onresult = e=>{ cb(e.results[0][0].transcript); }; r.onerror = ()=>{ if(msgEl) msgEl.textContent = "Mic nahi mila — type karke poochho."; };
-  r.start();
+  if(!voiceLocalSupported() && !voiceSrvOk()){ if(msgEl) msgEl.textContent="Is browser me on-device mic nahi hai. Mic ke liye Settings me 'browser speech service' allow karo, ya type karo."; return; }
+  const r = makeRecognizer((document.getElementById("langSel").value==="hi") ? "hi-IN" : "en-IN", false, false);
+  r.onresult = e=>{ cb(e.results[0][0].transcript); }; r.onerror = (ev)=>{ if(msgEl) msgEl.textContent = voiceErrMsg(ev); };
+  try{ r.start(); }catch(e){ if(msgEl) msgEl.textContent="Mic start nahi hua."; }
 }
 function tapToSpeak(){ startListen(t=>{ document.getElementById("chatIn").value = t; sendChat(); }, document.getElementById("voiceMsg")); }
 function tapToSpeakMini(){ startListen(t=>{ document.getElementById("chatInMini").value = t; sendChatMini(); }, document.getElementById("voiceMsgMini")); }
@@ -425,7 +447,7 @@ function download(name, text){ const b = new Blob([text],{type:"application/json
 function backupAllUI(){ const data = { finance, duty, notes, cals, contacts, tasks, budgets, goals, health, learn, home, family, goal, currency }; download("yuglife-backup.json", C.backupAll(data)); alert("Backup download ho gaya (sirf is device ki file hai)."); }
 function restoreAllUI(ev){ readJsonFile(ev, t=>{ const d = C.restoreAll(t); if(d.finance) finance=d.finance; if(d.duty) duty=d.duty; if(d.notes) notes=d.notes; if(d.cals) cals=d.cals; if(d.tasks) tasks=d.tasks; if(d.contacts) contacts=d.contacts; if(d.budgets) budgets=d.budgets; if(d.goals) goals=d.goals; if(d.health) health=d.health; if(d.goal!==undefined) goal=d.goal; saveAll(); renderDashboard(); alert("Backup restore ho gaya."); }); }
 function readJsonFile(ev, cb){ const f = ev.target.files && ev.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = e=>{ try{ const t = e.target.result; const parsed = JSON.parse(t); cb(parsed && parsed.data ? t : parsed); }catch(err){ try{ cb(JSON.parse(e.target.result)); }catch(e2){ alert("File JSON nahi hai."); } } }; r.readAsText(f); }
-function wipeAll(){ if(confirm("Sab YugLife OS data delete ho jayega (vendored apps ka data nahi). Pakka?") && confirm("Doosri baar confirm: sab delete?")){ ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_health","yuglife_learn","yuglife_home","yuglife_family","yuglife_chat","yuglife_goal","yuglife_currency"].forEach(k=>localStorage.removeItem(k)); location.reload(); } }
+function wipeAll(){ if(confirm("Sab YugLife OS data delete ho jayega (vendored apps ka data nahi). Pakka?") && confirm("Doosri baar confirm: sab delete?")){ ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_health","yuglife_learn","yuglife_home","yuglife_family","yuglife_chat","yuglife_goal","yuglife_currency","yugmind_gemini_key","yugmind_gemini_model","yugmind_voice_srv_ok"].forEach(k=>localStorage.removeItem(k)); try{ sessionStorage.removeItem("yugmind_gemini_key"); }catch(e){} location.reload(); } }
 // init
 document.body.dataset.theme = theme;
 renderDashboard(); updateStorageInfo();
@@ -437,7 +459,7 @@ const GEM_KEY_LS = "yugmind_gemini_key", GEM_MODEL_LS = "yugmind_gemini_model";
 const GEM_BASE = "https://generativelanguage.googleapis.com/v1beta/";
 const GEM_PREFER = ["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-2.5-flash-lite","gemini-2.5-flash"];
 const GEM_MAX_BYTES = 15*1024*1024;
-function gemKey(){ try{ return localStorage.getItem(GEM_KEY_LS)||""; }catch(e){ return ""; } }
+function gemKey(){ try{ return sessionStorage.getItem(GEM_KEY_LS)||localStorage.getItem(GEM_KEY_LS)||""; }catch(e){ return ""; } }
 function gemSensitive(t){ return /(kharch|kharcha|खर्च|खर्चा|expense|income|salary|सैलरी|तनख्वाह|paisa|paise|पैसे|रुपय|rupay|rupee|₹|duty|ड्यूटी|overtime|\bOT\b|vault|password|पासवर्ड|\bpin\b|पिन|account|बैंक|bank|udhar|उधार|emi\b|budget|बजट|undo)/i.test(String(t||"")); }
 async function gemModel(key){
   let m = ""; try{ m = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){}
@@ -470,12 +492,12 @@ async function gemGeneral(clean){
 function saveGemSettings(){
   const k = (document.getElementById("gemKeyIn").value||"").trim(), m = (document.getElementById("gemModelIn").value||"").trim();
   const st = document.getElementById("gemStatus");
-  try{ if(k) localStorage.setItem(GEM_KEY_LS,k); if(m) localStorage.setItem(GEM_MODEL_LS,m); else localStorage.removeItem(GEM_MODEL_LS); }catch(e){ st.textContent="Save nahi hua: "+e.message; return; }
+  try{ if(k){ const ses=document.getElementById("gemSessChk").checked; localStorage.removeItem(GEM_KEY_LS); sessionStorage.removeItem(GEM_KEY_LS); (ses?sessionStorage:localStorage).setItem(GEM_KEY_LS,k); } if(m) localStorage.setItem(GEM_MODEL_LS,m); else localStorage.removeItem(GEM_MODEL_LS); }catch(e){ st.textContent="Save nahi hua: "+e.message; return; }
   document.getElementById("gemKeyIn").value=""; refreshGemStatus(k?"Key is browser me save ho gayi.":"Model save hua.");
 }
-function removeGemKey(){ try{ localStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_MODEL_LS); }catch(e){} refreshGemStatus("Key hata di gayi."); }
+function removeGemKey(){ try{ sessionStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_MODEL_LS); }catch(e){} refreshGemStatus("Key hata di gayi."); }
 async function testGem(){ const st=document.getElementById("gemStatus"); st.textContent="Test chal raha hai..."; const r = await gemCall([{text:"Sirf ek shabd me jawab do: haan"}], false); st.textContent = r.ok ? ("Chal raha hai (model: "+r.model+")") : r.msg; }
-function refreshGemStatus(extra){ const st=document.getElementById("gemStatus"); if(!st) return; st.textContent = (extra?extra+" ":"") + (gemKey() ? "Gemini ON (key saved, sirf is browser me)." : "Gemini OFF - key nahi hai."); const mi=document.getElementById("gemModelIn"); if(mi){ try{ mi.value = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){} } }
+function refreshGemStatus(extra){ const st=document.getElementById("gemStatus"); if(!st) return; st.textContent = (extra?extra+" ":"") + (gemKey() ? ("Gemini ON ("+(sessionStorage.getItem(GEM_KEY_LS)?"key sirf is tab ke session me":"key is browser me saved")+").") : "Gemini OFF - key nahi hai."); const mi=document.getElementById("gemModelIn"); if(mi){ try{ mi.value = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){} } }
 // Document / photo analysis: only after explicit consent for that file.
 async function analyzeDocPick(){
   const f = document.getElementById("docFile").files[0]; const out = document.getElementById("docOut"); if(!f) return;
@@ -492,4 +514,4 @@ async function analyzeDocPick(){
   }catch(e){ out.textContent="File padhne me dikkat: "+e.message; }
   document.getElementById("docFile").value="";
 }
-setTimeout(refreshGemStatus, 0);
+setTimeout(function(){ refreshGemStatus(); refreshVoiceNote(); }, 0);
