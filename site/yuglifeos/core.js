@@ -71,15 +71,15 @@ function parseAssistant(text){const raw=devDigits(text);const t=raw.toLowerCase(
 if(/(undo|undo last|last wala|last entry|\u092a\u093f\u091b\u0932\u0940 \u090f\u0902\u091f\u094d\u0930\u0940 \u0939\u091f\u093e)/.test(t)){r.intent="finance_undo";return r;}
 const iso=t.match(/(\d{4}-\d{2}-\d{2})/);if(iso)r.date=iso[1];else if(/(kal ka|kal ke|kal ki|tomorrow|\u0906\u0928\u0947 \u0935\u093e\u0932\u093e \u0915\u0932)/.test(t))r.date=shiftISO(1);else if(/(kal|yesterday|\u0915\u0932)/.test(t))r.date=shiftISO(-1);else if(/(aaj|today|\u0906\u091c)/.test(t))r.date=todayStr();else r.date=todayStr();
 const amt=t.match(/(\d+(?:\.\d+)?)/);if(amt)r.amount=Number(amt[1]);
-const expense=/(\u0916\u0930\u094d\u091a|\u0916\u0930\u0940\u0926|kharcha|kharch|expense|kharid|kharach|paid)/.test(t);
-const income=/(\u0915\u092e\u093e\u0908|\u0906\u092e\u0926\u0928\u0940|\u0938\u0948\u0932\u0930\u0940|\u0924\u0928\u0916\u094d\u0935\u093e\u0939|\u092e\u093f\u0932\u093e|\u092e\u093f\u0932\u0940|\u0906\u092f\u093e|\u0906\u0908|income|kamai|salary|aaya|aayi|aaye|tankhwah|mila|mili)/.test(t);
-const query=/(\u0915\u093f\u0924\u0928\u093e|\u0915\u0941\u0932|\u0939\u093f\u0938\u093e\u092c|\u0907\u0938 \u092e\u0939\u0940\u0928\u0947|\u0907\u0938 \u092e\u093e\u0939|kitna|total|hisab|is mahine|this month|kya raha)/.test(t);
-if(/(pending tasks|tasks kya|task list|pending|\u091f\u093e\u0938\u094d\u0915|\u0915\u093e\u0930\u094d\u092f \u092c\u093e\u0915\u0940|\u092c\u093e\u0915\u0940 \u0915\u093e\u092e)/.test(t)){r.intent="pending_tasks";return r;}
+const expense=/(\u0916\u0930\u094d\u091a|\u0916\u0930\u0940\u0926|kharcha|kharch|expense|kharid|kharach|paid|spent|spend|spending|bought|purchase)/.test(t);
+const income=/(\u0915\u092e\u093e\u0908|\u0906\u092e\u0926\u0928\u0940|\u0938\u0948\u0932\u0930\u0940|\u0924\u0928\u0916\u094d\u0935\u093e\u0939|\u092e\u093f\u0932\u093e|\u092e\u093f\u0932\u0940|\u0906\u092f\u093e|\u0906\u0908|income|kamai|salary|aaya|aayi|aaye|tankhwah|mila|mili|earned|received|credited)/.test(t);
+const query=/(\u0915\u093f\u0924\u0928\u093e|\u0915\u0941\u0932|\u0939\u093f\u0938\u093e\u092c|\u0907\u0938 \u092e\u0939\u0940\u0928\u0947|\u0907\u0938 \u092e\u093e\u0939|kitna|total|hisab|is mahine|this month|kya raha|how much)/.test(t);
+if(/(pending tasks|tasks kya|task list|\bpending\b|\u091f\u093e\u0938\u094d\u0915|\u0915\u093e\u0930\u094d\u092f \u092c\u093e\u0915\u0940|\u092c\u093e\u0915\u0940 \u0915\u093e\u092e)/.test(t)){r.intent="pending_tasks";return r;}
 if(/(appointments|upcoming|kal ke|\u0906\u0928\u0947 \u0935\u093e\u0932\u0947)/.test(t)){r.intent="upcoming";return r;}
-if(/(budget.*bacha|budget remaining|budget kitna|\u092c\u091c\u091f)/.test(t)){r.intent="budget_left";return r;}
+if(/(budget|\u092c\u091c\u091f)/.test(t)){r.intent="budget_left";return r;}
 if(/(savings goal|goal progress|bachat|\u092c\u091a\u0924|\u0932\u0915\u094d\u0937\u094d\u092f|\u0917\u094b\u0932)/.test(t)){r.intent="savings_progress";return r;}
 if(/(pdf se date|pdf.*date nikal|pdf date|\u092a\u0940\u0921\u0940\u090f\u092b)/.test(t)){r.intent="pdf_help";return r;}
-if(/(koi idea do|idea do|\u0906\u0907\u0921\u093f\u092f\u093e \u0926\u094b)/.test(t)){r.intent="idea_help";return r;}
+if(/(koi idea do|idea do|give me (an )?idea|any ideas?|\u0906\u0907\u0921\u093f\u092f\u093e \u0926\u094b)/.test(t)){r.intent="idea_help";return r;}
 const dutyWord=/(\u0921\u094d\u092f\u0942\u091f\u0940|\u0913\u0935\u0930\u091f\u093e\u0907\u092e|duty|overtime|ghanta|hour|kaam time|worktime)/.test(t);
 if(dutyWord||/(\u091b\u0941\u091f\u094d\u091f\u0940|chhutti|chhuti|nikala|\u0928\u093f\u0915\u0932\u093e)/.test(t)){
   const times=parseTimeList(t);
@@ -96,7 +96,7 @@ if(dutyWord||/(\u091b\u0941\u091f\u094d\u091f\u0940|chhutti|chhuti|nikala|\u0928
   }
 }
 if(amt&&!query){if(expense&&!income){r.intent="finance_add";r.type="expense";}else if(income&&!expense){r.intent="finance_add";r.type="income";}else if(expense&&income){r.intent="finance_ambiguous";}else{r.intent="finance_ambiguous";}}
-else if(/(\u0916\u0930\u094d\u091a|\u0915\u092e\u093e\u0908|\u0939\u093f\u0938\u093e\u092c|\u0915\u093f\u0924\u0928\u093e|kharcha|expense|income|kamai|hisab|total|kitna)/.test(t)){if(income&&!expense)r.intent="finance_income";else if(expense&&!income)r.intent="finance_expense";else if(income&&expense)r.intent="finance_net";else r.intent="finance_net";}
+else if(expense||income||/(\u0916\u0930\u094d\u091a|\u0915\u092e\u093e\u0908|\u0939\u093f\u0938\u093e\u092c|\u0915\u093f\u0924\u0928\u093e|kharcha|expense|income|kamai|hisab|total|kitna)/.test(t)){if(income&&!expense)r.intent="finance_income";else if(expense&&!income)r.intent="finance_expense";else if(income&&expense)r.intent="finance_net";else r.intent="finance_net";}
 if(r.intent==="finance_add"||r.intent==="finance_ambiguous"){
 if(/(salary|tankhwah|\u0938\u0948\u0932\u0930\u0940|\u0924\u0928\u0916\u094d\u0935\u093e\u0939)/.test(t))r.category="salary";
 else if(/(chai|khana|lunch|food|nashta|breakfast|dinner|\u091a\u093e\u092f|\u0916\u093e\u0928\u093e|\u0928\u093e\u0936\u094d\u0924\u093e|\u0932\u0902\u091a|\u092d\u094b\u091c\u0928)/.test(t))r.category="food";
@@ -105,32 +105,32 @@ else if(/(petrol|diesel|travel|yatra|\u092a\u0947\u091f\u094d\u0930\u094b\u0932|
 else if(/(recharge|mobile|\u0930\u093f\u091a\u093e\u0930\u094d\u091c|\u092e\u094b\u092c\u093e\u0907\u0932)/.test(t))r.category="recharge";
 r.note=raw.replace(/(\d+(?:\.\d+)?)/,"").replace(/(aaj|kal|today|yesterday|\u0906\u091c|\u0915\u0932)/gi,"").trim();return r;}
 if(/(note|likho|yaad karo|\u0928\u094b\u091f|\u0932\u093f\u0916\u094b|\u092f\u093e\u0926 \u0915\u0930\u094b)/.test(t)){r.intent="note_add";r.note=text;return r;}
-if(/(tools|finance|worktime|vault|pdf|\u091f\u0942\u0932)/.test(t)){r.intent="help_tool";return r;}
+if(/(tools|\bhelp\b|finance|worktime|vault|pdf|\u091f\u0942\u0932)/.test(t)){r.intent="help_tool";return r;}
 return r;}
 function shiftISO(days){const d=new Date(Date.now()+days*864e5);return localISODate(d);}
-function answerFromData(p,financeList,dutyList,extra){const month=p.month||new Date().toISOString().slice(0,7);const ex=extra||{};if(p.intent==="finance_net"||p.intent==="finance_expense"||p.intent==="finance_income"){const f=financeTotals(financeList,month);if(p.intent==="finance_income")return"Is mahine ("+month+") total income "+f.income+" hai.";if(p.intent==="finance_expense")return"Is mahine ("+month+") total kharcha "+f.expense+" hai.";return"Is mahine ("+month+"): Income "+f.income+", Kharcha "+f.expense+", Bacha hua (Net) "+f.net+".";}
-if(p.intent==="duty_total"){const d=dutySummary(dutyList,month);return"Is mahine ("+month+"): Total duty "+d.totalHours+" ghante, Overtime "+d.totalOvertime+" ghante, Days "+d.days+". (Normal day 8.5h = 8h + 30min lunch)";}
-if(p.intent==="pending_tasks"){const n=(ex.tasks||ex.notes||[]).filter(x=>!x.done);return"Pending tasks: "+n.length+". Pehla task: "+(n.length?String(n[0].text||n[0].note||"").slice(0,60):"koi nahi")+".";}
-if(p.intent==="upcoming"){const u=upcomingEvents(ex.events||[],todayStr());return"Upcoming events: "+u.count+". Pehla: "+(u.count?String(u.items[0].text||"").slice(0,60):"koi nahi")+".";}
-if(p.intent==="budget_left"){const bs=budgetStatus(financeList,ex.budgets||[],month);if(!bs.length)return"Is mahine koi budget set nahi hai.";return bs.map(b=>b.category+": bacha "+b.remaining+" / "+b.limit).join("; ")+".";}
-if(p.intent==="savings_progress"){const gp=goalProgressList(financeList,ex.goals||[]);if(!gp.length)return"Koi savings goal set nahi hai. Goals section me goal banao.";return gp.map(g=>g.name+": "+g.current+" / "+g.target+" ("+g.pct+"%)").join("; ")+".";}
-if(p.intent==="finance_add")return"Add karo: "+(p.type==="income"?"Income":"Kharcha")+" "+p.amount+" ("+p.category+", "+(p.date||todayStr())+")";
-if(p.intent==="finance_ambiguous")return"Samajh nahi aaya — ye kharch hai ya income? Example: \u0027120 ka kharcha lunch\u0027 ya \u0027120 aaya\u0027 bolo, tabhi add karunga.";
-if(p.intent==="finance_undo")return"Undo ke liye bolo \u0027undo last\u0027 — last wali entry hat jayegi.";
-if(p.intent==="duty_add")return"Add karo: Duty "+p.hours+" ghante";
-if(p.intent==="duty_add_times")return"Duty: "+p.inTime+" se "+p.outTime+" ("+(p.date||todayStr())+")";
-if(p.intent==="pdf_help")return"PDF ke liye YugPDF kholo — merge, split, compress, rotate sab kaam karte hain. PDF me naam/size/date se aage OCR/full conversion limited hai (LIMITATIONS).";
-if(p.intent==="idea_help")return"Local salah: kharcha ko category me dekho, budget lagao, overtime half-hour me count karo. Ye local data se hai, koi paid AI nahi.";
-if(p.intent==="help_tool")return"Tools: Finance, WorkTime Pro, Vault, YugPDF (vendored apps), plus Notes, Calendar, Tasks, Contacts, Health, Learn, Home, Family, Scan, Translate, Docs, Search, Notifications, Settings. Vault data mera ordinary search/AI me nahi aata.";
-return"Samajh nahi aaya. Try: 'is mahine kharcha' / 'duty total' / '500 chai kharch' / 'pending tasks'.";}
-// ---------- Dashboard helpers ----------
+function answerFromData(p,financeList,dutyList,extra){const month=p.month||new Date().toISOString().slice(0,7);const ex=extra||{};const T=ex.t||function(s,q){return String(s).replace(/\{(\w+)\}/g,function(m,k){return q&&q[k]!=null?q[k]:m;});};
+if(p.intent==="finance_net"||p.intent==="finance_expense"||p.intent==="finance_income"){const f=financeTotals(financeList,month);if(p.intent==="finance_income")return T("Total income for this month ({month}) is {v}.",{month:month,v:f.income});if(p.intent==="finance_expense")return T("Total spending for this month ({month}) is {v}.",{month:month,v:f.expense});return T("This month ({month}): Income {i}, Expenses {e}, Net balance {n}.",{month:month,i:f.income,e:f.expense,n:f.net});}
+if(p.intent==="duty_total"){const d=dutySummary(dutyList,month);return T("This month ({month}): Total duty {h} hours, Overtime {ot} hours, Days {d}. (Normal day 8.5h = 8h + 30min lunch)",{month:month,h:d.totalHours,ot:d.totalOvertime,d:d.days});}
+if(p.intent==="pending_tasks"){const n=(ex.tasks||ex.notes||[]).filter(x=>!x.done);return T("Pending tasks: {n}. First task: {first}.",{n:n.length,first:n.length?String(n[0].text||n[0].note||"").slice(0,60):T("none")});}
+if(p.intent==="upcoming"){const u=upcomingEvents(ex.events||[],todayStr());return T("Upcoming events: {n}. First: {first}.",{n:u.count,first:u.count?String(u.items[0].text||"").slice(0,60):T("none")});}
+if(p.intent==="budget_left"){const bs=budgetStatus(financeList,ex.budgets||[],month);if(!bs.length)return T("No budget is set for this month.");return bs.map(b=>T("{cat}: {rem} left of {lim}",{cat:b.category,rem:b.remaining,lim:b.limit})).join("; ")+".";}
+if(p.intent==="savings_progress"){const gp=goalProgressList(financeList,ex.goals||[]);if(!gp.length)return T("No savings goal is set. Create a goal in the Finance section.");return gp.map(g=>g.name+": "+g.current+" / "+g.target+" ("+g.pct+"%)").join("; ")+".";}
+if(p.intent==="finance_add")return T("Add: {type} {amount} ({cat}, {date})",{type:p.type==="income"?T("Income"):T("Expense"),amount:p.amount,cat:p.category,date:p.date||todayStr()});
+if(p.intent==="finance_ambiguous")return T("I could not tell if this is an expense or income. Say something like '120 expense lunch' or '120 received' and I will add it.");
+if(p.intent==="finance_undo")return T("To undo, say 'undo last'. The last entry will be removed.");
+if(p.intent==="duty_add")return T("Add: Duty {h} hours",{h:p.hours});
+if(p.intent==="duty_add_times")return T("Duty: {a} to {b} ({date})",{a:p.inTime,b:p.outTime,date:p.date||todayStr()});
+if(p.intent==="pdf_help")return T("To work with PDFs, open YugPDF. Merge, split, compress and rotate all work. Beyond name, size and date, OCR and full conversion are limited.");
+if(p.intent==="idea_help")return T("Local tip: review your spending by category, set a budget, and count overtime in half-hour steps. This comes from your local data, not from a paid AI.");
+if(p.intent==="help_tool")return T("Tools: Finance, WorkTime Pro, Vault, YugPDF (built-in apps), plus Notes, Calendar, Tasks, Contacts, Health, Learn, Home, Family, Scan, Translate, Docs, Search, Notifications, Settings. Vault data never appears in my ordinary search or answers.");
+return T("I did not understand that. Try: 'spending this month' / 'duty total' / '500 tea expense' / 'pending tasks'.");}
 function pendingTasks(notesList){if(!Array.isArray(notesList))return{count:0,items:[]};const items=notesList.filter(n=>!n.done);return{count:items.length,items};}
 function upcomingEvents(cals,today){if(!Array.isArray(cals))return{count:0,items:[]};const td=today||todayStr();const items=cals.filter(c=>String(c.date||"")>=td).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));return{count:items.length,items};}
 function goalProgress(financeList,goal){const g=Number(goal)||100000;const f=financeTotals(financeList,null);const saved=f.net;const percent=saved<=0?0:Math.min(100,Math.round(saved/g*100));return{saved,goal:g,percent,onTrack:percent>0};}
 // ---------- Universal search (Vault never unless unlocked) ----------
 function universalSearch(q,cols){const query=String(q||"").toLowerCase().trim();if(!query)return[];const c=cols||{};const out=[];const push=(mod,list,field)=>{(list||[]).forEach(it=>{const s=String((it[field]||it.text||it.name||it.title||it.description||it.note||"")).toLowerCase();if(s.includes(query))out.push({module:mod,id:it.id||"",title:String(it[field]||it.text||it.name||it.title||"").slice(0,80)});});};push("notes",c.notes,"text");push("tasks",c.tasks,"text");push("calendar",c.events,"text");push("contacts",c.contacts,"name");push("finance",c.finance,"description");push("health",c.health,"note");push("learn",c.learn,"text");push("home",c.home,"text");push("family",c.family,"text");if(vaultSearchAllowed(c.vaultUnlocked)&&c.vault)push("vault",c.vault,"label");return out;}
 // ---------- Notifications ----------
-function buildNotifications(input,opts){const today=(opts&&opts.today)||todayStr();const out=[];(input.tasks||[]).filter(t=>!t.done&&t.due&&t.due<=today).forEach(t=>out.push({type:"task",text:"Task pending: "+String(t.text).slice(0,50),date:t.due}));(input.events||[]).filter(e=>e.date>=today).slice(0,5).forEach(e=>out.push({type:"event",text:"Event: "+String(e.text).slice(0,50),date:e.date}));(input.meds||[]).filter(m=>m.reminderDay===today).forEach(m=>out.push({type:"med",text:"Medicine: "+String(m.name||"").slice(0,40),date:today}));return out.sort((a,b)=>String(a.date).localeCompare(String(b.date)));}
+function buildNotifications(input,opts){const today=(opts&&opts.today)||todayStr();const Tn=(opts&&opts.t)||function(s,q){return String(s).replace(/\{(\w+)\}/g,function(m,k){return q&&q[k]!=null?q[k]:m;});};const out=[];(input.tasks||[]).filter(t=>!t.done&&t.due&&t.due<=today).forEach(t=>out.push({type:"task",text:Tn("Task pending: {x}",{x:String(t.text).slice(0,50)}),date:t.due}));(input.events||[]).filter(e=>e.date>=today).slice(0,5).forEach(e=>out.push({type:"event",text:Tn("Event: {x}",{x:String(e.text).slice(0,50)}),date:e.date}));(input.meds||[]).filter(m=>m.reminderDay===today).forEach(m=>out.push({type:"med",text:Tn("Medicine: {x}",{x:String(m.name||"").slice(0,40)}),date:today}));return out.sort((a,b)=>String(a.date).localeCompare(String(b.date)));}
 function checksumStr(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0;}return h.toString(36);}
 // ---------- Backup ----------
 function backupAll(data){const payload=JSON.stringify(data||{});return JSON.stringify({app:"YugLifeOS",version:2,at:new Date().toISOString(),checksum:checksumStr(payload),data:data||{}});}
