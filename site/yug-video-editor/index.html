@@ -882,12 +882,12 @@ async function exportVideo(){
       const gtEarly = (plan.plan.clips.slice(0, plan.plan.clips.indexOf(pc)).reduce((a,c)=>a+c.duration,0)) + ldv + (plan.plan.rangeOffset||0);
       const ld = ldv, cd = pc.duration||1;
       let alpha=tr.opacity; const ti=clipObj.transitionIn||{type:'none',duration:0.5}, to=clipObj.transitionOut||{type:'none',duration:0.5};
-      if(ti.type!=='none'&&ti.duration>0&&ld<ti.duration) alpha*=C.transitionAlpha(ti.type, ld/ti.duration);
-      if(to.type!=='none'&&to.duration>0&&ld>cd-to.duration) alpha*=C.transitionAlpha(to.type, 1-(ld-(cd-to.duration))/to.duration);
-      const tScale = ti.type==='zoom'&&ld<ti.duration ? C.transitionScale('zoom', ld/ti.duration) : 1;
-      ctx.filter=C.filterString(e); ctx.globalAlpha=alpha; ctx.fillStyle=project.settings.backgroundColor||'#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      let ox=0, oy=0, orot=0, oblur=0, tScale=1;
+      if(ti.type!=='none'&&ti.duration>0&&ld<ti.duration){ const p=ld/ti.duration; alpha*=C.transitionAlpha(ti.type,p); const o=C.transitionOffset(ti.type,p,canvas.width); ox+=o.x; oy+=o.y; orot+=o.rotate; oblur=Math.max(oblur,o.blur); tScale*=o.scale; }
+      if(to.type!=='none'&&to.duration>0&&ld>cd-to.duration){ const p=1-(ld-(cd-to.duration))/to.duration; alpha*=C.transitionAlpha(to.type,p); const o=C.transitionOffset(to.type,p,canvas.width); ox-=o.x; oy-=o.y; orot-=o.rotate; oblur=Math.max(oblur,o.blur); tScale*=o.scale; }
+      let fstr=C.filterString(e); if(oblur>0.05) fstr+=' blur('+oblur.toFixed(1)+'px)'; ctx.filter=fstr; ctx.globalAlpha=alpha; ctx.fillStyle=project.settings.backgroundColor||'#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
       const cr=C.cropRect(v.videoWidth||canvas.width, v.videoHeight||canvas.height, clipObj.crop||{});
-      ctx.save(); ctx.translate(canvas.width/2,canvas.height/2); ctx.scale((tr.scale||1)*tScale*(tr.flipX?-1:1),(tr.scale||1)*tScale*(tr.flipY?-1:1)); ctx.rotate((tr.rotate||0)*Math.PI/180);
+      ctx.save(); ctx.translate(canvas.width/2+ox,canvas.height/2+oy); ctx.scale((tr.scale||1)*tScale*(tr.flipX?-1:1),(tr.scale||1)*tScale*(tr.flipY?-1:1)); ctx.rotate(((tr.rotate||0)+orot)*Math.PI/180);
       try{ ctx.drawImage(v,cr.x,cr.y,cr.w,cr.h,-canvas.width/2,-canvas.height/2,canvas.width,canvas.height); }catch(err){ ctx.drawImage(v,-canvas.width/2,-canvas.height/2,canvas.width,canvas.height); }
       ctx.restore(); ctx.filter='none'; ctx.globalAlpha=1;
       applyPixelEffects(ctx,canvas.width,canvas.height,clipObj);
