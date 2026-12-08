@@ -444,7 +444,7 @@ function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the d
 document.body.dataset.theme = theme;
 I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); try{ if(!LS.get("yuglife_i18n_v",0)){ chat=[]; LS.set("yuglife_chat",[]); LS.set("yuglife_i18n_v",1); } }catch(e){} })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
-const APP_VER="2.7.1";
+const APP_VER="2.8.0";
 function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
@@ -574,4 +574,3 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ const v=
 })();
 
 function pickGemModel(v){ const i=document.getElementById("gemModelIn"); if(i) i.value = v==="auto" ? "" : v; }
-
