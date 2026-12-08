@@ -1,9 +1,0 @@
-{
-  "name": "YugLife OS",
-  "short_name": "YugLifeOS",
-  "start_url": "index.html",
-  "display": "standalone",
-  "background_color": "#0f1115",
-  "theme_color": "#ff3b30",
-  "icons": [{"src": "logo.svg", "sizes": "512x512", "type": "image/svg+xml"}]
-}
