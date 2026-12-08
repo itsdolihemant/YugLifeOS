@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YugMind AI - Hinglish Assistant, Calculator aur Recharge Helper | YugTools</title>
+<meta name="description" content="YugMind AI: free Hinglish assistant. Sawal-jawab, calculator (percent, EMI, unit) aur Jio, Airtel, Vi, BSNL recharge ke official links. Koi API key nahin, koi download nahin.">
+<meta name="theme-color" content="#4f46e5">
+<link rel="canonical" href="https://itsdolihemant.github.io/YugTools/yugmind-ai/">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--text:#1e293b;--muted:#64748b;--accent:#4f46e5;--accent2:#7c3aed;--bot:#e8ebff;--me:#4f46e5;--line:#e2e8f0}
+body.dark{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--bot:#27334d;--line:#334155}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100dvh}
+header{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-weight:700}
+header h1{font-size:18px;margin:0;line-height:1.1}
+header small{opacity:.85;font-size:12px}
+header .sp{flex:1}
+header a,header button{color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:8px;padding:7px 10px;font-size:13px;text-decoration:none;cursor:pointer}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{flex:1;padding:12px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent)}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+section{display:none;flex:1;min-height:0;flex-direction:column}
+section.on{display:flex}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:86%;padding:9px 12px;border-radius:14px;line-height:1.45;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+.m.bot{background:var(--bot);align-self:flex-start;border-bottom-left-radius:4px}
+.m.me{background:var(--me);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.m a{color:var(--accent);font-weight:600}
+.m.me a{color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;scrollbar-width:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:16px;padding:6px 11px;font-size:13px;cursor:pointer}
+form#f{display:flex;gap:8px;padding:8px 12px 12px;background:var(--card);border-top:1px solid var(--line)}
+form#f input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:22px;padding:11px 15px;font-size:16px;outline:none}
+form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;padding:0 18px;font-weight:700;font-size:15px;cursor:pointer}
+.pane{flex:1;overflow-y:auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p{margin:4px 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.btn{display:inline-block;margin-top:8px;background:var(--accent);color:#fff;text-decoration:none;border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#disp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+#expr{width:100%;border:0;background:none;color:var(--text);font-size:22px;text-align:right;outline:none;font-family:inherit}
+#res{text-align:right;color:var(--accent);font-size:26px;font-weight:700;min-height:34px;word-break:break-all}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.keys button{padding:15px 0;font-size:19px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;cursor:pointer}
+.keys button.op{background:var(--bot);color:var(--accent);font-weight:700}
+.keys button.eq{background:var(--accent);color:#fff;font-weight:700}
+.note{font-size:12px;color:var(--muted);text-align:center;padding:6px 12px 2px}
+.warn{border-left:4px solid #f59e0b}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">YM</div>
+  <div><h1>YugMind AI</h1><small>Aapka Hinglish saathi</small></div>
+  <div class="sp"></div>
+  <button id="theme" type="button" aria-label="Dark mode">🌙</button>
+  <a href="../">YugTools</a>
+</header>
+<nav>
+  <button class="on" data-t="chat">💬 Chat</button>
+  <button data-t="calc">🧮 Calculator</button>
+  <button data-t="rech">📱 Recharge</button>
+</nav>
+<main>
+<section id="chat" class="on">
+  <div id="msgs" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form id="f" autocomplete="off">
+    <input id="q" type="text" placeholder="Yahan likhiye... jaise: 25*4+10" enterkeyhint="send" aria-label="Sawal likhiye">
+    <button type="submit">Bhejo</button>
+  </form>
+</section>
+
+<section id="calc">
+  <div class="pane">
+    <div id="disp"><input id="expr" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Calculator"><div id="res"></div></div>
+    <div class="keys" id="keys"></div>
+    <p class="note">Ye calculator asli hisaab karta hai, andaza nahin lagata. Chat mein bhi seedha likh sakte hain: "1500 ka 18%".</p>
+  </div>
+</section>
+
+<section id="rech">
+  <div class="pane">
+    <div class="card warn"><h3>Dhyan dein</h3><p>Main khud recharge nahin kar sakta. Neeche ke buttons company ki <b>official</b> site kholte hain, wahan number daal kar plan chuniye aur UPI/card se pay kijiye. Kisi ko OTP ya UPI PIN kabhi mat batayiye.</p></div>
+    <div class="grid2">
+      <div class="card"><h3>Jio</h3><a class="btn" target="_blank" rel="noopener" href="https://www.jio.com/selfcare/recharge/mobility/">Recharge karo</a></div>
+      <div class="card"><h3>Airtel</h3><a class="btn" target="_blank" rel="noopener" href="https://www.airtel.in/recharge-online">Recharge karo</a></div>
+      <div class="card"><h3>Vi</h3><a class="btn" target="_blank" rel="noopener" href="https://www.myvi.in/prepaid/online-recharge">Recharge karo</a></div>
+      <div class="card"><h3>BSNL</h3><a class="btn" target="_blank" rel="noopener" href="https://www.bsnl.co.in/">Recharge karo</a></div>
+    </div>
+    <div class="card"><h3>Recharge ke steps</h3>
+      <p>1. Apne operator ka button dabaiye.<br>2. 10 digit mobile number daaliye.<br>3. Plan chuniye (data, validity aur price dekh lijiye).<br>4. UPI ya card se pay kijiye.<br>5. Kuch minute mein SMS aayega. Na aaye to operator ke app mein "Recharge history" dekhiye.</p></div>
+    <div class="card"><h3>Sasta plan kaise chunein</h3>
+      <p>Price ko validity ke din se bhaag dijiye (chat mein likhiye: <i>"299/28"</i>). Jis plan mein rozana ka kharch kam aaye aur aapko zarurat ka data mile, wahi sahi hai.</p></div>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ============ YugMind AI: rule-based engine ============
+   Structure: har "brain" ek function hai jo (text) leta hai aur jawab (string/HTML) ya null deta hai.
+   Naya brain add karna ho (jaise baad mein optional AI mode) to BRAINS array mein jod dijiye. */
+const BOT_NAME = "YugMind AI";
+
+/* ---------- Safe calculator (koi eval nahin) ---------- */
+function calcEval(src){
+  let s = String(src).toLowerCase()
+    .replace(/,/g,"").replace(/×|\bx\b|\binto\b|\bguna\b|\bmultiply\b/g,"*")
+    .replace(/÷|\bbhaag\b|\bby\b|\bdivide\b/g,"/").replace(/\bplus\b|\bjod\b|\bjoda\b/g,"+")
+    .replace(/\bminus\b|\bghata\b/g,"-").replace(/\bpower\b/g,"^").replace(/\*\*/g,"^")
+    .replace(/π|\bpi\b/g,"3.141592653589793");
+  let i=0;
+  const peek=()=>s[i], skip=()=>{while(s[i]===" ")i++;};
+  function num(){
+    skip(); const st=i;
+    while(/[0-9.]/.test(s[i]||"")) i++;
+    if(st===i) throw new Error("number");
+    const v=parseFloat(s.slice(st,i)); if(isNaN(v)) throw new Error("number"); return v;
+  }
+  function atom(){
+    skip(); let v;
+    if(s[i]==="("){i++; v=expr(); skip(); if(s[i]!==")") throw new Error("bracket"); i++;}
+    else if(s[i]==="-"){i++; v=-pow();}
+    else if(s[i]==="+"){i++; v=pow();}
+    else if(/[a-z]/.test(s[i]||"")){
+      const st=i; while(/[a-z]/.test(s[i]||"")) i++;
+      const fn=s.slice(st,i); skip();
+      if(s[i]!=="(") throw new Error("fn");
+      i++; const a=expr(); skip(); if(s[i]!==")") throw new Error("bracket"); i++;
+      const F={sqrt:Math.sqrt,root:Math.sqrt,abs:Math.abs,sin:x=>Math.sin(x*Math.PI/180),cos:x=>Math.cos(x*Math.PI/180),tan:x=>Math.tan(x*Math.PI/180),log:Math.log10,ln:Math.log,round:Math.round,floor:Math.floor,ceil:Math.ceil};
+      if(!F[fn]) throw new Error("fn"); v=F[fn](a);
+    } else v=num();
+    skip();
+    while(s[i]==="%"){ // percent: 50% => 0.5
+      i++; v=v/100; skip();
+    }
+    return v;
+  }
+  function pow(){ let b=atom(); skip(); if(s[i]==="^"){i++; const e=pow(); return Math.pow(b,e);} return b; }
+  function term(){ let v=pow(); for(;;){ skip(); const c=s[i]; if(c==="*"){i++; v*=pow();} else if(c==="/"){i++; const d=pow(); if(d===0) throw new Error("zero"); v/=d;} else return v; } }
+  function expr(){ let v=term(); for(;;){ skip(); const c=s[i]; if(c==="+"){i++; v+=term();} else if(c==="-"){i++; v-=term();} else return v; } }
+  const r=expr(); skip();
+  if(i<s.length) throw new Error("junk");
+  if(!isFinite(r)) throw new Error("inf");
+  return r;
+}
+function fmt(n){
+  if(Number.isInteger(n) && Math.abs(n)<1e15) return n.toLocaleString("en-IN");
+  const r=Math.round(n*1e6)/1e6;
+  return r.toLocaleString("en-IN",{maximumFractionDigits:6});
+}
+const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+
+/* ---------- Brains ---------- */
+const nums = t => (t.replace(/,/g,"").match(/-?\d+(\.\d+)?/g)||[]).map(Number);
+
+function brainName(t){
+  const l=t.toLowerCase();
+  if(/(tumhara|tumhra|tera|aapka|apka|tumhare|aapke|your|ur)\s*(\w+\s*)?(naam|name|nam)\b|\bnaam kya\b|\bkya naam\b|\bname kya\b|\bwho are you\b|\btum kaun\b|\btu kaun\b|\baap kaun\b|\bkaun ho\b|\bkon ho\b|\bwhat.?s your name\b|\bintroduce\b|\bapna parichay\b/.test(l))
+    return "Mera naam "+BOT_NAME+" hai. 😊 Main calculator, sawal-jawab aur recharge ki madad kar sakta hoon.";
+  if(/kisne banaya|who (made|created|built)|kisne bnaya|banaya kisne|creator/.test(l))
+    return "Mujhe YugTools ke taraf se banaya gaya hai. Mera naam "+BOT_NAME+" hai.";
+  return null;
+}
+function brainGreet(t){
+  const l=t.toLowerCase().trim();
+  if(/^(hi+|hello+|hey+|hlo|namaste|namaskar|ram ram|salam|good (morning|afternoon|evening|night)|suprabhat|shubh ratri|kaise ho|kese ho|kya haal|how are you)\b/.test(l))
+    return "Namaste! Main "+BOT_NAME+" hoon. Bataiye, kya madad karoon? Calculation, recharge ya koi sawal poochh sakte hain.";
+  if(/^(thanks|thank you|thnx|shukriya|dhanyavad|dhanyawad|shukriya)/.test(l)) return "Koi baat nahin! Aur kuch chahiye to bataiye. 🙂";
+  if(/^(bye|alvida|tata|good ?bye|ok bye)/.test(l)) return "Alvida! Phir milenge. 👋";
+  return null;
+}
+function brainHelp(t){
+  if(/kya kar sakte|kya kar sakta|help|madad|kya kaam|features|kya aata/.test(t.toLowerCase()))
+    return "Main ye kar sakta hoon:\n• Hisaab: 25*4+10, 1500 ka 18%, sqrt(144)\n• Percent, byaj (SI), EMI, discount\n• Unit badalna: 10 km miles mein, 50 kg lb mein\n• Recharge: Jio, Airtel, Vi, BSNL ke official links aur steps\n• Aaj ki tarikh aur samay\n• Kuch aam tips (internet, battery, UPI safety)\nMere paas internet se jawab dhoondhne wala dimaag nahin hai, isliye jo na aata ho main seedha bata deta hoon.";
+  return null;
+}
+function brainTime(t){
+  const l=t.toLowerCase();
+  const d=new Date();
+  const days=["Ravivaar","Somvaar","Mangalvaar","Budhvaar","Guruvaar","Shukravaar","Shanivaar"];
+  const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  if(/\b(samay|time|baje|waqt)\b/.test(l) && /(kya|kitne|what|abhi|now|bata)/.test(l))
+    return "Aapke phone ke hisaab se abhi "+d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true})+" baje hain.";
+  if(/\b(aaj|date|tarikh|tareekh|din|day)\b/.test(l) && /(kya|konsa|kaun|what|bata|kitni)/.test(l))
+    return "Aaj "+days[d.getDay()]+" hai, "+d.getDate()+" "+months[d.getMonth()]+" "+d.getFullYear()+". (Aapke phone ki tarikh ke hisaab se)";
+  return null;
+}
+function brainRecharge(t){
+  const l=t.toLowerCase();
+  if(/recharge|rechrge|top.?up|plan/.test(l)){
+    const op=[["jio","Jio","https://www.jio.com/selfcare/recharge/mobility/"],["airtel","Airtel","https://www.airtel.in/recharge-online"],["vi","Vi","https://www.myvi.in/prepaid/online-recharge"],["vodafone","Vi","https://www.myvi.in/prepaid/online-recharge"],["idea","Vi","https://www.myvi.in/prepaid/online-recharge"],["bsnl","BSNL","https://www.bsnl.co.in/"]].find(o=>new RegExp("\\b"+o[0]+"\\b").test(l));
+    if(op) return {html:true,text:op[1]+" ka recharge official site par hota hai: <a href=\""+op[2]+"\" target=\"_blank\" rel=\"noopener\">"+op[1]+" recharge page kholo</a>.\nWahan mobile number daaliye, plan chuniye aur UPI/card se pay kijiye. Main khud recharge nahin kar sakta. OTP ya UPI PIN kisi ko mat batayiye."};
+    return {html:true,text:"Main khud recharge nahin kar sakta, par official page tak pahuncha deta hoon. Operator chuniye: Jio, Airtel, Vi ya BSNL (upar \"Recharge\" tab mein buttons hain), ya chat mein likhiye \"jio recharge\".\nSasta plan chunne ke liye price ko validity se bhaag dijiye, jaise 299/28."};
+  }
+  return null;
+}
+function brainUnits(t){
+  const l=t.toLowerCase().replace(/,/g,"");
+  const m=l.match(/(-?\d+(?:\.\d+)?)\s*(km|kilometer|kilometre|mile|miles|meter|metre|m|cm|feet|foot|ft|inch|kg|kilo|gram|g|pound|pounds|lb|lbs|litre|liter|l|ml|celsius|fahrenheit|c|f)\b\s*(?:to|se|ko|in|me|mein|ka)?\s*(km|kilometer|kilometre|mile|miles|meter|metre|m|cm|feet|foot|ft|inch|kg|kilo|gram|g|pound|pounds|lb|lbs|litre|liter|l|ml|celsius|fahrenheit|c|f)\b/);
+  if(!m || !/(mein|me\b|to\b|convert|badal|kitna|kitne|in\b|ko\b)/.test(l)) return null;
+  const v=parseFloat(m[1]);
+  const norm={kilometer:"km",kilometre:"km",miles:"mile",metre:"meter",m:"meter",meter:"meter",foot:"ft",feet:"ft",kilo:"kg",g:"gram",pounds:"lb",lbs:"lb",pound:"lb",liter:"l",litre:"l",celsius:"c",fahrenheit:"f"};
+  const a=norm[m[2]]||m[2], b=norm[m[3]]||m[3];
+  const len={km:1000,mile:1609.344,meter:1,cm:0.01,ft:0.3048,inch:0.0254};
+  const wt={kg:1000,gram:1,lb:453.59237};
+  const vol={l:1000,ml:1};
+  let r=null;
+  for(const T of [len,wt,vol]) if(T[a]&&T[b]) r=v*T[a]/T[b];
+  if(a==="c"&&b==="f") r=v*9/5+32;
+  if(a==="f"&&b==="c") r=(v-32)*5/9;
+  if(r===null) return null;
+  return fmt(v)+" "+m[2]+" = "+fmt(r)+" "+m[3];
+}
+function brainFinance(t){
+  const l=t.toLowerCase().replace(/,/g,"");
+  const n=nums(l);
+  // EMI: "emi 500000 8.5 5" (amount, rate %, saal)
+  if(/\bemi\b/.test(l)){
+    if(n.length>=3){
+      const P=n[0], r=n[1]/12/100, N=n[2]*(/(mahine|month|mahina)/.test(l)?1:12);
+      const emi = r===0 ? P/N : P*r*Math.pow(1+r,N)/(Math.pow(1+r,N)-1);
+      return "Loan "+inr(P)+", byaj "+n[1]+"% saalana, "+fmt(N)+" mahine.\nMahine ki EMI: "+inr(emi)+"\nKul bhugtan: "+inr(emi*N)+" (byaj "+inr(emi*N-P)+")";
+    }
+    return "EMI nikalne ke liye aise likhiye: \"emi 500000 8.5 5\" (loan rakam, byaj % saalana, kitne saal). Mahine mein dena ho to \"emi 500000 8.5 60 mahine\".";
+  }
+  // Simple interest: "byaj 10000 8 3" / "si 10000 8 3"
+  if(/\b(byaj|interest|si)\b/.test(l) && n.length>=3){
+    const I=n[0]*n[1]*n[2]/100;
+    return "Saadharan byaj: "+inr(I)+"\nKul rakam: "+inr(n[0]+I)+"\n(Rakam "+inr(n[0])+", dar "+n[1]+"% saalana, "+n[2]+" saal)";
+  }
+  // Discount: "1999 par 20% discount"
+  if(/(discount|chhoot|chhut|off)/.test(l) && n.length>=2){
+    const d=n[0]*n[1]/100;
+    return "Chhoot: "+inr(d)+"\nDaam: "+inr(n[0]-d)+" ("+n[1]+"% off "+inr(n[0])+" par)";
+  }
+  return null;
+}
+function brainPercent(t){
+  const l=t.toLowerCase().replace(/,/g,"");
+  // "1500 ka 18%" / "18% of 1500"
+  let m=l.match(/(\d+(?:\.\d+)?)\s*(?:ka|ke|of)\s*(\d+(?:\.\d+)?)\s*(?:%|percent|pratishat|prtishat|fisadi)/);
+  if(m) return m[2]+"% of "+fmt(+m[1])+" = "+fmt(+m[1]*+m[2]/100);
+  m=l.match(/(\d+(?:\.\d+)?)\s*(?:%|percent|pratishat|fisadi)\s*(?:of|ka|ke)\s*(\d+(?:\.\d+)?)/);
+  if(m) return m[1]+"% of "+fmt(+m[2])+" = "+fmt(+m[2]*+m[1]/100);
+  // "50 ka 200 mein kitna percent"
+  m=l.match(/(\d+(?:\.\d+)?)\s*(?:kitne|kitna)\s*(?:%|percent|pratishat)\s*(?:hai|hota|hote)?\s*(?:of|ka|ke)?\s*(\d+(?:\.\d+)?)/);
+  if(m && +m[2]!==0) return fmt(+m[1])+" ye "+fmt(+m[2])+" ka "+fmt(+m[1]/+m[2]*100)+"% hai.";
+  return null;
+}
+function brainMath(t){
+  let l=t.toLowerCase().replace(/(\d),(?=\d)/g,"$1");
+  // cheap per-day: "299/28"
+  const stripped=l.replace(/(kitna|kitne|hota|hoga|hai|hain|batao|bataiye|bata|nikalo|nikaalo|calculate|calculator|answer|result|equal|equals|barabar|kya|ka|ki|ke|=|\?)/g," ").replace(/\s+/g," ").trim();
+  if(!/\d/.test(stripped)) {
+    if(!/(sqrt|root|pi\b)/.test(stripped)) return null;
+  }
+  // only attempt if what's left looks like an expression
+  if(!/^[\d\s.+\-*/^()%x×÷a-z]+$/.test(stripped)) return null;
+  const hasOp=/[+\-*/^×÷%]|\b(plus|minus|into|guna|bhaag|by|divide|multiply|jod|power|x)\b|sqrt|root|sin|cos|tan|log|ln|abs|round|floor|ceil|\bpi\b/.test(stripped);
+  if(!hasOp) return null;
+  try{
+    const r=calcEval(stripped);
+    return stripped+" = "+fmt(r);
+  }catch(e){ return e.message==="zero" ? "Zero se bhaag nahin ho sakta, jawab tay nahin hota." : null; }
+}
+const FAQ=[
+  [/internet.*(slow|dheema|sust)|net.*(slow|dheema|sust)|slow.*(internet|net)/,"Internet slow ho to:\n1. Phone ko ek minute ke liye Flight mode on-off kijiye.\n2. Wi-Fi aur mobile data mein se jo behtar ho wo chuniye.\n3. Background mein chal rahe download ya update band kijiye.\n4. Data saver band kijiye (ya on, jaisa kaam kare).\n5. Phone restart kijiye aur signal wali jagah jaiye.\nThik na ho to operator ke customer care ko bataiye. Speed jaanchne ke liye YugTools ka Speed Test use kijiye."],
+  [/battery.*(jaldi|khatam|save|bachao|bachane|drain)|battery life/,"Battery bachane ke liye: screen brightness kam rakhiye, jo app zarurat ke nahin unka background chalna band kijiye, Wi-Fi/Bluetooth/GPS jab kaam na ho band rakhiye, aur battery saver on kijiye."],
+  [/(otp|upi pin|pin|password).*(share|batao|bata|de)|upi.*(safe|fraud|scam)|fraud|scam|thagi/,"Suraksha ke niyam: OTP, UPI PIN, card ka CVV ya password kisi ko bhi na batayiye, bank ke naam par bhi nahin. Paise lene ke liye PIN ki zarurat nahin hoti. Anjaan link par click mat kijiye. Dhokha ho jaye to 1930 (cyber helpline) par turant call kijiye ya cybercrime.gov.in par shikayat kijiye."],
+  [/\b(joke|chutkula|mazaak)\b/,"Teacher: Bataiye, aap late kyun aaye?\nStudent: Sir, sadak par likha tha \"School ahead, go slow\". 😄"],
+  [/phone.*(hang|slow)|mobile.*(hang|slow)/,"Phone hang ho to: phone restart kijiye, bekaar app aur purani photos/videos hataakar storage khali kijiye, aur software update check kijiye. Storage 90% se zyada bhara ho to phone sabse zyada hang hota hai."],
+  [/wifi|wi-fi|router/,"Wi-Fi dheema ho to router ko 30 second ke liye band karke phir chalu kijiye, router ko khuli aur oonchi jagah rakhiye, aur dekhiye ki kitne device judey hain."],
+  [/paisa.*(bachao|bachat|save)|bachat|saving/,"Bachat ka aasan tareeka: tankhwah milte hi pehle bachat alag kijiye (kam se kam 10-20%), phir bacha hua kharch kijiye. Mahine ke kharch likhne ke liye YugTools ka Yug Finance Manager aazmayiye."]
+];
+function brainFaq(t){ const l=t.toLowerCase(); for(const [re,ans] of FAQ) if(re.test(l)) return ans; return null; }
+
+/* Optional AI mode ke liye jagah: baad mein yahan ek async brain jod sakte hain.
+   Abhi band hai. */
+const AI_MODE={enabled:false, async reply(text,history){ return null; }};
+
+const BRAINS=[brainName,brainGreet,brainHelp,brainTime,brainRecharge,brainUnits,brainFinance,brainPercent,brainMath,brainFaq];
+
+async function answer(text){
+  for(const b of BRAINS){ const r=b(text); if(r) return r; }
+  if(AI_MODE.enabled){ const r=await AI_MODE.reply(text,history); if(r) return r; }
+  const q=encodeURIComponent(text);
+  return {html:true,text:"Maaf kijiye, iska sahi jawab mere paas nahin hai, aur main andaza lagakar galat jawab nahin dena chahta. 🙏\nMain hisaab, EMI, percent, unit badalna, recharge links aur kuch aam tips mein madad kar sakta hoon (\"help\" likhiye).\nIs sawal ke liye aap <a href=\"https://www.google.com/search?q="+q+"\" target=\"_blank\" rel=\"noopener\">Google par dhoondh sakte hain</a>."};
+}
+
+/* ---------- UI ---------- */
+const $=s=>document.querySelector(s);
+const msgs=$("#msgs"), q=$("#q"), history=[];
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function add(who,r){
+  const d=document.createElement("div"); d.className="m "+who;
+  if(typeof r==="object"&&r.html) d.innerHTML=r.text; else d.textContent=r;
+  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+  history.push({who,text:d.textContent});
+}
+async function send(text){
+  text=text.trim(); if(!text) return;
+  add("me",text);
+  let r; try{ r=await answer(text);}catch(e){ r="Kuch gadbad ho gayi, dobara try kijiye."; }
+  setTimeout(()=>add("bot",r),180);
+}
+$("#f").addEventListener("submit",e=>{e.preventDefault(); const v=q.value; q.value=""; send(v);});
+const CH=["Tumhara naam kya hai?","25*4+10","1500 ka 18%","emi 500000 8.5 5","10 km miles mein","jio recharge","internet slow hai","help"];
+CH.forEach(c=>{const b=document.createElement("button"); b.type="button"; b.textContent=c; b.onclick=()=>send(c); $("#chips").appendChild(b);});
+add("bot","Namaste! Main "+BOT_NAME+" hoon. 👋\nMain hisaab-kitaab, percent, EMI, unit badalna aur recharge ke official links mein madad kar sakta hoon. Koi download ya API key nahin chahiye, sab aapke phone par hi chalta hai.");
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));
+});
+$("#theme").onclick=()=>{document.body.classList.toggle("dark"); try{localStorage.setItem("yugmind-dark",document.body.classList.contains("dark")?"1":"0");}catch(e){}};
+try{ if(localStorage.getItem("yugmind-dark")==="1") document.body.classList.add("dark"); }catch(e){}
+
+/* ---------- Calculator tab ---------- */
+const ex=$("#expr"), rs=$("#res");
+const KEYS=["C","(",")","⌫","7","8","9","÷","4","5","6","×","1","2","3","-","0",".","%","+","√","^","ANS","="];
+let lastAns="";
+function showRes(){ try{ if(!ex.value.trim()){rs.textContent="";return;} const v=calcEval(ex.value.replace(/√/g,"sqrt")); rs.textContent="= "+fmt(v); lastAns=String(v);}catch(e){rs.textContent="";} }
+KEYS.forEach(k=>{
+  const b=document.createElement("button"); b.type="button"; b.textContent=k;
+  if("÷×-+%^√".includes(k)) b.className="op"; if(k==="=") b.className="eq";
+  b.onclick=()=>{
+    if(k==="C") ex.value="";
+    else if(k==="⌫") ex.value=ex.value.slice(0,-1);
+    else if(k==="ANS") ex.value+=lastAns;
+    else if(k==="√") ex.value+="sqrt(";
+    else if(k==="="){ try{ const v=calcEval(ex.value); ex.value=String(Math.round(v*1e10)/1e10); rs.textContent=""; lastAns=ex.value; }catch(e){ rs.textContent="Galat expression"; } return; }
+    else ex.value+=k;
+    showRes();
+  };
+  $("#keys").appendChild(b);
+});
+ex.addEventListener("input",showRes);
+ex.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); try{ const v=calcEval(ex.value); ex.value=String(Math.round(v*1e10)/1e10); rs.textContent=""; }catch(x){ rs.textContent="Galat expression"; } }});
+</script>
+</body>
+</html>
