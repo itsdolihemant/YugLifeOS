@@ -136,6 +136,7 @@ select#langSel{max-width:110px}
  .menu-overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55}
  .sidebar{z-index:60!important}
  .sidebar .logo{padding-right:48px}
+ .sidebar .logo .logo-img{width:24px;height:24px;vertical-align:-5px;margin-right:6px}
 }
 .hero .live small{display:block;margin-top:8px;font-size:13px;font-weight:600;font-style:normal;line-height:1.35}
 .plist{margin:8px 0 0;padding-left:20px;line-height:1.6}
