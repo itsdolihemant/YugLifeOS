@@ -1,0 +1,10 @@
+{
+  "name": "YugKhata",
+  "short_name": "YugKhata",
+  "description": "Offline dukaan khata, udhaar aur invoice — Made by YugTools",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#121216",
+  "theme_color": "#c81e2a",
+  "icons": []
+}
