@@ -327,7 +327,7 @@ function wantsWeb(t){ return WEB_CUES.test(t) || /^\s*(search|web)\s*[:\-]/i.tes
 function webOn(){ try{ return localStorage.getItem("yugmind-web")!=="off"; }catch(e){ return true; } }
 async function jfetch(url,ms){
   const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),ms);
-  try{ const r=await fetch("https://r.jina.ai/"+url,{signal:ctl.signal,headers:{"Accept":"text/plain","X-Retain-Images":"none"}}); if(!r.ok) throw new Error("http"); return await r.text(); }
+  try{ const r=await fetch("https://r.jina.ai/"+url,{signal:ctl.signal,headers:{"Accept":"text/plain","X-Retain-Images":"none"}}); if(!r.ok) throw new Error("http"+r.status); return await r.text(); }
   finally{ clearTimeout(to); }
 }
 function parseDDG(md){
@@ -343,13 +343,34 @@ function parseDDG(md){
   });
   return out;
 }
+function parseLite(md){
+  const out=[]; const re=/(?:^|\n)\s*\d+\.\s*\[([^\]]+)\]\((\S+?)\)\s*\n([^\n]*)/g; let m;
+  while((m=re.exec(md))&&out.length<6){
+    const title=m[1].replace(/\*\*/g,"").trim();
+    let url=m[2]; const u=url.match(/uddg=([^&)]+)/); if(u){ try{ url=decodeURIComponent(u[1]); }catch(e){} }
+    if(!/^https?:\/\//.test(url)) continue;
+    let host=""; try{ host=(new URL(url)).hostname.replace(/^www\./,""); }catch(e){ continue; }
+    out.push({title,url,snip:m[3].replace(/\*\*/g,"").trim(),host});
+  }
+  return out;
+}
+async function searchWeb(q){
+  const enc=encodeURIComponent(q.slice(0,140)); let why="";
+  const routes=[["https://html.duckduckgo.com/html/?q=",parseDDG],["https://lite.duckduckgo.com/lite/?q=",parseLite]];
+  for(const [u,fn] of routes){
+    for(let a=0;a<2;a++){
+      try{ const res=fn(await jfetch(u+enc,15000)); if(res.length) return res; why="noresults"; break; }
+      catch(e){ why=(e&&e.name==="AbortError")?"timeout":((e&&e.message)||"net"); if(/^http4/.test(why)) break; }
+    }
+  }
+  throw new Error(why==="Failed to fetch"?"blocked":why);
+}
 function squeeze(t){ return t.replace(/!\[[^\]]*\]/g,"").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/\n\s*\n+/g,"\n").replace(/[ \t]+/g," "); }
 const SKIP_HOST=/(youtube|youtu\.be|facebook|instagram|twitter|x\.com|tiktok|reddit)\./;
 async function webAnswer(text){
   const clean=text.replace(/^\s*(search|web)\s*[:\-]\s*/i,"");
-  const md=await jfetch("https://html.duckduckgo.com/html/?q="+encodeURIComponent(clean.slice(0,140)),20000);
-  const res=parseDDG(md);
-  if(!res.length) throw new Error("noresults");
+  let q=clean; if(/\b(gold|sona|silver|chandi|petrol|diesel)\b/i.test(q) && !/india|usa|dollar|\$/i.test(q)) q+=" India rupees";
+  const res=await searchWeb(q);
   let page="";
   const top=res.find(r=>!SKIP_HOST.test(r.host+"."));
   if(top){ try{ page=squeeze(await jfetch(top.url,15000)).slice(0,3000); }catch(e){} }
@@ -374,10 +395,11 @@ const AI_MODE={
   async reply(text,hist){
     const g=gate(text); if(g) return g;
     if(webOn() && wantsWeb(text)){
-      try{ return await webAnswer(text); }catch(e){ aiLast=0; }
+      let why="";
+      try{ return await webAnswer(text); }catch(e){ aiLast=0; why=(e&&e.message)||"net"; }
       const g2=gate(text); if(g2) return g2;
       const r0=await plainAI(text,hist);
-      if(r0&&r0.text) return "(Web search abhi nahin chala, ye mere purane gyan se hai, taaza nahin ho sakta.)\n"+r0.text;
+      if(r0&&r0.text) return "(Web search abhi nahin chala ["+why+"]"+(why==="blocked"?", shayad browser ya Brave Shields ne r.jina.ai ko roka, us site ke liye Shields band karke dekhiye":"")+". Ye mere purane gyan se hai, taaza nahin ho sakta.)\n"+r0.text;
       return r0&&r0.busy?BUSY_MSG:null;
     }
     const r=await plainAI(text,hist);
