@@ -1,25 +1,27 @@
 <!DOCTYPE html>
-<html lang="hi-Latn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>YugMind AI - Hinglish Assistant, Calculator aur Recharge Helper | YugTools</title>
-<meta name="description" content="YugMind AI: free Hinglish assistant. Sawal-jawab, calculator (percent, EMI, unit) aur Jio, Airtel, Vi, BSNL recharge ke official links. Koi API key nahin, koi download nahin.">
+<title>YugMind AI - AI Assistant, Calculator and Recharge Helper | YugTools</title>
+<meta name="description" content="YugMind AI: free AI assistant that chats in Hinglish, Hindi or English. Calculator (percent, EMI, units) and official Jio, Airtel, Vi and BSNL recharge links. No API key, no download.">
 <meta name="theme-color" content="#4f46e5">
+<link rel="icon" type="image/png" sizes="32x32" href="../yuglifeos/favicon-32.png">
+<link rel="apple-touch-icon" href="../yuglifeos/apple-touch-icon.png">
 <link rel="canonical" href="https://itsdolihemant.github.io/YugTools/yugmind-ai/">
 <style>
 :root{--bg:#f1f5f9;--card:#fff;--text:#1e293b;--muted:#64748b;--accent:#4f46e5;--accent2:#7c3aed;--bot:#e8ebff;--me:#4f46e5;--line:#e2e8f0}
 body.dark{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--bot:#27334d;--line:#334155}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100dvh}
-header{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
-header .logo{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-weight:700}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;position:fixed;top:0;left:0;right:0;bottom:0}
+header{flex:none;z-index:10;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;border-radius:10px;background:#fff;object-fit:contain;flex:none}
 header h1{font-size:18px;margin:0;line-height:1.1}
 header small{opacity:.85;font-size:12px}
 header .sp{flex:1}
 header a,header button{white-space:nowrap;color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:8px;padding:7px 10px;font-size:13px;text-decoration:none;cursor:pointer}
-nav{display:flex;background:var(--card);border-bottom:1px solid var(--line)}
+nav{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line)}
 nav button{flex:1;padding:12px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer}
 nav button.on{color:var(--accent);border-bottom-color:var(--accent)}
 main{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -33,7 +35,7 @@ section.on{display:flex}
 .m.me a{color:#fff}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;scrollbar-width:none}
 .chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:16px;padding:6px 11px;font-size:13px;cursor:pointer}
-form#f{display:flex;gap:8px;padding:8px 12px 12px;background:var(--card);border-top:1px solid var(--line)}
+form#f{flex:none;display:flex;gap:8px;padding:8px 12px 12px;background:var(--card);border-top:1px solid var(--line)}
 form#f input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:22px;padding:11px 15px;font-size:16px;outline:none}
 form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;padding:0 18px;font-weight:700;font-size:15px;cursor:pointer}
 .pane{flex:1;overflow-y:auto;padding:14px}
@@ -56,12 +58,12 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
 </head>
 <body>
 <header>
-  <div class="logo">YM</div>
-  <div><h1>YugMind AI</h1><small>Aapka Hinglish saathi</small></div>
+  <img class="logo" src="../yuglifeos/logo-256.webp" alt="YugLife OS logo" width="38" height="38">
+  <div><h1>YugMind AI</h1><small>Your AI assistant</small></div>
   <div class="sp"></div>
-  <button id="aitog" type="button" aria-label="Cloud AI on ya off">☁️ AI: ON</button>
-  <button id="webtog" type="button" aria-label="Web search on ya off">🌐 ON</button>
-  <button id="theme" type="button" aria-label="Dark mode">🌙</button>
+  <button id="aitog" type="button" aria-label="Toggle cloud AI">☁️ AI: ON</button>
+  <button id="webtog" type="button" aria-label="Toggle web search">🌐 ON</button>
+  <button id="theme" type="button" aria-label="Toggle dark mode">🌙</button>
   <a href="../">YugTools</a>
 </header>
 <nav>
@@ -73,10 +75,10 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
 <section id="chat" class="on">
   <div id="msgs" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
-  <div class="note" id="privnote">Aam sawal free cloud AI (Pollinations) ko jaate hain. Taaza khabar/rate ke sawal web search (Jina Reader aur DuckDuckGo) se bhi guzarte hain. Calculator aur recharge phone par hi rehte hain. Private baatein na likhiye.</div>
+  <div class="note" id="privnote">General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). The calculator and recharge tab run on your phone only. Do not type private information.</div>
   <form id="f" autocomplete="off">
-    <input id="q" type="text" placeholder="Yahan likhiye... jaise: 25*4+10" enterkeyhint="send" aria-label="Sawal likhiye">
-    <button type="submit">Bhejo</button>
+    <input id="q" type="text" placeholder="Type here, e.g. 25*4+10" enterkeyhint="send" aria-label="Type your message">
+    <button type="submit">Send</button>
   </form>
 </section>
 
@@ -84,23 +86,23 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
   <div class="pane">
     <div id="disp"><input id="expr" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Calculator"><div id="res"></div></div>
     <div class="keys" id="keys"></div>
-    <p class="note">Ye calculator asli hisaab karta hai, andaza nahin lagata. Chat mein bhi seedha likh sakte hain: "1500 ka 18%".</p>
+    <p class="note">This calculator does exact maths and never guesses. You can also type in chat, for example "18% of 1500".</p>
   </div>
 </section>
 
 <section id="rech">
   <div class="pane">
-    <div class="card warn"><h3>Dhyan dein</h3><p>Main khud recharge nahin kar sakta. Neeche ke buttons company ki <b>official</b> site kholte hain, wahan number daal kar plan chuniye aur UPI/card se pay kijiye. Kisi ko OTP ya UPI PIN kabhi mat batayiye.</p></div>
+    <div class="card warn"><h3>Please note</h3><p>I cannot recharge for you. The buttons below open the operator's <b>official</b> site. Enter your number there, choose a plan and pay by UPI or card. Never share an OTP or UPI PIN with anyone.</p></div>
     <div class="grid2">
-      <div class="card"><h3>Jio</h3><a class="btn" target="_blank" rel="noopener" href="https://www.jio.com/selfcare/recharge/mobility/">Recharge karo</a></div>
-      <div class="card"><h3>Airtel</h3><a class="btn" target="_blank" rel="noopener" href="https://www.airtel.in/recharge-online">Recharge karo</a></div>
-      <div class="card"><h3>Vi</h3><a class="btn" target="_blank" rel="noopener" href="https://www.myvi.in/prepaid/online-recharge">Recharge karo</a></div>
-      <div class="card"><h3>BSNL</h3><a class="btn" target="_blank" rel="noopener" href="https://www.bsnl.co.in/">Recharge karo</a></div>
+      <div class="card"><h3>Jio</h3><a class="btn" target="_blank" rel="noopener" href="https://www.jio.com/selfcare/recharge/mobility/">Recharge now</a></div>
+      <div class="card"><h3>Airtel</h3><a class="btn" target="_blank" rel="noopener" href="https://www.airtel.in/recharge-online">Recharge now</a></div>
+      <div class="card"><h3>Vi</h3><a class="btn" target="_blank" rel="noopener" href="https://www.myvi.in/prepaid/online-recharge">Recharge now</a></div>
+      <div class="card"><h3>BSNL</h3><a class="btn" target="_blank" rel="noopener" href="https://www.bsnl.co.in/">Recharge now</a></div>
     </div>
-    <div class="card"><h3>Recharge ke steps</h3>
-      <p>1. Apne operator ka button dabaiye.<br>2. 10 digit mobile number daaliye.<br>3. Plan chuniye (data, validity aur price dekh lijiye).<br>4. UPI ya card se pay kijiye.<br>5. Kuch minute mein SMS aayega. Na aaye to operator ke app mein "Recharge history" dekhiye.</p></div>
-    <div class="card"><h3>Sasta plan kaise chunein</h3>
-      <p>Price ko validity ke din se bhaag dijiye (chat mein likhiye: <i>"299/28"</i>). Jis plan mein rozana ka kharch kam aaye aur aapko zarurat ka data mile, wahi sahi hai.</p></div>
+    <div class="card"><h3>Recharge steps</h3>
+      <p>1. Tap your operator's button.<br>2. Enter your 10 digit mobile number.<br>3. Choose a plan (check data, validity and price).<br>4. Pay by UPI or card.<br>5. You get an SMS within a few minutes. If not, check "Recharge history" in the operator's app.</p></div>
+    <div class="card"><h3>How to pick a cheaper plan</h3>
+      <p>Divide the price by the validity in days (type <i>"299/28"</i> in chat). The plan with the lowest daily cost that still gives the data you need is the best one.</p></div>
   </div>
 </section>
 </main>
@@ -292,13 +294,12 @@ function brainFaq(t){ const l=t.toLowerCase(); for(const [re,ans] of FAQ) if(re.
    Sirf un sawalon ke liye jo upar ke rules se hal nahin hue. Calculator/recharge phone par hi rehte hain.
    Free limit: har IP se 45 second mein 1 jawab. Fail ho to purana canned jawab chalta hai. */
 const AI_URL="https://text.pollinations.ai/openai";
-const AI_SYSTEM="Tum YugMind AI ho, YugTools ka Hinglish assistant. Tumhara naam hamesha YugMind AI hai; kabhi apna koi aur naam, company ya model ka naam mat batao. Hamesha Hinglish (Roman script mein Hindi, jaise 'main kal market jaunga') mein jawab do, Devanagari ya poori English nahin. Jawab chhote, saaf aur sahi rakho (max 5-6 line). Agar kisi baat ka pakka pata na ho to seedha bolo ki pakka nahin pata, andaza mat lagao. Taaza khabar, rate ya live jaankari ke liye bolo ki tumhare paas live data nahin hai. Calculation aur recharge ke liye user ko upar ke Calculator aur Recharge tabs use karne ko kaho.";
+const AI_SYSTEM="Tum YugMind AI ho, YugTools ka Hinglish assistant. Tumhara naam hamesha YugMind AI hai; kabhi apna koi aur naam, company ya model ka naam mat batao. Jawab usi bhasha aur script mein do jisme user ne poocha: Hinglish (Roman script mein Hindi, jaise 'main kal market jaunga') ho to Hinglish, Devanagari Hindi ho to Devanagari Hindi, English ho to English. Jawab chhote, saaf aur sahi rakho (max 5-6 line). Agar kisi baat ka pakka pata na ho to seedha bolo ki pakka nahin pata, andaza mat lagao. Taaza khabar, rate ya live jaankari ke liye bolo ki tumhare paas live data nahin hai. Calculation aur recharge ke liye user ko upar ke Calculator aur Recharge tabs use karne ko kaho.";
 const AI_GAP_MS=46000;
 let aiLast=0;
 const SENSITIVE=/\b(otp|password|passcode|cvv|pin|aadhaar|aadhar|pan)\b|\b\d{9,}\b/i;
 function cleanAI(s){
   s=String(s||"").trim().replace(/^\s*\**\s*yugmind ai\s*\**\s*:\s*/i,"").replace(/\*\*/g,"").replace(/^#+\s*/gm,"");
-  if(/[\u0900-\u097F]/.test(s) && (s.match(/[\u0900-\u097F]/g)||[]).length>s.length*0.3) return null; // zyadatar Devanagari: Hinglish nahin
   return s||null;
 }
 async function callLLM(msgs){
@@ -314,11 +315,11 @@ async function callLLM(msgs){
   }catch(e){ aiLast=0; return null; }
   finally{ clearTimeout(to); }
 }
-const BUSY_MSG="Free cloud AI abhi vyast hai ya uski limit poori ho gayi. Thodi der baad phir poochhiye. ⏳";
+const BUSY_MSG="The free cloud AI is busy or its limit is reached. Please try again in a little while. ⏳";
 function gate(text){
-  if(SENSITIVE.test(text)) return "Is sawal mein OTP, password, PIN ya lambe number jaisi private jaankari lag rahi hai, isliye main ise cloud AI ya web search ko nahin bhejta. Private baatein yahan mat likhiye. 🔒";
+  if(SENSITIVE.test(text)) return "This message looks like it has private information (OTP, password, PIN or a long number), so I will not send it to the cloud AI or web search. Please do not type private details here. 🔒";
   const wait=AI_GAP_MS-(Date.now()-aiLast);
-  if(wait>0) return "Free cloud AI har 45 second mein ek hi jawab deta hai. "+Math.ceil(wait/1000)+" second ruk kar phir poochhiye. ⏳";
+  if(wait>0) return "The free cloud AI gives one answer every 45 seconds. Please wait "+Math.ceil(wait/1000)+" seconds and ask again. ⏳";
   return null;
 }
 /* ---------- Web search (bina key): Jina Reader ke zariye DuckDuckGo results + top page ---------- */
@@ -402,7 +403,7 @@ async function webAnswer(text){
   if(r.busy) return BUSY_MSG;
   const srcs=[top].concat(res.filter(x=>x!==top)).filter(Boolean).slice(0,2);
   const links=srcs.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.host)+'</a>').join(", ");
-  return {html:true,text:esc(r.text)+"\n\n🌐 "+(wiki?"Web search nahin chala, Wikipedia se. ":"Web se. ")+"Source: "+links+"\n(Web par likhi baat galat ya purani bhi ho sakti hai, source khol kar dekh lijiye.)"};
+  return {html:true,text:esc(r.text)+"\n\n🌐 "+(wiki?"Web search failed, answer is from Wikipedia. ":"From the web. ")+"Source: "+links+"\n(Web content can be wrong or outdated. Please open the source to check.)"};
 }
 async function plainAI(text,hist){
   const msgs=[{role:"system",content:AI_SYSTEM}];
@@ -419,7 +420,7 @@ const AI_MODE={
       try{ return await webAnswer(text); }catch(e){ aiLast=0; why=(e&&e.message)||"net"; }
       const g2=gate(text); if(g2) return g2;
       const r0=await plainAI(text,hist);
-      if(r0&&r0.text) return "(Web search abhi nahin chala ["+why+"]"+(why==="blocked"?", shayad browser ya Brave Shields ne r.jina.ai ko roka, us site ke liye Shields band karke dekhiye":"")+". Ye mere purane gyan se hai, taaza nahin ho sakta.)\n"+r0.text;
+      if(r0&&r0.text) return "(Web search failed ["+why+"]"+(why==="blocked"?". Your browser or Brave Shields may have blocked r.jina.ai, try turning Shields off for this site":"")+". This answer is from the AI's older knowledge and may be out of date.)\n"+r0.text;
       return r0&&r0.busy?BUSY_MSG:null;
     }
     const r=await plainAI(text,hist);
@@ -434,7 +435,7 @@ async function answer(text){
   for(const b of BRAINS){ const r=b(text); if(r) return r; }
   if(AI_MODE.enabled && aiOn()){ const r=await AI_MODE.reply(text,history); if(r) return r; }
   const q=encodeURIComponent(text);
-  return {html:true,text:"Maaf kijiye, iska sahi jawab mere paas nahin hai, aur main andaza lagakar galat jawab nahin dena chahta. 🙏\nMain hisaab, EMI, percent, unit badalna, recharge links aur kuch aam tips mein madad kar sakta hoon (\"help\" likhiye).\nIs sawal ke liye aap <a href=\"https://www.google.com/search?q="+q+"\" target=\"_blank\" rel=\"noopener\">Google par dhoondh sakte hain</a>."};
+  return {html:true,text:"Sorry, I do not have a reliable answer to this, and I would rather not guess. 🙏\nI can help with maths, EMI, percentages, unit conversion, recharge links and some common tips (type \"help\").\nFor this question you can <a href=\"https://www.google.com/search?q="+q+"\" target=\"_blank\" rel=\"noopener\">search on Google</a>."};
 }
 
 /* ---------- UI ---------- */
@@ -452,14 +453,14 @@ async function send(text){
   text=text.trim(); if(!text||busy) return;
   busy=true;
   add("me",text);
-  const tb=document.createElement("div"); tb.className="m bot"; tb.textContent="soch raha hoon..."; msgs.appendChild(tb); msgs.scrollTop=msgs.scrollHeight;
-  let r; try{ r=await answer(text);}catch(e){ r="Kuch gadbad ho gayi, dobara try kijiye."; }
+  const tb=document.createElement("div"); tb.className="m bot"; tb.textContent="Thinking..."; msgs.appendChild(tb); msgs.scrollTop=msgs.scrollHeight;
+  let r; try{ r=await answer(text);}catch(e){ r="Something went wrong. Please try again."; }
   tb.remove(); add("bot",r); busy=false;
 }
 $("#f").addEventListener("submit",e=>{e.preventDefault(); const v=q.value; q.value=""; send(v);});
-const CH=["Tumhara naam kya hai?","25*4+10","1500 ka 18%","emi 500000 8.5 5","10 km miles mein","jio recharge","internet slow hai","help"];
-CH.forEach(c=>{const b=document.createElement("button"); b.type="button"; b.textContent=c; b.onclick=()=>send(c); $("#chips").appendChild(b);});
-add("bot","Namaste! Main "+BOT_NAME+" hoon. 👋\nHisaab-kitaab, percent, EMI, unit badalna aur recharge links phone par hi chalte hain. Baaki aam sawalon ke liye ek free cloud AI ka use hota hai (koi API key nahin chahiye, par har 45 second mein ek jawab). Taaza khabar, rate ya score poochhenge to web search bhi hoga, jawab ke neeche source link milega.");
+const CH=[["What is your name?","Tumhara naam kya hai?"],["25*4+10","25*4+10"],["18% of 1500","1500 ka 18%"],["EMI 500000 8.5 5","emi 500000 8.5 5"],["10 km in miles","10 km miles mein"],["Jio recharge","jio recharge"],["Slow internet","internet slow hai"],["Help","help"]];
+CH.forEach(c=>{const b=document.createElement("button"); b.type="button"; b.textContent=c[0]; b.onclick=()=>send(c[1]); $("#chips").appendChild(b);});
+add("bot","Hello! I am "+BOT_NAME+". 👋\nMaths, percentages, EMI, unit conversion and recharge links work on your phone. Other questions use a free cloud AI (no API key needed, one answer every 45 seconds). For news, rates or scores I also search the web and show source links. You can chat in Hinglish, Hindi or English.");
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
@@ -487,14 +488,14 @@ KEYS.forEach(k=>{
     else if(k==="⌫") ex.value=ex.value.slice(0,-1);
     else if(k==="ANS") ex.value+=lastAns;
     else if(k==="√") ex.value+="sqrt(";
-    else if(k==="="){ try{ const v=calcEval(ex.value); ex.value=String(Math.round(v*1e10)/1e10); rs.textContent=""; lastAns=ex.value; }catch(e){ rs.textContent="Galat expression"; } return; }
+    else if(k==="="){ try{ const v=calcEval(ex.value); ex.value=String(Math.round(v*1e10)/1e10); rs.textContent=""; lastAns=ex.value; }catch(e){ rs.textContent="Invalid expression"; } return; }
     else ex.value+=k;
     showRes();
   };
   $("#keys").appendChild(b);
 });
 ex.addEventListener("input",showRes);
-ex.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); try{ const v=calcEval(ex.value); ex.value=String(Math.round(v*1e10)/1e10); rs.textContent=""; }catch(x){ rs.textContent="Galat expression"; } }});
+ex.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); try{ const v=calcEval(ex.value); ex.value=String(Math.round(v*1e10)/1e10); rs.textContent=""; }catch(x){ rs.textContent="Invalid expression"; } }});
 </script>
 </body>
 </html>
