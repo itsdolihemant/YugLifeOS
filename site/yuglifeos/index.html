@@ -250,7 +250,6 @@
   <section id="view-assistant" class="view"><div class="view-wrap">
     <div class="aihead"><button class="ghost" onclick="closeAIScreen()">← Dashboard</button><h2>YUGMIND AI</h2><button class="ghost aix" aria-label="Close" onclick="closeAIScreen()">✕</button></div>
     <div class="flexrow" style="align-items:center;gap:8px;margin:0 0 8px"><span class="muted" style="font-size:13px">AI reply language</span><select id="ymLang" aria-label="AI reply language" style="max-width:150px;font-size:13px;padding:4px"></select></div>
-    <p class="notice">Finance, duty, vault and notes commands stay on your device. General questions go to a free cloud AI (Pollinations), and news or rate questions also go to web search (Jina Reader and DuckDuckGo). Your chat history is saved encrypted on this device.</p>
     <section class="panel" id="chatMode"><div id="chatBox"></div>
       <div class="microw"><input id="chatIn" placeholder="Ask YUGMIND AI..." onkeydown="if(event.key==='Enter')sendChat()"><button class="primary" onclick="sendChat()">Send</button></div>
       <div class="microw" id="fmPinRow" style="display:none"><input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
