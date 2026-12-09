@@ -192,9 +192,10 @@ function brainTime(t){
   const d=new Date();
   const days=["Ravivaar","Somvaar","Mangalvaar","Budhvaar","Guruvaar","Shukravaar","Shanivaar"];
   const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
-  if(/\b(samay|time|baje|waqt)\b/.test(l) && /(kya|kitne|what|abhi|now|bata)/.test(l))
+  if(l.trim().split(/\s+/).length>7) return null;
+  if(/\b(samay|time|baje|waqt)\b/.test(l) && /(kya|kitne|what|abhi|now|bata)/.test(l) && !/(match|train|flight|movie|film|office|school|exam|result|release|sunrise|sunset)/.test(l))
     return "Aapke phone ke hisaab se abhi "+d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true})+" baje hain.";
-  if(/\b(aaj|date|tarikh|tareekh|din|day)\b/.test(l) && /(kya|konsa|kaun|what|bata|kitni)/.test(l))
+  if(/(\btarikh\b|\btareekh\b|\bdate\b|\b(konsa|kaun\s*sa|kya)\s*din\b|\bwhat day\b|\btoday.?s date\b)/.test(l) && /(kya|konsa|kaun|what|bata|kitni|aaj|today)/.test(l) && !/(rate|bhav|news|khabar|match|result|price|score)/.test(l))
     return "Aaj "+days[d.getDay()]+" hai, "+d.getDate()+" "+months[d.getMonth()]+" "+d.getFullYear()+". (Aapke phone ki tarikh ke hisaab se)";
   return null;
 }
