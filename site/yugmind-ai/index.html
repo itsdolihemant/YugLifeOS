@@ -18,7 +18,7 @@ header .logo{width:38px;height:38px;border-radius:50%;background:rgba(255,255,25
 header h1{font-size:18px;margin:0;line-height:1.1}
 header small{opacity:.85;font-size:12px}
 header .sp{flex:1}
-header a,header button{color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:8px;padding:7px 10px;font-size:13px;text-decoration:none;cursor:pointer}
+header a,header button{white-space:nowrap;color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:8px;padding:7px 10px;font-size:13px;text-decoration:none;cursor:pointer}
 nav{display:flex;background:var(--card);border-bottom:1px solid var(--line)}
 nav button{flex:1;padding:12px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer}
 nav button.on{color:var(--accent);border-bottom-color:var(--accent)}
@@ -58,6 +58,7 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
   <div class="logo">YM</div>
   <div><h1>YugMind AI</h1><small>Aapka Hinglish saathi</small></div>
   <div class="sp"></div>
+  <button id="aitog" type="button" aria-label="Cloud AI on ya off">☁️ AI: ON</button>
   <button id="theme" type="button" aria-label="Dark mode">🌙</button>
   <a href="../">YugTools</a>
 </header>
@@ -70,6 +71,7 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
 <section id="chat" class="on">
   <div id="msgs" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
+  <div class="note" id="privnote">Aam sawal ek free cloud AI service ko bheje jaate hain. Calculator aur recharge phone par hi rehte hain. Private baatein na likhiye.</div>
   <form id="f" autocomplete="off">
     <input id="q" type="text" placeholder="Yahan likhiye... jaise: 25*4+10" enterkeyhint="send" aria-label="Sawal likhiye">
     <button type="submit">Bhejo</button>
@@ -115,7 +117,7 @@ function calcEval(src){
     .replace(/÷|\bbhaag\b|\bby\b|\bdivide\b/g,"/").replace(/\bplus\b|\bjod\b|\bjoda\b/g,"+")
     .replace(/\bminus\b|\bghata\b/g,"-").replace(/\bpower\b/g,"^").replace(/\*\*/g,"^")
     .replace(/π|\bpi\b/g,"3.141592653589793");
-  let i=0;
+  let i=0, lastPct=false;
   const peek=()=>s[i], skip=()=>{while(s[i]===" ")i++;};
   function num(){
     skip(); const st=i;
@@ -124,7 +126,7 @@ function calcEval(src){
     const v=parseFloat(s.slice(st,i)); if(isNaN(v)) throw new Error("number"); return v;
   }
   function atom(){
-    skip(); let v;
+    skip(); let v; lastPct=false;
     if(s[i]==="("){i++; v=expr(); skip(); if(s[i]!==")") throw new Error("bracket"); i++;}
     else if(s[i]==="-"){i++; v=-pow();}
     else if(s[i]==="+"){i++; v=pow();}
@@ -138,13 +140,13 @@ function calcEval(src){
     } else v=num();
     skip();
     while(s[i]==="%"){ // percent: 50% => 0.5
-      i++; v=v/100; skip();
+      i++; v=v/100; lastPct=true; skip();
     }
     return v;
   }
-  function pow(){ let b=atom(); skip(); if(s[i]==="^"){i++; const e=pow(); return Math.pow(b,e);} return b; }
-  function term(){ let v=pow(); for(;;){ skip(); const c=s[i]; if(c==="*"){i++; v*=pow();} else if(c==="/"){i++; const d=pow(); if(d===0) throw new Error("zero"); v/=d;} else return v; } }
-  function expr(){ let v=term(); for(;;){ skip(); const c=s[i]; if(c==="+"){i++; v+=term();} else if(c==="-"){i++; v-=term();} else return v; } }
+  function pow(){ let b=atom(); skip(); if(s[i]==="^"){i++; const e=pow(); lastPct=false; return Math.pow(b,e);} return b; }
+  function term(){ let v=pow(); let pct=lastPct; for(;;){ skip(); const c=s[i]; if(c==="*"){i++; v*=pow(); pct=false;} else if(c==="/"){i++; const d=pow(); if(d===0) throw new Error("zero"); v/=d; pct=false;} else { lastPct=pct; return v; } } }
+  function expr(){ let v=term(); for(;;){ skip(); const c=s[i]; if(c==="+"){i++; const t=term(); v+= lastPct ? v*t : t;} else if(c==="-"){i++; const t=term(); v-= lastPct ? v*t : t;} else return v; } }
   const r=expr(); skip();
   if(i<s.length) throw new Error("junk");
   if(!isFinite(r)) throw new Error("inf");
@@ -164,6 +166,8 @@ function brainName(t){
   const l=t.toLowerCase();
   if(/(tumhara|tumhra|tera|aapka|apka|tumhare|aapke|your|ur)\s*(\w+\s*)?(naam|name|nam)\b|\bnaam kya\b|\bkya naam\b|\bname kya\b|\bwho are you\b|\btum kaun\b|\btu kaun\b|\baap kaun\b|\bkaun ho\b|\bkon ho\b|\bwhat.?s your name\b|\bintroduce\b|\bapna parichay\b/.test(l))
     return "Mera naam "+BOT_NAME+" hai. 😊 Main calculator, sawal-jawab aur recharge ki madad kar sakta hoon.";
+  if(/kaun\s*(sa|si|se)\s*(model|ai|llm|gpt)|which\s*(model|llm|ai)|kis\s*(model|company|llm)|\b(chatgpt|gpt|openai|gemini|claude|llama|deepseek|qwen)\b.*\b(ho|hai|hain|ho kya|are you)\b|\bare you (chatgpt|gpt|openai|gemini|claude)/.test(l))
+    return "Mera naam "+BOT_NAME+" hai. Aam sawalon ke liye main ek cloud AI service ki madad leta hoon, par peeche kaun sa model chal raha hai ye main pakka nahin bata sakta. Calculator aur recharge wale hisse mere apne hain.";
   if(/kisne banaya|who (made|created|built)|kisne bnaya|banaya kisne|creator/.test(l))
     return "Mujhe YugTools ke taraf se banaya gaya hai. Mera naam "+BOT_NAME+" hai.";
   return null;
@@ -281,15 +285,46 @@ const FAQ=[
 ];
 function brainFaq(t){ const l=t.toLowerCase(); for(const [re,ans] of FAQ) if(re.test(l)) return ans; return null; }
 
-/* Optional AI mode ke liye jagah: baad mein yahan ek async brain jod sakte hain.
-   Abhi band hai. */
-const AI_MODE={enabled:false, async reply(text,history){ return null; }};
+/* ---------- Cloud AI mode (bina API key, Pollinations ki free anonymous service) ----------
+   Sirf un sawalon ke liye jo upar ke rules se hal nahin hue. Calculator/recharge phone par hi rehte hain.
+   Free limit: har IP se 45 second mein 1 jawab. Fail ho to purana canned jawab chalta hai. */
+const AI_URL="https://text.pollinations.ai/openai";
+const AI_SYSTEM="Tum YugMind AI ho, YugTools ka Hinglish assistant. Tumhara naam hamesha YugMind AI hai; kabhi apna koi aur naam, company ya model ka naam mat batao. Hamesha Hinglish (Roman script mein Hindi, jaise 'main kal market jaunga') mein jawab do, Devanagari ya poori English nahin. Jawab chhote, saaf aur sahi rakho (max 5-6 line). Agar kisi baat ka pakka pata na ho to seedha bolo ki pakka nahin pata, andaza mat lagao. Taaza khabar, rate ya live jaankari ke liye bolo ki tumhare paas live data nahin hai. Calculation aur recharge ke liye user ko upar ke Calculator aur Recharge tabs use karne ko kaho.";
+const AI_GAP_MS=46000;
+let aiLast=0;
+const SENSITIVE=/\b(otp|password|passcode|cvv|pin|aadhaar|aadhar|pan)\b|\b\d{9,}\b/i;
+function cleanAI(s){
+  s=String(s||"").trim().replace(/^\s*\**\s*yugmind ai\s*\**\s*:\s*/i,"").replace(/\*\*/g,"").replace(/^#+\s*/gm,"");
+  if(/[\u0900-\u097F]/.test(s) && (s.match(/[\u0900-\u097F]/g)||[]).length>s.length*0.3) return null; // zyadatar Devanagari: Hinglish nahin
+  return s||null;
+}
+const AI_MODE={
+  enabled:true,
+  async reply(text,hist){
+    if(SENSITIVE.test(text)) return "Is sawal mein OTP, password, PIN ya lambe number jaisi private jaankari lag rahi hai, isliye main ise cloud AI ko nahin bhejta. Private baatein yahan mat likhiye. 🔒";
+    const wait=AI_GAP_MS-(Date.now()-aiLast);
+    if(wait>0) return "Free cloud AI har 45 second mein ek hi jawab deta hai. "+Math.ceil(wait/1000)+" second ruk kar phir poochhiye. ⏳";
+    const msgs=[{role:"system",content:AI_SYSTEM}];
+    hist.slice(-9,-1).forEach(m=>msgs.push({role:m.who==="me"?"user":"assistant",content:m.text.slice(0,400)}));
+    msgs.push({role:"user",content:text.slice(0,600)});
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),25000);
+    aiLast=Date.now();
+    try{
+      const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"openai",messages:msgs,max_tokens:350}),signal:ctl.signal});
+      if(r.status===402||r.status===429){ return "Free cloud AI abhi vyast hai ya uski limit poori ho gayi. Thodi der baad phir poochhiye. ⏳"; }
+      if(!r.ok) return null;
+      const j=await r.json();
+      return cleanAI(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content);
+    }catch(e){ aiLast=0; return null; }
+    finally{ clearTimeout(to); }
+  }
+};
 
 const BRAINS=[brainName,brainGreet,brainHelp,brainTime,brainRecharge,brainUnits,brainFinance,brainPercent,brainMath,brainFaq];
 
 async function answer(text){
   for(const b of BRAINS){ const r=b(text); if(r) return r; }
-  if(AI_MODE.enabled){ const r=await AI_MODE.reply(text,history); if(r) return r; }
+  if(AI_MODE.enabled && aiOn()){ const r=await AI_MODE.reply(text,history); if(r) return r; }
   const q=encodeURIComponent(text);
   return {html:true,text:"Maaf kijiye, iska sahi jawab mere paas nahin hai, aur main andaza lagakar galat jawab nahin dena chahta. 🙏\nMain hisaab, EMI, percent, unit badalna, recharge links aur kuch aam tips mein madad kar sakta hoon (\"help\" likhiye).\nIs sawal ke liye aap <a href=\"https://www.google.com/search?q="+q+"\" target=\"_blank\" rel=\"noopener\">Google par dhoondh sakte hain</a>."};
 }
@@ -304,16 +339,19 @@ function add(who,r){
   msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
   history.push({who,text:d.textContent});
 }
+let busy=false;
 async function send(text){
-  text=text.trim(); if(!text) return;
+  text=text.trim(); if(!text||busy) return;
+  busy=true;
   add("me",text);
+  const tb=document.createElement("div"); tb.className="m bot"; tb.textContent="soch raha hoon..."; msgs.appendChild(tb); msgs.scrollTop=msgs.scrollHeight;
   let r; try{ r=await answer(text);}catch(e){ r="Kuch gadbad ho gayi, dobara try kijiye."; }
-  setTimeout(()=>add("bot",r),180);
+  tb.remove(); add("bot",r); busy=false;
 }
 $("#f").addEventListener("submit",e=>{e.preventDefault(); const v=q.value; q.value=""; send(v);});
 const CH=["Tumhara naam kya hai?","25*4+10","1500 ka 18%","emi 500000 8.5 5","10 km miles mein","jio recharge","internet slow hai","help"];
 CH.forEach(c=>{const b=document.createElement("button"); b.type="button"; b.textContent=c; b.onclick=()=>send(c); $("#chips").appendChild(b);});
-add("bot","Namaste! Main "+BOT_NAME+" hoon. 👋\nMain hisaab-kitaab, percent, EMI, unit badalna aur recharge ke official links mein madad kar sakta hoon. Koi download ya API key nahin chahiye, sab aapke phone par hi chalta hai.");
+add("bot","Namaste! Main "+BOT_NAME+" hoon. 👋\nHisaab-kitaab, percent, EMI, unit badalna aur recharge links phone par hi chalte hain. Baaki aam sawalon ke liye ek free cloud AI ka use hota hai (koi API key nahin chahiye, par har 45 second mein ek jawab).");
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
@@ -321,6 +359,10 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 $("#theme").onclick=()=>{document.body.classList.toggle("dark"); try{localStorage.setItem("yugmind-dark",document.body.classList.contains("dark")?"1":"0");}catch(e){}};
 try{ if(localStorage.getItem("yugmind-dark")==="1") document.body.classList.add("dark"); }catch(e){}
+function aiOn(){ try{ return localStorage.getItem("yugmind-ai")!=="off"; }catch(e){ return true; } }
+function paintAi(){ $("#aitog").textContent="☁️ AI: "+(aiOn()?"ON":"OFF"); $("#privnote").style.display=aiOn()?"":"none"; }
+$("#aitog").onclick=()=>{ try{ localStorage.setItem("yugmind-ai",aiOn()?"off":"on"); }catch(e){} paintAi(); };
+paintAi();
 
 /* ---------- Calculator tab ---------- */
 const ex=$("#expr"), rs=$("#res");
