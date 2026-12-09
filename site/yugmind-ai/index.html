@@ -51,6 +51,9 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
 .keys button.op{background:var(--bot);color:var(--accent);font-weight:700}
 .keys button.eq{background:var(--accent);color:#fff;font-weight:700}
 @media(max-width:430px){header small{display:none}header{gap:5px;padding:10px 8px}header a,header button{padding:7px 8px;font-size:12px}header h1{font-size:16px}header h1{white-space:nowrap}header .logo{flex:none}}
+#infobox{flex:none;background:var(--card);color:var(--text);border-bottom:1px solid var(--line);padding:10px 14px;font-size:13.5px;line-height:1.45}
+#infobox[hidden]{display:none}
+#info{font-weight:700;font-family:Georgia,serif;font-style:italic;width:30px;padding:7px 0!important;text-align:center}
 .note{font-size:12px;color:var(--muted);text-align:center;padding:6px 12px 2px}
 .warn{border-left:4px solid #f59e0b}
 </style>
@@ -62,14 +65,14 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
   <div class="sp"></div>
   <button id="aitog" type="button" aria-label="Toggle cloud AI">☁️ AI: ON</button>
   <button id="webtog" type="button" aria-label="Toggle web search">🌐 ON</button>
+  <button id="info" type="button" aria-label="Privacy information" aria-expanded="false">i</button>
   <button id="theme" type="button" aria-label="Toggle dark mode">🌙</button>
   <a href="../">YugTools</a>
 </header>
+<div id="infobox" hidden>General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). Maths and recharge help run on your phone only. Do not type private information.<br><br>Chat history is not saved anywhere. It stays only in this page until you close it.</div>
 <main>
 <section id="chat" class="on">
   <div id="msgs" aria-live="polite"></div>
-  <div class="chips" id="chips"></div>
-  <div class="note" id="privnote">General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). Maths and recharge help run on your phone only. Do not type private information.</div>
   <form id="f" autocomplete="off">
     <input id="q" type="text" placeholder="Type here, e.g. 25*4+10" enterkeyhint="send" aria-label="Type your message">
     <button type="submit">Send</button>
@@ -429,18 +432,16 @@ async function send(text){
   tb.remove(); add("bot",r); busy=false;
 }
 $("#f").addEventListener("submit",e=>{e.preventDefault(); const v=q.value; q.value=""; send(v);});
-const CH=[["What is your name?","Tumhara naam kya hai?"],["25*4+10","25*4+10"],["18% of 1500","1500 ka 18%"],["EMI 500000 8.5 5","emi 500000 8.5 5"],["10 km in miles","10 km miles mein"],["Jio recharge","jio recharge"],["Slow internet","internet slow hai"],["Help","help"]];
-CH.forEach(c=>{const b=document.createElement("button"); b.type="button"; b.textContent=c[0]; b.onclick=()=>send(c[1]); $("#chips").appendChild(b);});
-add("bot","Hello! I am "+BOT_NAME+". 👋\nMaths, percentages, EMI, unit conversion and recharge links work on your phone. Other questions use a free cloud AI (no API key needed, one answer every 45 seconds). For news, rates or scores I also search the web and show source links. You can chat in Hinglish, Hindi or English.");
 
 $("#theme").onclick=()=>{document.body.classList.toggle("dark"); try{localStorage.setItem("yugmind-dark",document.body.classList.contains("dark")?"1":"0");}catch(e){}};
 try{ if(localStorage.getItem("yugmind-dark")==="1") document.body.classList.add("dark"); }catch(e){}
 function aiOn(){ try{ return localStorage.getItem("yugmind-ai")!=="off"; }catch(e){ return true; } }
-function paintAi(){ $("#aitog").textContent="☁️ AI: "+(aiOn()?"ON":"OFF"); $("#privnote").style.display=aiOn()?"":"none"; }
+function paintAi(){ $("#aitog").textContent="☁️ AI: "+(aiOn()?"ON":"OFF");  }
 $("#aitog").onclick=()=>{ try{ localStorage.setItem("yugmind-ai",aiOn()?"off":"on"); }catch(e){} paintAi(); };
 function paintWeb(){ $("#webtog").textContent="🌐 "+(webOn()?"ON":"OFF"); }
 $("#webtog").onclick=()=>{ try{ localStorage.setItem("yugmind-web",webOn()?"off":"on"); }catch(e){} paintWeb(); };
 paintWeb(); paintAi();
+$("#info").onclick=()=>{ const b=$("#infobox"); b.hidden=!b.hidden; $("#info").setAttribute("aria-expanded",String(!b.hidden)); };
 
 </script>
 </body>
