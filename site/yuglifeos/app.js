@@ -53,7 +53,20 @@ window.addEventListener("popstate", function(){ const sb=document.getElementById
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") setSidebar(false); });
 function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); }
 function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty();  refreshGemStatus(); updateStorageInfo(); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
-function openSubApp(path){ window.location.href = (location.protocol==="file:" && /\/$/.test(path)) ? path+"index.html" : path; }
+const YM_TOOL_NAMES={"worktime-pro":"WorkTime Pro","yugpdf":"YugPDF","yug-finance-manager":"Yug Finance Manager","roman-devanagari":"Roman-Devanagari","qr-pro":"QR Pro","empty-diary":"Empty Diary","yug-calculator":"Yug Calculator"};
+const YM_TOOL_LOCAL={"../worktime-pro/":"tools/worktime-pro.html"};
+function ymToolName(path){ for(const k in YM_TOOL_NAMES){ if(path.indexOf(k)!==-1) return YM_TOOL_NAMES[k]; } return "Tool"; }
+function ymCloseTool(){ const p=document.getElementById("ymToolPanel"), f=document.getElementById("ymToolFrame");
+  if(f) f.src="about:blank"; if(p){ p.classList.remove("open"); p.setAttribute("aria-hidden","true"); }
+  document.body.style.overflow=""; }
+function ymOpenTool(path,title){ const p=document.getElementById("ymToolPanel"), f=document.getElementById("ymToolFrame"), t=document.getElementById("ymToolTitle");
+  let url=YM_TOOL_LOCAL[path]||path;
+  if(location.protocol==="file:" && /\/$/.test(url)) url=url+"index.html";
+  if(!p||!f){ window.location.href=url; return; }
+  if(t) t.textContent=title||ymToolName(url);
+  f.src=url; p.classList.add("open"); p.setAttribute("aria-hidden","false"); document.body.style.overflow="hidden";
+}
+function openSubApp(path){ if(/vault\.html/.test(path)){ window.location.href=path; return; } ymOpenTool(path); }
 function showView(id){
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const el = document.getElementById("view-" + id); if(el) el.classList.add("active");
@@ -526,8 +539,8 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
     try{ localStorage.removeItem("yuglife_chat"); }catch(e){} if(a!==null) YM.saveChat(chat); renderChat(); }).catch(function(){ try{ localStorage.removeItem("yuglife_chat"); }catch(e){} });
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
-const APP_VER="2.8.4";
-function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
+const APP_VER="2.8.5";
+function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
   const had = !!navigator.serviceWorker.controller;
