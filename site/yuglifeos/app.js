@@ -350,7 +350,7 @@ function msgHtml(m){ var lk=""; if(Array.isArray(m.links)&&m.links.length){ lk="
 function ymAck(){ YM.ack(); chat=chat.filter(function(x){return x.action!=="ymack";}); saveAll(); renderChat(); var p=pendingChatText; pendingChatText=""; if(p) askAI(p,true); }
 function renderChat(){
   const box = document.getElementById("chatBox"); if(!box) return;
-  box.innerHTML = chat.map(msgHtml).join("");
+  box.innerHTML = chat.length ? chat.map(msgHtml).join("") : ymChipsHtml();
   box.scrollTop = box.scrollHeight;
   const mini = document.getElementById("aiChatMini");
   if(mini){ mini.innerHTML = chat.slice(-8).map(msgHtml).join(""); mini.scrollTop = mini.scrollHeight; }
@@ -385,6 +385,8 @@ async function askAI(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
   if(!again) chat.push({role:"user",text:clean});
   const p = C.parseAssistant(clean); let ans;
+  const toolAns = ymToolAnswer(clean);
+  if(toolAns !== null){ chat.push({role:"ai",text:toolAns}); saveAll(); renderChat(); return; }
   if(p.intent==="finance_add" && p.amount && (p.type==="expense"||p.type==="income")){
     const dISO = p.date || todayISO();
     const tx = { type:p.type, amount:p.amount, category:p.category, date:dISO, note:(p.note||clean).slice(0,80) };
@@ -490,6 +492,11 @@ function ymClearChat(){ chat=[]; try{ YM.clearChat(); }catch(e){} saveAll(); ren
   if(q("ymBkRs")) q("ymBkRs").onclick=function(){ const f=q("ymBkFile"); if(f) f.click(); };
   if(q("ymBkFile")) q("ymBkFile").onchange=function(e){ const f=e.target.files[0]; e.target.value=""; if(f) ymRestore(f); };
   if(q("ymClear")) q("ymClear").onclick=function(){ ymClearChat(); };
+  document.addEventListener("click", function(e){
+    const m=q("ymMenu"); if(!m || m.style.display==="none") return;
+    if(e.target && e.target.closest && (e.target.closest("#ymMenu") || e.target.closest(".ymhbtn"))) return;
+    m.style.display="none";
+  });
   ymMenuPaint();
 })();
 // Settings / currency / theme
@@ -511,7 +518,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
     try{ localStorage.removeItem("yuglife_chat"); }catch(e){} if(a!==null) YM.saveChat(chat); renderChat(); }).catch(function(){ try{ localStorage.removeItem("yuglife_chat"); }catch(e){} });
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
-const APP_VER="2.8.2";
+const APP_VER="2.8.3";
 function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
@@ -641,3 +648,76 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ const v=
 })();
 
 function pickGemModel(v){ const i=document.getElementById("gemModelIn"); if(i) i.value = v==="auto" ? "" : v; }
+
+/* ---- On-device answers from every YugLife tool's data. Nothing here is ever sent to the cloud. ---- */
+function ymChipsHtml(){
+  const ex=["analyse my data","spending this month","duty total","pending tasks","contacts","health","home list","family","learn"];
+  return "<div class='ymchips'><p class='ymchipst'>Ask me about any of your YugLife tools (answered on this device):</p>"+
+    ex.map(function(x){ return "<button type='button' onclick=\"ymTry('"+x+"')\">"+x+"</button>"; }).join("")+"</div>";
+}
+function ymTry(x){ const i=document.getElementById("chatIn"); if(i) i.value=x; askAI(x); if(i) i.value=""; }
+function ymAnalysis(){
+  const mo=monthNow(), txs=allFinanceTx(), dutyAll=allDuty(), L=[];
+  const f=C.financeTotals(txs,mo);
+  const cats=C.categorySummary(txs,mo).filter(function(c){return c.type==="expense";});
+  const duty=C.dutySummary(dutyAll,mo);
+  const pend=C.pendingTasks(tasks), doneTasks=tasks.filter(function(x){return x.done;}).length;
+  const up=C.upcomingEvents(cals,todayISO());
+  const bud=C.budgetStatus(txs,budgets,mo);
+  const over=bud.filter(function(b){return Number(b.spent)>Number(b.limit);});
+  const gl=C.goalProgressList(txs,goals);
+  const hLast=health.length?health[health.length-1]:null;
+  const homePend=home.filter(function(x){return !x.done;}).length;
+  const famNext=family.filter(function(x){return String(x.date||"")>=todayISO();}).sort(function(x,y){return String(x.date).localeCompare(String(y.date));})[0];
+  const learnAvg=learn.length?Math.round(learn.reduce(function(s,x){return s+(Number(x.pct)||0);},0)/learn.length):0;
+  L.push("On-device analysis for "+mo+" (this stays on your phone):");
+  L.push("\u2022 Finance: spent "+money(f.expense)+", income "+money(f.income)+", net "+money((f.income||0)-(f.expense||0))+(cats.length?"; top category "+tc(cats[0].category)+" ("+money(cats[0].total)+")":""));
+  L.push("\u2022 WorkTime Pro / duty: "+duty.days+" day(s), "+duty.totalHours+"h total, OT "+duty.totalOvertime+"h");
+  L.push("\u2022 Tasks: "+pend.count+" pending, "+doneTasks+" done");
+  L.push("\u2022 Calendar: "+up.count+" upcoming"+(up.count?" - next: "+up.items[0].text+" on "+up.items[0].date:""));
+  L.push("\u2022 Budgets: "+bud.length+" set"+(over.length?", "+over.length+" over limit ("+over.map(function(b){return tc(b.category);}).join(", ")+")":", none over limit"));
+  if(gl.length) L.push("\u2022 Goals: "+gl.slice(0,3).map(function(g){return g.name+" "+g.pct+"%";}).join(", "));
+  L.push("\u2022 Notes: "+notes.length);
+  L.push("\u2022 Contacts: "+contacts.length);
+  L.push("\u2022 Health: "+(hLast?"last entry "+hLast.date+" - water "+(hLast.water||0)+" glasses, sleep "+(hLast.sleep||0)+"h"+(hLast.med?", "+hLast.med:""):"no entries yet"));
+  L.push("\u2022 Home: "+homePend+" pending of "+home.length);
+  L.push("\u2022 Family: "+family.length+" event(s)"+(famNext?", next: "+famNext.text+" on "+famNext.date:""));
+  L.push("\u2022 Learn: "+learn.length+" item(s)"+(learn.length?", average "+learnAvg+"%":""));
+  return L.join("\n");
+}
+function ymToolAnswer(clean){
+  const s=String(clean||"").toLowerCase();
+  if(/\b(analys|analy[sz]e|analy[sz]is|summary|overview|sab data|all data|sara data|poora data)\b/.test(s)) return ymAnalysis();
+  if(/\b(contact|contacts|sampark)\b/.test(s)){
+    if(!contacts.length) return "No contacts are saved on this device yet.";
+    const stop=/^(contact|contacts|sampark|ka|ki|ke|ko|number|phone|what|is|the|hai|batao|btao|do|dikhao|show|me|my|of|for)$/;
+    const words=s.replace(/[^a-z\u0900-\u097f ]/g," ").split(/\s+/).filter(function(w){ return w.length>2 && !stop.test(w); });
+    const hit=contacts.filter(function(c){ return words.some(function(w){ return String(c.name||"").toLowerCase().indexOf(w)>=0; }); });
+    if(words.length && hit.length===1) return hit[0].name+": "+(hit[0].phone||"no number saved")+" (from your contacts on this device).";
+    if(words.length && hit.length>1) return "Matches in your contacts: "+hit.slice(0,5).map(function(c){return c.name+" - "+(c.phone||"-");}).join(", ");
+    return "You have "+contacts.length+" contacts on this device: "+contacts.slice(-5).map(function(c){return c.name;}).join(", ")+".\nAsk 'contact <name>' for a number.";
+  }
+  if(/\b(health|sehat|water|sleep|neend|medicine|dawai)\b/.test(s)){
+    if(!health.length) return "No health entries on this device yet.";
+    const last=health[health.length-1], rec=health.slice(-7);
+    const aw=Math.round(rec.reduce(function(a,b){return a+(Number(b.water)||0);},0)/rec.length*10)/10;
+    const as=Math.round(rec.reduce(function(a,b){return a+(Number(b.sleep)||0);},0)/rec.length*10)/10;
+    return "Health (on this device): last entry "+last.date+" - water "+(last.water||0)+" glasses, sleep "+(last.sleep||0)+"h"+(last.med?", "+last.med:"")+".\nLast "+rec.length+" entries average: water "+aw+" glasses, sleep "+as+"h.";
+  }
+  if(/\b(home|ghar)\b/.test(s) && /\b(item|items|kaam|work|list|pending|done)\b/.test(s)){
+    if(!home.length) return "No Home & Family list items on this device yet.";
+    const p=home.filter(function(x){return !x.done;}), d=home.filter(function(x){return x.done;});
+    return "Home list: "+p.length+" pending, "+d.length+" done."+(p.length?"\nPending: "+p.slice(0,5).map(function(x){return x.text;}).join(", "):"");
+  }
+  if(/\b(family|parivar)\b/.test(s)){
+    if(!family.length) return "No family events saved on this device yet.";
+    const nx=family.filter(function(f){return String(f.date||"")>=todayISO();}).sort(function(a,b){return String(a.date).localeCompare(String(b.date));});
+    return "Family: "+family.length+" event(s) saved."+(nx.length?"\nNext: "+nx[0].text+" on "+nx[0].date:"\nNothing upcoming.");
+  }
+  if(/\b(learn|learning|seekh|skill|course)\b/.test(s)){
+    if(!learn.length) return "No Learn items on this device yet.";
+    const avg=Math.round(learn.reduce(function(a,b){return a+(Number(b.pct)||0);},0)/learn.length);
+    return "Learn: "+learn.length+" item(s), average "+avg+"%.\n"+learn.slice(-3).map(function(l){return l.text+" - "+(l.pct||0)+"%";}).join("\n");
+  }
+  return null;
+}
