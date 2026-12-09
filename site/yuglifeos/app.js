@@ -411,6 +411,14 @@ async function askAI(text, again){
   else if(p.intent==="finance_ambiguous"){ ans = t("Was that an expense or income? For {amount}, say something like '120 expense lunch' or '120 received' and I'll add it.",{amount:money(p.amount||0)}); }
   else if(p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Done! Added {h} duty hours for today (OT {o}h).",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
   else if(p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Got it, note saved."); }
+  else if(gemRoutable(p, clean) && !gemSensitive(clean) && ymAiOn() && ymDataQuestion(clean)){
+    /* Open analysis: a compact numbers-only summary goes with the question. Names, numbers, notes text, PINs and Vault never do. */
+    const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
+    let r; try{ r = await YM.ask(clean, ymAnalysisContext()); }catch(e){ r = {text:YM.t("err")}; }
+    chat = chat.filter(x=>x!==tmp);
+    if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack"}); saveAll(); renderChat(); return; }
+    chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links}); saveAll(); renderChat(); return;
+  }
   else if(gemRoutable(p, clean) && !gemSensitive(clean) && !ymAiOn()){ ans = t("Cloud AI is off. Turn it on from the ☰ menu to ask general questions. Your YugLife data answers still work here."); }
   else if(gemRoutable(p, clean) && !gemSensitive(clean)){
     /* General question: only this one text goes to the cloud engine. No YugLife data is passed. */
@@ -518,7 +526,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
     try{ localStorage.removeItem("yuglife_chat"); }catch(e){} if(a!==null) YM.saveChat(chat); renderChat(); }).catch(function(){ try{ localStorage.removeItem("yuglife_chat"); }catch(e){} });
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
-const APP_VER="2.8.3";
+const APP_VER="2.8.4";
 function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
@@ -720,4 +728,49 @@ function ymToolAnswer(clean){
     return "Learn: "+learn.length+" item(s), average "+avg+"%.\n"+learn.slice(-3).map(function(l){return l.text+" - "+(l.pct||0)+"%";}).join("\n");
   }
   return null;
+}
+
+/* ---- Open analysis: numbers-only summary for the cloud AI, only for analysis questions and only while Cloud AI is On ---- */
+function ymDataQuestion(s){
+  const t=String(s||"").toLowerCase();
+  const data=/\b(kharch|kharcha|spend|spending|expense|income|saving|savings|bachat|budget|duty|overtime|ot|task|tasks|calendar|goal|goals|health|water|sleep|home|family|learn|finance|data|paisa|paise|salary|month|mahina|mahine|hafta|week|year|saal)\b/;
+  const ask=/\b(why|kyun|kyu|kaise|kais[ae]|analys|analy[sz]e|analysis|compare|comparison|pattern|trend|trends|suggest|suggestion|advice|improve|reduce|kam kar|kam ho|badh|badha|ghata|plan|insight|review|samjha|samjhao|explain|kya karu|kya karun|tip|tips)\b/;
+  return data.test(t) && ask.test(t);
+}
+function ymAnalysisContext(){
+  const mo=monthNow(), txs=allFinanceTx();
+  const f=C.financeTotals(txs,mo);
+  const cats=C.categorySummary(txs,mo).filter(function(c){return c.type==="expense";}).slice(0,6)
+    .map(function(c){return c.category+": "+Math.round(c.total)+" ("+c.count+" entries)";}).join(", ");
+  const duty=C.dutySummary(allDuty(),mo);
+  const pend=C.pendingTasks(tasks), doneT=tasks.filter(function(x){return x.done;}).length;
+  const up=C.upcomingEvents(cals,todayISO());
+  const bud=C.budgetStatus(txs,budgets,mo).slice(0,6)
+    .map(function(b){return b.category+": limit "+Math.round(b.limit)+", spent "+Math.round(b.spent);}).join(", ");
+  const gl=C.goalProgressList(txs,goals).slice(0,4)
+    .map(function(g){return g.name+" "+Math.round(g.current)+"/"+Math.round(g.target)+" ("+g.pct+"%)";}).join(", ");
+  const rec=health.slice(-7);
+  const aw=rec.length?Math.round(rec.reduce(function(s,x){return s+(Number(x.water)||0);},0)/rec.length*10)/10:0;
+  const as=rec.length?Math.round(rec.reduce(function(s,x){return s+(Number(x.sleep)||0);},0)/rec.length*10)/10:0;
+  const homeP=home.filter(function(x){return !x.done;}).length;
+  const learnAvg=learn.length?Math.round(learn.reduce(function(s,x){return s+(Number(x.pct)||0);},0)/learn.length):0;
+  const famUp=family.filter(function(x){return String(x.date||"")>=todayISO();}).length;
+  const L=[];
+  L.push("Month: "+mo);
+  L.push("Finance: spent "+Math.round(f.expense)+", income "+Math.round(f.income)+", net "+Math.round((f.income||0)-(f.expense||0)));
+  L.push("Top expense categories: "+(cats||"none yet"));
+  L.push("Budgets: "+(bud||"none set"));
+  L.push("Goals: "+(gl||"none set"));
+  L.push("Duty: "+duty.days+" days, "+duty.totalHours+"h total, OT "+duty.totalOvertime+"h");
+  L.push("Tasks: "+pend.count+" pending, "+doneT+" done");
+  L.push("Calendar: "+up.count+" upcoming events");
+  L.push("Notes: "+notes.length+" saved (text not shared)");
+  L.push("Contacts: "+contacts.length+" saved (names and numbers not shared)");
+  L.push("Health (last "+rec.length+" entries): average water "+aw+" glasses, average sleep "+as+"h");
+  L.push("Home list: "+homeP+" pending of "+home.length);
+  L.push("Family events: "+family.length+" saved, "+famUp+" upcoming");
+  L.push("Learn: "+learn.length+" items, average progress "+learnAvg+"%");
+  let ctx=L.join("\n");
+  ctx=ctx.replace(/\b\d{9,}\b/g,"[redacted]");
+  return ctx;
 }
