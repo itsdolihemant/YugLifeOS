@@ -54,7 +54,7 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape") setSideba
 function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); }
 function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty();  refreshGemStatus(); updateStorageInfo(); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
 const YM_TOOL_NAMES={"worktime-pro":"WorkTime Pro","yugpdf":"YugPDF","yug-finance-manager":"Yug Finance Manager","roman-devanagari":"Roman-Devanagari","qr-pro":"QR Pro","empty-diary":"Empty Diary","yug-calculator":"Yug Calculator"};
-const YM_TOOL_LOCAL={"../worktime-pro/":"tools/worktime-pro.html"};
+const YM_TOOL_LOCAL={"../worktime-pro/":"tools/worktime-pro.html","../yug-finance-manager/":"tools/finance/index.html"};
 function ymToolName(path){ for(const k in YM_TOOL_NAMES){ if(path.indexOf(k)!==-1) return YM_TOOL_NAMES[k]; } return "Tool"; }
 function ymCloseTool(){ const p=document.getElementById("ymToolPanel"), f=document.getElementById("ymToolFrame");
   if(f) f.src="about:blank"; if(p){ p.classList.remove("open"); p.setAttribute("aria-hidden","true"); }
