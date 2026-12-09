@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c81e2a">
+<title>YugKhata — Dukaan Khata | Made by YugTools</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header>
+  <h1>YugKhata</h1>
+  <p>Dukaan khata • udhaar • invoice — offline, bina login ke. Made by YugTools</p>
+</header>
+<nav id="tabs">
+  <button data-tab="home" class="active">Home</button>
+  <button data-tab="customers">Customers</button>
+  <button data-tab="quick">Bolkar Entry</button>
+  <button data-tab="invoice">Invoice / Bill</button>
+  <button data-tab="reports">Reports &amp; Backup</button>
+</nav>
+<main>
+  <section id="home" class="active">
+    <div class="grid">
+      <div class="card"><div class="muted">Customers</div><div class="big" id="dashCustomers">0</div></div>
+      <div class="card"><div class="muted">Total Udhaar Baki</div><div class="big" id="dashTotal">₹0</div></div>
+      <div class="card"><div class="muted">Aaj Udhaar Diya</div><div class="big" id="dashTodayUdhaar">₹0</div></div>
+      <div class="card"><div class="muted">Aaj Payment</div><div class="big" id="dashTodayPay">₹0</div></div>
+      <div class="card"><div class="muted">Is Mahine Udhaar</div><div class="big" id="dashMonthUdhaar">₹0</div></div>
+      <div class="card"><div class="muted">Is Mahine Payment</div><div class="big" id="dashMonthPay">₹0</div></div>
+    </div>
+    <div class="card">
+      <h3>Top Udhaar (zyada baki)</h3>
+      <div id="topUdhaar" class="muted">—</div>
+    </div>
+    <div class="card">
+      <div class="row"><button id="btnUndo" class="secondary">Undo last entry</button><span class="muted">Last entry galat hai to wapas lo</span></div>
+    </div>
+  </section>
+
+  <section id="customers">
+    <div class="card">
+      <h3>Customer add karo</h3>
+      <input id="custName" placeholder="Naam * (jaise Raju)">
+      <input id="custPhone" placeholder="Phone (optional)">
+      <input id="custAddr" placeholder="Address / note (optional)">
+      <button id="btnAddCust">Customer add karo</button>
+      <input id="custSearch" placeholder="Search naam / phone">
+      <div id="custList"></div>
+    </div>
+  </section>
+
+  <section id="quick">
+    <div class="card">
+      <h3>Bolkar / Likkar entry</h3>
+      <p class="muted">Example: “Raju ko 500 udhaar” ya “Raju se 300 mila”. Samajh na aaye to confirm mange ga, galat add nahi hoga.</p>
+      <textarea id="quickText" rows="2" placeholder="Raju ko 500 udhaar"></textarea>
+      <div class="row">
+        <button id="btnMic" class="secondary">🎤 Mic (bolkar likho)</button>
+        <button id="btnQuickParse">Entry samjho</button>
+      </div>
+      <div id="quickPreview" class="muted"></div>
+      <button id="btnQuickAdd" disabled>Confirm karke add karo</button>
+    </div>
+    <div class="card">
+      <h3>Manual udhaar / payment</h3>
+      <select id="manualCust"></select>
+      <select id="manualType"><option value="udhaar">Udhaar diya (dena)</option><option value="payment">Payment mila (lena)</option></select>
+      <input id="manualAmt" inputmode="decimal" placeholder="Amount ₹ *">
+      <input id="manualNote" placeholder="Note (optional)">
+      <button id="btnManualAdd">Add karo</button>
+    </div>
+    <div class="card">
+      <h3>Selected customer ka khata</h3>
+      <select id="ledgerCust"></select>
+      <div id="ledgerBalance" class="big"></div>
+      <div class="row"><button id="btnReminder">Reminder text banao</button><button id="btnCopyReminder" class="secondary">Copy</button></div>
+      <textarea id="reminderText" rows="3" readonly></textarea>
+      <div id="ledgerList"></div>
+    </div>
+  </section>
+
+  <section id="invoice">
+    <div class="card">
+      <h3>New Bill — Bill No: <span id="billNo">YK-0001</span></h3>
+      <input id="shopName" placeholder="Dukaan ka naam">
+      <input id="billCustName" placeholder="Customer naam">
+      <input id="billCustPhone" placeholder="Customer phone (optional)">
+      <input id="itemName" placeholder="Item naam">
+      <div class="row"><input id="itemQty" inputmode="decimal" placeholder="Qty"><input id="itemPrice" inputmode="decimal" placeholder="Price ₹"></div>
+      <button id="btnAddItem">Item add karo</button>
+      <div id="itemList"></div>
+      <input id="gstPct" inputmode="decimal" placeholder="GST % (optional, jaise 18)">
+      <div id="billTotal" class="muted"></div>
+      <div class="row"><button id="btnSaveBill">Bill save karo</button><button id="btnPrintBill" class="secondary">Print / PDF</button></div>
+    </div>
+    <div class="card"><h3>Saved Bills</h3><div id="billList"></div></div>
+    <div class="card"><h3>Bill Preview</h3><div id="billPreview" class="bill-print muted">Koi bill nahi — items add karo.</div></div>
+  </section>
+
+  <section id="reports">
+    <div class="card">
+      <h3>Reports</h3>
+      <div class="row">
+        <button id="btnCsvCust">Customers CSV</button>
+        <button id="btnCsvLedger">Ledger CSV</button>
+      </div>
+      <p class="muted">Storage: <span id="storageInfo">—</span></p>
+    </div>
+    <div class="card">
+      <h3>Encrypted Backup (AES-256-GCM)</h3>
+      <input id="backupPass" type="password" placeholder="Backup password *">
+      <div class="row"><button id="btnBackup">Backup download (encrypted)</button></div>
+      <p class="muted">Restore: encrypted JSON file choose karo, password daalo, preview dekho fir confirm karo. Galat password / tampered file reject hoga.</p>
+      <input id="restoreFile" type="file" accept=".json">
+      <input id="restorePass" type="password" placeholder="Restore password">
+      <button id="btnRestore" class="secondary">Restore preview</button>
+      <div id="restorePreview" class="muted"></div>
+      <button id="btnRestoreConfirm" class="danger" disabled>Confirm restore (old data replace hoga)</button>
+    </div>
+    <div class="card">
+      <h3>Data control</h3>
+      <button id="btnClearAll" class="danger">Saara data delete (confirm mange ga)</button>
+      <p class="muted">Data sirf is phone/browser me (IndexedDB). Cloud sync nahi, koi server nahi.</p>
+    </div>
+  </section>
+</main>
+<div id="msg"></div>
+<footer>Made by YugTools • YugKhata v1.0.0 • Offline-first • No login</footer>
+<script src="assets/logic.js"></script>
+<script src="assets/db.js"></script>
+<script src="assets/app.js"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
+</body>
+</html>
