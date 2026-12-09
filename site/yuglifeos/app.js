@@ -409,6 +409,7 @@ async function askAI(text, again){
   else if(p.intent==="finance_ambiguous"){ ans = t("Was that an expense or income? For {amount}, say something like '120 expense lunch' or '120 received' and I'll add it.",{amount:money(p.amount||0)}); }
   else if(p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Done! Added {h} duty hours for today (OT {o}h).",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
   else if(p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Got it, note saved."); }
+  else if(gemRoutable(p, clean) && !gemSensitive(clean) && !ymAiOn()){ ans = t("Cloud AI is off. Turn it on from the ☰ menu to ask general questions. Your YugLife data answers still work here."); }
   else if(gemRoutable(p, clean) && !gemSensitive(clean)){
     /* General question: only this one text goes to the cloud engine. No YugLife data is passed. */
     const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
@@ -424,6 +425,73 @@ async function askAI(text, again){
 let pendingChatText = "";
 function gemRoutable(p, clean){ const i = p.intent; if(i==="unknown"||i==="help_tool"||i==="idea_help"||i==="pdf_help") return true; if(i==="note_add") return !/^\s*(note|add note|remember|नोट|याद|लिखो|yaad|likho)/i.test(clean); return false; }
 function sendChat(){ const v=document.getElementById("chatIn").value; document.getElementById("chatIn").value=""; askAI(v); }
+/* ---- YugMind AI menu (same options as the standalone page): web/cloud toggles, theme, backup, clear chat ---- */
+const YM_BK_ITER=120000, YM_BK_SECRET="YugMind-AI/backup/v1/7f3c9e21-built-in-key";
+function ymWebOn(){ try{ return localStorage.getItem("yuglife_ym_web")!=="off"; }catch(e){ return true; } }
+function ymAiOn(){ try{ return localStorage.getItem("yugmind-ai")!=="off"; }catch(e){ return true; } }
+function ymStat(m){ const e=document.getElementById("ymMstat"); if(e) e.textContent=m||""; }
+function ymMenuPaint(){
+  const w=document.getElementById("ymWebTog"); if(w) w.textContent="\u{1F310} Web search: "+(ymWebOn()?"On":"Off");
+  const g=document.getElementById("ymAiTog"); if(g) g.textContent="\u2601\uFE0F Cloud AI: "+(ymAiOn()?"On":"Off");
+  const d=document.getElementById("ymDarkTog"); if(d) d.textContent="\u{1F319} "+(document.body.dataset.theme==="dark"?"On":"Off");
+}
+function ymWebToggle(){ try{ localStorage.setItem("yuglife_ym_web", ymWebOn()?"off":"on"); }catch(e){} ymMenuPaint(); }
+function ymAiToggle(){ try{ localStorage.setItem("yugmind-ai", ymAiOn()?"off":"on"); }catch(e){} ymMenuPaint(); }
+function ymDarkToggle(){
+  const on = document.body.dataset.theme==="dark";
+  theme = on ? "light" : "dark";
+  document.body.dataset.theme = theme;
+  try{ localStorage.setItem("yugmind-dark", theme==="dark"?"1":"0"); }catch(e){}
+  const sel=document.getElementById("setTheme"); if(sel) sel.value=theme;
+  saveAll(); ymMenuPaint();
+}
+function ymB64(u8){ let s=""; for(let i=0;i<u8.length;i+=8192) s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(s); }
+function ymFromB64(b){ const s=atob(b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+async function ymBkKey(pass,salt,iter){ const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]); return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:iter},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]); }
+async function ymBackup(){
+  try{
+    if(!chat.length){ ymStat("There is no chat to back up yet."); return; }
+    if(!(window.crypto && crypto.subtle)){ ymStat("This browser cannot make an encrypted backup."); return; }
+    const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await ymBkKey(YM_BK_SECRET,salt,YM_BK_ITER);
+    const payload={ chat: chat.map(function(m){ return {who: m.role==="user"?"me":"bot", text: m.text}; }),
+      set:{ lang:(window.YM&&YM.lang)?YM.lang():null, dark: document.body.dataset.theme==="dark", web: ymWebOn(), ai: ymAiOn() }, at: Date.now() };
+    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+    const file={app:"yugmind-ai-backup",v:1,kdf:"PBKDF2-SHA256",iter:YM_BK_ITER,salt:ymB64(salt),iv:ymB64(iv),ct:ymB64(new Uint8Array(ct))};
+    download("yugmind-backup-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify(file));
+    ymStat("Backup downloaded.");
+  }catch(e){ ymStat("The backup could not be made."); }
+}
+async function ymRestore(file){
+  try{
+    let o; try{ o=JSON.parse(await file.text()); }catch(e){ ymStat("That file could not be restored."); return; }
+    if(!o||o.app!=="yugmind-ai-backup"||o.v!==1||!o.salt||!o.iv||!o.ct||!(o.iter>=1000&&o.iter<=2000000)){ ymStat("That file could not be restored."); return; }
+    let pl; try{ const key=await ymBkKey(YM_BK_SECRET, ymFromB64(o.salt), o.iter); pl=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ymFromB64(o.iv)},key,ymFromB64(o.ct)))); }catch(e){ ymStat("That file could not be restored."); return; }
+    if(!pl||!Array.isArray(pl.chat)){ ymStat("That file could not be restored."); return; }
+    chat = pl.chat.map(function(m){ return {role: (m.role==="user"||m.who==="me")?"user":"ai", text: String(m.text||"")}; }).filter(function(m){ return m.text; });
+    saveAll(); renderChat();
+    const st=pl.set||{};
+    try{
+      localStorage.setItem("yuglife_ym_web", st.web===false?"off":"on");
+      localStorage.setItem("yugmind-ai", st.ai===false?"off":"on");
+      const sel=document.getElementById("ymLang");
+      if(st.lang && sel){ let has=false; for(let i=0;i<sel.options.length;i++){ if(sel.options[i].value===st.lang) has=true; } if(has){ sel.value=st.lang; sel.dispatchEvent(new Event("change")); } }
+    }catch(e){}
+    ymMenuPaint(); ymStat("Backup restored.");
+  }catch(e){ ymStat("That file could not be restored."); }
+}
+function ymClearChat(){ chat=[]; try{ YM.clearChat(); }catch(e){} saveAll(); renderChat(); ymStat("Chat cleared."); }
+(function(){
+  const q=function(id){ return document.getElementById(id); };
+  if(q("ymWebTog")) q("ymWebTog").onclick=ymWebToggle;
+  if(q("ymAiTog")) q("ymAiTog").onclick=ymAiToggle;
+  if(q("ymDarkTog")) q("ymDarkTog").onclick=ymDarkToggle;
+  if(q("ymBkDl")) q("ymBkDl").onclick=function(){ ymStat(""); ymBackup(); };
+  if(q("ymBkRs")) q("ymBkRs").onclick=function(){ const f=q("ymBkFile"); if(f) f.click(); };
+  if(q("ymBkFile")) q("ymBkFile").onchange=function(e){ const f=e.target.files[0]; e.target.value=""; if(f) ymRestore(f); };
+  if(q("ymClear")) q("ymClear").onclick=function(){ ymClearChat(); };
+  ymMenuPaint();
+})();
 // Settings / currency / theme
 function setCurrencyUI(){ currency = document.getElementById("setCurrency").value; saveAll(); renderDashboard(); renderFinance(); }
 function setThemeUI(){ theme = document.getElementById("setTheme").value; document.body.dataset.theme = theme; saveAll(); }
@@ -443,7 +511,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
     try{ localStorage.removeItem("yuglife_chat"); }catch(e){} if(a!==null) YM.saveChat(chat); renderChat(); }).catch(function(){ try{ localStorage.removeItem("yuglife_chat"); }catch(e){} });
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
-const APP_VER="2.8.1";
+const APP_VER="2.8.2";
 function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
