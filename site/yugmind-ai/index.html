@@ -21,7 +21,6 @@ header h1{font-size:18px;margin:0;line-height:1.1}
 header small{opacity:.85;font-size:12px}
 header .sp{flex:1}
 header a,header button{white-space:nowrap;color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:8px;padding:7px 10px;font-size:13px;text-decoration:none;cursor:pointer}
-nav{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line)}
 nav button{flex:1;padding:12px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer}
 nav button.on{color:var(--accent);border-bottom-color:var(--accent)}
 main{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -66,45 +65,17 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
   <button id="theme" type="button" aria-label="Toggle dark mode">🌙</button>
   <a href="../">YugTools</a>
 </header>
-<nav>
-  <button class="on" data-t="chat">💬 Chat</button>
-  <button data-t="calc">🧮 Calculator</button>
-  <button data-t="rech">📱 Recharge</button>
-</nav>
 <main>
 <section id="chat" class="on">
   <div id="msgs" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
-  <div class="note" id="privnote">General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). The calculator and recharge tab run on your phone only. Do not type private information.</div>
+  <div class="note" id="privnote">General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). Maths and recharge help run on your phone only. Do not type private information.</div>
   <form id="f" autocomplete="off">
     <input id="q" type="text" placeholder="Type here, e.g. 25*4+10" enterkeyhint="send" aria-label="Type your message">
     <button type="submit">Send</button>
   </form>
 </section>
 
-<section id="calc">
-  <div class="pane">
-    <div id="disp"><input id="expr" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Calculator"><div id="res"></div></div>
-    <div class="keys" id="keys"></div>
-    <p class="note">This calculator does exact maths and never guesses. You can also type in chat, for example "18% of 1500".</p>
-  </div>
-</section>
-
-<section id="rech">
-  <div class="pane">
-    <div class="card warn"><h3>Please note</h3><p>I cannot recharge for you. The buttons below open the operator's <b>official</b> site. Enter your number there, choose a plan and pay by UPI or card. Never share an OTP or UPI PIN with anyone.</p></div>
-    <div class="grid2">
-      <div class="card"><h3>Jio</h3><a class="btn" target="_blank" rel="noopener" href="https://www.jio.com/selfcare/recharge/mobility/">Recharge now</a></div>
-      <div class="card"><h3>Airtel</h3><a class="btn" target="_blank" rel="noopener" href="https://www.airtel.in/recharge-online">Recharge now</a></div>
-      <div class="card"><h3>Vi</h3><a class="btn" target="_blank" rel="noopener" href="https://www.myvi.in/prepaid/online-recharge">Recharge now</a></div>
-      <div class="card"><h3>BSNL</h3><a class="btn" target="_blank" rel="noopener" href="https://www.bsnl.co.in/">Recharge now</a></div>
-    </div>
-    <div class="card"><h3>Recharge steps</h3>
-      <p>1. Tap your operator's button.<br>2. Enter your 10 digit mobile number.<br>3. Choose a plan (check data, validity and price).<br>4. Pay by UPI or card.<br>5. You get an SMS within a few minutes. If not, check "Recharge history" in the operator's app.</p></div>
-    <div class="card"><h3>How to pick a cheaper plan</h3>
-      <p>Divide the price by the validity in days (type <i>"299/28"</i> in chat). The plan with the lowest daily cost that still gives the data you need is the best one.</p></div>
-  </div>
-</section>
 </main>
 
 <script>
@@ -206,7 +177,7 @@ function brainRecharge(t){
   if(/recharge|rechrge|top.?up|plan/.test(l)){
     const op=[["jio","Jio","https://www.jio.com/selfcare/recharge/mobility/"],["airtel","Airtel","https://www.airtel.in/recharge-online"],["vi","Vi","https://www.myvi.in/prepaid/online-recharge"],["vodafone","Vi","https://www.myvi.in/prepaid/online-recharge"],["idea","Vi","https://www.myvi.in/prepaid/online-recharge"],["bsnl","BSNL","https://www.bsnl.co.in/"]].find(o=>new RegExp("\\b"+o[0]+"\\b").test(l));
     if(op) return {html:true,text:op[1]+" ka recharge official site par hota hai: <a href=\""+op[2]+"\" target=\"_blank\" rel=\"noopener\">"+op[1]+" recharge page kholo</a>.\nWahan mobile number daaliye, plan chuniye aur UPI/card se pay kijiye. Main khud recharge nahin kar sakta. OTP ya UPI PIN kisi ko mat batayiye."};
-    return {html:true,text:"Main khud recharge nahin kar sakta, par official page tak pahuncha deta hoon. Operator chuniye: Jio, Airtel, Vi ya BSNL (upar \"Recharge\" tab mein buttons hain), ya chat mein likhiye \"jio recharge\".\nSasta plan chunne ke liye price ko validity se bhaag dijiye, jaise 299/28."};
+    return {html:true,text:"Main khud recharge nahin kar sakta, par official page tak pahuncha deta hoon. Operator chuniye: <a href=\"https://www.jio.com/selfcare/recharge/mobility/\" target=\"_blank\" rel=\"noopener\">Jio</a>, <a href=\"https://www.airtel.in/recharge-online\" target=\"_blank\" rel=\"noopener\">Airtel</a>, <a href=\"https://www.myvi.in/prepaid/online-recharge\" target=\"_blank\" rel=\"noopener\">Vi</a>, <a href=\"https://www.bsnl.co.in/\" target=\"_blank\" rel=\"noopener\">BSNL</a>.\nSteps: operator ki site kholiye, 10 digit number daaliye, plan chuniye (data, validity, price dekhiye) aur UPI/card se pay kijiye. OTP ya UPI PIN kisi ko mat batayiye.\nSasta plan chunne ke liye price ko validity se bhaag dijiye, jaise 299/28."};
   }
   return null;
 }
@@ -291,10 +262,10 @@ const FAQ=[
 function brainFaq(t){ const l=t.toLowerCase(); for(const [re,ans] of FAQ) if(re.test(l)) return ans; return null; }
 
 /* ---------- Cloud AI mode (bina API key, Pollinations ki free anonymous service) ----------
-   Sirf un sawalon ke liye jo upar ke rules se hal nahin hue. Calculator/recharge phone par hi rehte hain.
+   Sirf un sawalon ke liye jo upar ke rules se hal nahin hue. Calculator/recharge phone par hi rehte hain (chat mein).
    Free limit: har IP se 45 second mein 1 jawab. Fail ho to purana canned jawab chalta hai. */
 const AI_URL="https://text.pollinations.ai/openai";
-const AI_SYSTEM="Tum YugMind AI ho, YugTools ka Hinglish assistant. Tumhara naam hamesha YugMind AI hai; kabhi apna koi aur naam, company ya model ka naam mat batao. Jawab usi bhasha aur script mein do jisme user ne poocha: Hinglish (Roman script mein Hindi, jaise 'main kal market jaunga') ho to Hinglish, Devanagari Hindi ho to Devanagari Hindi, English ho to English. Jawab chhote, saaf aur sahi rakho (max 5-6 line). Agar kisi baat ka pakka pata na ho to seedha bolo ki pakka nahin pata, andaza mat lagao. Taaza khabar, rate ya live jaankari ke liye bolo ki tumhare paas live data nahin hai. Calculation aur recharge ke liye user ko upar ke Calculator aur Recharge tabs use karne ko kaho.";
+const AI_SYSTEM="Tum YugMind AI ho, YugTools ka Hinglish assistant. Tumhara naam hamesha YugMind AI hai; kabhi apna koi aur naam, company ya model ka naam mat batao. Jawab usi bhasha aur script mein do jisme user ne poocha: Hinglish (Roman script mein Hindi, jaise 'main kal market jaunga') ho to Hinglish, Devanagari Hindi ho to Devanagari Hindi, English ho to English. Jawab chhote, saaf aur sahi rakho (max 5-6 line). Agar kisi baat ka pakka pata na ho to seedha bolo ki pakka nahin pata, andaza mat lagao. Taaza khabar, rate ya live jaankari ke liye bolo ki tumhare paas live data nahin hai. Calculation ke liye user ko seedha chat mein likhne ko kaho (jaise 25*4+10 ya 1500 ka 18%), aur recharge ke liye chat mein 'jio recharge' jaisa likhne ko kaho.";
 const AI_GAP_MS=46000;
 let aiLast=0;
 const SENSITIVE=/\b(otp|password|passcode|cvv|pin|aadhaar|aadhar|pan)\b|\b\d{9,}\b/i;
@@ -462,10 +433,6 @@ const CH=[["What is your name?","Tumhara naam kya hai?"],["25*4+10","25*4+10"],[
 CH.forEach(c=>{const b=document.createElement("button"); b.type="button"; b.textContent=c[0]; b.onclick=()=>send(c[1]); $("#chips").appendChild(b);});
 add("bot","Hello! I am "+BOT_NAME+". 👋\nMaths, percentages, EMI, unit conversion and recharge links work on your phone. Other questions use a free cloud AI (no API key needed, one answer every 45 seconds). For news, rates or scores I also search the web and show source links. You can chat in Hinglish, Hindi or English.");
 
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
-  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));
-});
 $("#theme").onclick=()=>{document.body.classList.toggle("dark"); try{localStorage.setItem("yugmind-dark",document.body.classList.contains("dark")?"1":"0");}catch(e){}};
 try{ if(localStorage.getItem("yugmind-dark")==="1") document.body.classList.add("dark"); }catch(e){}
 function aiOn(){ try{ return localStorage.getItem("yugmind-ai")!=="off"; }catch(e){ return true; } }
@@ -475,27 +442,6 @@ function paintWeb(){ $("#webtog").textContent="🌐 "+(webOn()?"ON":"OFF"); }
 $("#webtog").onclick=()=>{ try{ localStorage.setItem("yugmind-web",webOn()?"off":"on"); }catch(e){} paintWeb(); };
 paintWeb(); paintAi();
 
-/* ---------- Calculator tab ---------- */
-const ex=$("#expr"), rs=$("#res");
-const KEYS=["C","(",")","⌫","7","8","9","÷","4","5","6","×","1","2","3","-","0",".","%","+","√","^","ANS","="];
-let lastAns="";
-function showRes(){ try{ if(!ex.value.trim()){rs.textContent="";return;} const v=calcEval(ex.value.replace(/√/g,"sqrt")); rs.textContent="= "+fmt(v); lastAns=String(v);}catch(e){rs.textContent="";} }
-KEYS.forEach(k=>{
-  const b=document.createElement("button"); b.type="button"; b.textContent=k;
-  if("÷×-+%^√".includes(k)) b.className="op"; if(k==="=") b.className="eq";
-  b.onclick=()=>{
-    if(k==="C") ex.value="";
-    else if(k==="⌫") ex.value=ex.value.slice(0,-1);
-    else if(k==="ANS") ex.value+=lastAns;
-    else if(k==="√") ex.value+="sqrt(";
-    else if(k==="="){ try{ const v=calcEval(ex.value); ex.value=String(Math.round(v*1e10)/1e10); rs.textContent=""; lastAns=ex.value; }catch(e){ rs.textContent="Invalid expression"; } return; }
-    else ex.value+=k;
-    showRes();
-  };
-  $("#keys").appendChild(b);
-});
-ex.addEventListener("input",showRes);
-ex.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); try{ const v=calcEval(ex.value); ex.value=String(Math.round(v*1e10)/1e10); rs.textContent=""; }catch(x){ rs.textContent="Invalid expression"; } }});
 </script>
 </body>
 </html>
