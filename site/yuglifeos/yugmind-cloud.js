@@ -26,7 +26,7 @@ async function callLLM(msgs){
 }
 var LANGS=[["en","English","English"],["hi","हिन्दी","Hindi"],["bn","বাংলা","Bengali"],["mr","मराठी","Marathi"],["ta","தமிழ்","Tamil"],["te","తెలుగు","Telugu"],["gu","ગુજરાતી","Gujarati"]];
 const I18N={
-en:{fu:"Before you start: for general questions, your message is sent to a free cloud AI (Pollinations), along with up to your last 8 ordinary messages from this chat for context. News and rate questions also go to Jina Reader and DuckDuckGo. Messages that look private (OTP, password, PIN, long numbers) are never sent and never used as context. Please do not type private details.",fuok:"I understand",
+en:{fu:"Before you start: for general questions, your message is sent to a free cloud AI (Pollinations), along with up to your last 8 ordinary messages from this chat for context. News and rate questions also go to Jina Reader and DuckDuckGo. Messages that look private (OTP, password, PIN, long numbers) are never sent and never used as context. For analysis questions (like why spending went up) a numbers-only summary of your YugLife tools goes with it - never names, phone numbers, note text, PINs or Vault. Please do not type private details.",fuok:"I understand",
  sub:"Your AI assistant",ph:"Type here, e.g. 25*4+10",send:"Send",think:"Thinking...",greet:"Hello, I am YugMind AI, at your service. Please tell me how I can help you.",
  priv:"General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). Maths and recharge help run on your phone only. Do not type private information.",
  nohist:"Chat history is saved only in this browser on this device (no server), encrypted with AES-256-GCM. The key stays in this browser. This protects the stored data, but anyone using this phone with this page open can still read the chat. Use Clear chat to delete it. Clearing browser data also deletes it.",nosave:"Saving chat is not available in this browser (no secure storage), so this chat is not saved.",clear:"Clear chat",bkdl:"Download backup",bkrs:"Restore backup",bknote:"The backup is a JSON file encrypted (AES-256-GCM) with a key built into this app. This only hides the content from casual readers, a technical person can still open it. Do not share the file with anyone.",ppnew:"Choose a passphrase for this backup (at least 6 characters). If you forget it, the backup cannot be recovered.",ppask:"Enter the passphrase of this backup.",ppagain:"Repeat the passphrase",ppshort:"The passphrase must be at least 6 characters.",ppmis:"The passphrases do not match.",bkok:"Backup downloaded.",rsok:"Chat restored from backup.",rsbad:"Could not open the backup. The passphrase is wrong or the file is damaged.",bknone:"There is no chat to back up yet.",ok:"OK",cancel:"Cancel",dark:"Dark mode",menu:"Menu",ppph:"Passphrase",cloud:"Cloud AI",webs:"Web search",on:"On",off:"Off",ainfo:"Info and settings",alang:"Language",atheme:"Toggle dark mode",ahome:"YugTools home",
@@ -36,7 +36,7 @@ en:{fu:"Before you start: for general questions, your message is sent to a free 
  fromweb:"From the web",fromwiki:"Web search failed, answer is from Wikipedia",source:"Source",caveat:"(Web content can be wrong or outdated. Please open the source to check.)",
  sorry:"Sorry, I do not have a reliable answer to this, and I would rather not guess. 🙏\nFor this question you can {g}.",g:"search on Google",err:"Something went wrong. Please try again.",
  rcIntro:"I cannot recharge for you, but I can take you to the official pages. Choose your operator:",rcSteps:"Open the operator's site, enter your 10 digit number, choose a plan (check data, validity and price) and pay by UPI or card. Never share an OTP or UPI PIN."},
-hi:{fu:"शुरू करने से पहले: सामान्य सवालों में आपका संदेश एक मुफ़्त क्लाउड AI (Pollinations) को भेजा जाता है, साथ में संदर्भ के लिए इस चैट के पिछले 8 तक सामान्य संदेश भी जाते हैं। खबर और रेट के सवाल Jina Reader और DuckDuckGo तक भी जाते हैं। निजी लगने वाले संदेश (OTP, पासवर्ड, PIN, लंबे नंबर) कभी नहीं भेजे जाते और संदर्भ में भी नहीं जुड़ते। कृपया निजी जानकारी न लिखें।",fuok:"समझ गया",
+hi:{fu:"शुरू करने से पहले: सामान्य सवालों में आपका संदेश एक मुफ़्त क्लाउड AI (Pollinations) को भेजा जाता है, साथ में संदर्भ के लिए इस चैट के पिछले 8 तक सामान्य संदेश भी जाते हैं। खबर और रेट के सवाल Jina Reader और DuckDuckGo तक भी जाते हैं। निजी लगने वाले संदेश (OTP, पासवर्ड, PIN, लंबे नंबर) कभी नहीं भेजे जाते और संदर्भ में भी नहीं जुड़ते। विश्लेषण वाले सवालों में आपके YugLife टूल का सिर्फ़़ नंबरों वाला सारांश साथ जाता है - नाम, फ़ोन नंबर, नोट का टेक्स्ट, PIN या Vault कभी नहीं। कृपया निजी जानकारी न लिखें।",fuok:"समझ गया",
  sub:"आपका AI सहायक",ph:"यहाँ लिखिए, जैसे 25*4+10",send:"भेजें",think:"सोच रहा हूँ...",greet:"नमस्ते, मैं YugMind AI हूँ। आपकी सेवा में उपस्थित हूँ, कृपया बताइए मैं आपकी क्या सेवा कर सकता हूँ?",
  priv:"सामान्य सवाल एक मुफ़्त क्लाउड AI (Pollinations) को भेजे जाते हैं। खबर और रेट वाले सवाल वेब सर्च (Jina Reader और DuckDuckGo) से भी गुज़रते हैं। गणित और रिचार्ज की मदद आपके फ़ोन पर ही चलती है। कृपया निजी जानकारी न लिखें।",
  nohist:"चैट इतिहास सिर्फ़ इसी डिवाइस के ब्राउज़र में सेव होता है (किसी सर्वर पर नहीं) और AES-256-GCM से एन्क्रिप्ट रहता है। चाबी इसी ब्राउज़र में रहती है। यह सेव किए हुए डेटा को सुरक्षित रखता है, पर इस फ़ोन पर यह पेज खोलने वाला कोई भी चैट पढ़ सकता है। मिटाने के लिए “चैट साफ़ करें” दबाइए। ब्राउज़र का डेटा मिटाने पर भी चैट मिट जाती है।",nosave:"इस ब्राउज़र में चैट सेव करना उपलब्ध नहीं है (सुरक्षित स्टोरेज नहीं है), इसलिए यह चैट सेव नहीं होगी।",clear:"चैट साफ़ करें",bkdl:"बैकअप डाउनलोड करें",bkrs:"बैकअप से रिस्टोर करें",bknote:"बैकअप एक JSON फ़ाइल है, जो इस ऐप में बनी चाबी से (AES-256-GCM) एन्क्रिप्ट होती है। इससे सामान्य व्यक्ति उसे नहीं पढ़ पाएगा, पर जानकार व्यक्ति खोल सकता है। यह फ़ाइल किसी को न दें।",ppnew:"इस बैकअप के लिए पासफ़्रेज़ चुनिए (कम से कम 6 अक्षर)। भूल गए तो बैकअप वापस नहीं मिलेगा।",ppask:"इस बैकअप की पासफ़्रेज़ डालिए।",ppagain:"पासफ़्रेज़ दोबारा लिखिए",ppshort:"पासफ़्रेज़ कम से कम 6 अक्षर की होनी चाहिए।",ppmis:"दोनों पासफ़्रेज़ मेल नहीं खाते।",bkok:"बैकअप डाउनलोड हो गया।",rsok:"बैकअप से चैट वापस आ गई।",rsbad:"बैकअप नहीं खुल सका। पासफ़्रेज़ गलत है या फ़ाइल खराब है।",bknone:"अभी बैकअप के लिए कोई चैट नहीं है।",ok:"ठीक है",cancel:"रद्द करें",dark:"डार्क मोड",menu:"मेन्यू",ppph:"पासफ़्रेज़",cloud:"क्लाउड AI",webs:"वेब सर्च",on:"चालू",off:"बंद",ainfo:"जानकारी और सेटिंग",alang:"भाषा",atheme:"डार्क मोड बदलें",ahome:"YugTools होम",
@@ -187,31 +187,32 @@ async function webAnswer(text){
   return {plain:r.text,links:links,text:r.text+"\n\n🌐 "+(wiki?t("fromwiki")+". ":t("fromweb")+". ")+t("source")+":\n"+t("caveat")};
 }
 var cloudHist=[];
-async function plainAI(text){
+async function plainAI(text,ctx){
   var msgs=[{role:"system",content:sysP()}];
   cloudHist.filter(function(m){return !SENSITIVE.test(m.text);}).slice(-8).forEach(function(m){ msgs.push({role:m.who==="me"?"user":"assistant",content:m.text.slice(0,400)}); });
-  msgs.push({role:"user",content:text.slice(0,600)});
+  if(ctx){ msgs.push({role:"user",content:("YugLife OS data summary (numbers only, from my phone):\n"+ctx+"\n\nIs summary ko analyse karke mera sawaal ka seedha jawab do aur kaam ki salah do.\n\nSawaal: "+text).slice(0,1800)}); }
+  else msgs.push({role:"user",content:text.slice(0,600)});
   return callLLM(msgs);
 }
 function waitMsg(){ var w=AI_GAP_MS-(Date.now()-aiLast); return w>0?t("wait").replace("{n}",Math.ceil(w/1000)):null; }
-async function ask(text){
+async function ask(text,ctx){
   text=String(text||"").trim();
   if(SENSITIVE.test(text)) return {text:t("sens")};
   if(!fuAck()) return {ack:true,text:t("fu")};
   var w=waitMsg(); if(w) return {text:w};
   var plain=null, out=null;
-  if(webOn() && wantsWeb(text)){
+  if(!ctx && webOn() && wantsWeb(text)){
     var why="";
     try{ var r=await webAnswer(text); if(typeof r==="string") return {text:r}; plain=r.plain; out={text:r.text,links:r.links}; }
     catch(e){ aiLast=0; why=(e&&e.message)||"net"; }
     if(!out){
       var w2=waitMsg(); if(w2) return {text:w2};
-      var r0=await plainAI(text);
+      var r0=await plainAI(text,ctx);
       if(r0&&r0.text){ plain=r0.text; out={text:t("webfail").replace("{why}",why)+(why==="blocked"?t("blocked"):"")+"\n"+r0.text}; }
       else return {text:r0&&r0.busy?t("busy"):t("err")};
     }
   } else {
-    var r1=await plainAI(text);
+    var r1=await plainAI(text,ctx);
     if(r1&&r1.busy) return {text:t("busy")};
     if(!(r1&&r1.text)) return {text:t("err")};
     plain=r1.text; out={text:r1.text};
