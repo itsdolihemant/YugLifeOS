@@ -50,6 +50,9 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
 .keys button{padding:15px 0;font-size:19px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;cursor:pointer}
 .keys button.op{background:var(--bot);color:var(--accent);font-weight:700}
 .keys button.eq{background:var(--accent);color:#fff;font-weight:700}
+header .lg{padding:0!important;background:none!important;display:flex;flex:none}
+#info,#theme{flex:none}
+@media(max-width:480px){header a.home{display:none}}
 @media(max-width:430px){header small{display:none}header{gap:5px;padding:10px 8px}header a,header button{padding:7px 8px;font-size:12px}header h1{font-size:16px}header h1{white-space:nowrap}header .logo{flex:none}}
 #infobox{flex:none;background:var(--card);color:var(--text);border-bottom:1px solid var(--line);padding:10px 14px;font-size:13.5px;line-height:1.45}
 #infobox[hidden]{display:none}
@@ -60,14 +63,14 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
 </head>
 <body>
 <header>
-  <img class="logo" src="../yuglifeos/logo-256.webp" alt="YugLife OS logo" width="38" height="38">
+  <a href="../" class="lg" aria-label="YugTools home"><img class="logo" src="../yuglifeos/logo-256.webp" alt="YugLife OS logo" width="38" height="38"></a>
   <div><h1>YugMind AI</h1><small>Your AI assistant</small></div>
   <div class="sp"></div>
   <button id="aitog" type="button" aria-label="Toggle cloud AI">☁️ AI: ON</button>
   <button id="webtog" type="button" aria-label="Toggle web search">🌐 ON</button>
   <button id="info" type="button" aria-label="Privacy information" aria-expanded="false">i</button>
   <button id="theme" type="button" aria-label="Toggle dark mode">🌙</button>
-  <a href="../">YugTools</a>
+  <a class="home" href="../">YugTools</a>
 </header>
 <div id="infobox" hidden>General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). Maths and recharge help run on your phone only. Do not type private information.<br><br>Chat history is not saved anywhere. It stays only in this page until you close it.</div>
 <main>
