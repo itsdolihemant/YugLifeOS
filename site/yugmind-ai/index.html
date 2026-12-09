@@ -51,6 +51,8 @@ form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;pa
 .keys button.op{background:var(--bot);color:var(--accent);font-weight:700}
 .keys button.eq{background:var(--accent);color:#fff;font-weight:700}
 header .lg{padding:0!important;background:none!important;display:flex;flex:none}
+header a.bk{flex:none;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.26);font-weight:600}
+@media(max-width:430px){header a.bk{padding:6px 7px;font-size:12px}}
 @media(max-width:480px){header a.home{display:none}}
 @media(max-width:430px){header small{display:none}header{gap:5px;padding:10px 8px}header a,header button{padding:7px 8px;font-size:12px}header h1{font-size:16px}header h1{white-space:nowrap}header .logo{flex:none}}
 header{position:sticky;top:0}
@@ -72,6 +74,8 @@ header{position:sticky;top:0}
   <button id="menubtn" type="button" aria-expanded="false" data-al="menu">&#9776;</button>
   <a href="../" class="lg" data-al="ahome"><img class="logo" src="../yuglifeos/logo-256.webp" alt="YugLife OS logo" width="38" height="38"></a>
   <div class="ttl"><h1>YugMind AI</h1><small data-i="sub"></small></div>
+  <span class="sp"></span>
+  <a class="bk" href="../yuglifeos/" title="Back to YugLife OS" aria-label="Back to YugLife OS">&#8592; YugLife OS</a>
   <div id="infobox" hidden>
     <div class="mi"><span data-i="webs"></span><button id="webtog" type="button"></button></div>
     <div class="mi"><span data-i="cloud"></span><button id="aitog" type="button"></button></div>
@@ -165,8 +169,20 @@ function brainName(t){
 }
 function brainGreet(t){
   const l=t.toLowerCase().trim();
-  if(/^(hi+|hello+|hey+|hlo|namaste|namaskar|ram ram|salam|good (morning|afternoon|evening|night)|suprabhat|shubh ratri|kaise ho|kese ho|kya haal|how are you)\b/.test(l))
-    return "Namaste! Main "+BOT_NAME+" hoon. Bataiye, kya madad karoon? Calculation, recharge ya koi sawal poochh sakte hain.";
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+  if(/^(kaise ho|kese ho|kaise hain|kaisi ho|kaise hai|kya haal( hai| chaal)?|kaisa hai|kya chal raha|how are you|how r u|how are u|whats up|what's up)\b/.test(l))
+    return pick([
+      "Main badhiya hoon, shukriya! Aap kaise hain? 🙂",
+      "Bilkul theek hoon! Aapka din kaisa chal raha hai?",
+      "Main mazey mein hoon. Aap bataiye, kya chal raha hai?"
+    ]);
+  if(/^(hi+|hello+|hey+|hlo|namaste|namaskar|ram ram|salam|good (morning|afternoon|evening|night)|suprabhat|shubh ratri)\b/.test(l))
+    return pick([
+      "Namaste! Main "+BOT_NAME+" hoon. Poochhiye kuch bhi: sawal, calculation ya recharge, sab kar sakta hoon.",
+      "Hello! Kaise madad karoon? Koi sawal ho, hisaab ho ya recharge, bataiye.",
+      "Hi! Main "+BOT_NAME+" hoon. Aaj kya jaanna hai?",
+      "Namaste! Bataiye kya chahiye: koi jaankari, calculation ya recharge?"
+    ]);
   if(/^(thanks|thank you|thnx|shukriya|dhanyavad|dhanyawad|shukriya)/.test(l)) return "Koi baat nahin! Aur kuch chahiye to bataiye. 🙂";
   if(/^(bye|alvida|tata|good ?bye|ok bye)/.test(l)) return "Alvida! Phir milenge. 👋";
   return null;
