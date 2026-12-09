@@ -22,10 +22,13 @@
 #view-assistant .ymhead small{display:block;opacity:.85;font-size:12px}
 #view-assistant .ymhead .sp{flex:1}
 #view-assistant .ymhead .ymbk{white-space:nowrap;color:#fff;background:rgba(255,255,255,.26);border:0;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;cursor:pointer}
-#view-assistant .ymmenu{position:absolute;top:58px;left:10px;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 10px 24px rgba(15,23,42,.18);display:flex;flex-direction:column;gap:8px;min-width:240px}
-#view-assistant .ymmenu .ymrow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text)}
-#view-assistant .ymmenu select{flex:1;min-width:0;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px}
-#view-assistant .ymmenu .ymback2{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:8px;font-size:13px;font-weight:600;cursor:pointer}
+#view-assistant .ymmenu{position:absolute;top:58px;left:8px;right:8px;z-index:40;max-width:430px;max-height:calc(100% - 74px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 12px 10px;box-shadow:0 10px 24px rgba(15,23,42,.18)}
+#view-assistant .ymmenu .mi{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--text)}
+#view-assistant .ymmenu .mi.wrap{justify-content:flex-start;flex-wrap:wrap;gap:8px}
+#view-assistant .ymmenu .mi button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:7px 12px;font-size:13.5px;font-weight:600;cursor:pointer}
+#view-assistant .ymmenu .mi select{padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13.5px}
+#view-assistant #ymMstat{margin:8px 0 0;font-weight:600;color:var(--ym-a);font-size:13px}
+#view-assistant .ymmenu .mnote{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
 #view-assistant .ymchat{display:flex;flex-direction:column;flex:1;min-height:0}
 #view-assistant #chatBox{flex:1;max-height:none;min-height:0;background:var(--bg);border:0;border-radius:0;padding:12px;gap:8px}
 #view-assistant .msg{border-radius:14px;padding:9px 12px;max-width:88%;font-size:14px;line-height:1.45;word-break:break-word}
@@ -286,8 +289,15 @@
       <button class="ymbk" type="button" onclick="closeAIScreen()">← YugLife OS</button>
     </header>
     <div id="ymMenu" class="ymmenu" style="display:none">
-      <div class="ymrow"><span>AI reply language</span><select id="ymLang" aria-label="AI reply language"></select></div>
-      <button class="ymback2" type="button" onclick="closeAIScreen()">← Back to YugLife OS</button>
+      <div class="mi"><span>Web search</span><button type="button" id="ymWebTog">🌐 Web search: On</button></div>
+      <div class="mi"><span>Cloud AI</span><button type="button" id="ymAiTog">☁️ Cloud AI: On</button></div>
+      <div class="mi"><span>Dark mode</span><button type="button" id="ymDarkTog">🌙 Off</button></div>
+      <div class="mi"><span>Language</span><select id="ymLang" aria-label="AI reply language"></select></div>
+      <div class="mi wrap"><button type="button" id="ymBkDl">Download backup</button><button type="button" id="ymBkRs">Restore backup</button><input type="file" id="ymBkFile" accept=".json,application/json" hidden></div>
+      <div class="mi wrap"><button type="button" id="ymClear">Clear chat</button></div>
+      <p id="ymMstat" aria-live="polite"></p>
+      <p class="mnote">General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). Your YugLife data (finance, duty, tasks, notes) stays on your phone; only the question you type for a general answer goes out. Do not type private information.</p>
+      <p class="mnote">Chat history is saved only in this browser on this device (no server), encrypted with AES-256-GCM. The key stays in this browser. This protects the stored data, but anyone using this phone with this page open can still read the chat. Use Clear chat to delete it. Clearing browser data also deletes it.</p>
     </div>
     <div class="ymchat" id="chatMode" onclick="var m=document.getElementById('ymMenu');if(m)m.style.display='none'">
       <div id="chatBox"></div>
