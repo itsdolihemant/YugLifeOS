@@ -9,6 +9,36 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<style id="ymskin">
+/* YugMind AI inside YugLife OS: same look as the standalone YugMind AI page */
+#view-assistant{--ym-a:#4f46e5;--ym-a2:#7c3aed;--ym-bot:#e8ebff}
+#view-assistant.active{padding:0;background:var(--bg)}
+#view-assistant .ymhead{flex:none;position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--ym-a),var(--ym-a2));color:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px}
+#view-assistant .ymhead .ymhbtn{color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:8px;padding:7px 10px;font-size:17px;line-height:1;cursor:pointer}
+#view-assistant .ymhead .ymlogo{display:flex;flex:none;padding:0;background:none;text-decoration:none}
+#view-assistant .ymhead .ymlogo img{width:38px;height:38px;border-radius:10px;background:#fff;object-fit:contain;flex:none}
+#view-assistant .ymhead .ymttl{min-width:0}
+#view-assistant .ymhead h1{font-size:18px;margin:0;line-height:1.1;color:#fff}
+#view-assistant .ymhead small{display:block;opacity:.85;font-size:12px}
+#view-assistant .ymhead .sp{flex:1}
+#view-assistant .ymhead .ymbk{white-space:nowrap;color:#fff;background:rgba(255,255,255,.26);border:0;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;cursor:pointer}
+#view-assistant .ymmenu{position:absolute;top:58px;left:10px;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 10px 24px rgba(15,23,42,.18);display:flex;flex-direction:column;gap:8px;min-width:240px}
+#view-assistant .ymmenu .ymrow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text)}
+#view-assistant .ymmenu select{flex:1;min-width:0;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px}
+#view-assistant .ymmenu .ymback2{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:8px;font-size:13px;font-weight:600;cursor:pointer}
+#view-assistant .ymchat{display:flex;flex-direction:column;flex:1;min-height:0}
+#view-assistant #chatBox{flex:1;max-height:none;min-height:0;background:var(--bg);border:0;border-radius:0;padding:12px;gap:8px}
+#view-assistant .msg{border-radius:14px;padding:9px 12px;max-width:88%;font-size:14px;line-height:1.45;word-break:break-word}
+#view-assistant .msg.user{background:var(--ym-a);color:#fff;border-bottom-right-radius:5px}
+#view-assistant .msg.ai{background:var(--ym-bot);color:#122033;border-bottom-left-radius:5px}
+#view-assistant .msg.ai a{color:#4338ca}
+[data-theme=dark] #view-assistant .msg.ai{background:#27334d;color:#e2e8f0}
+[data-theme=dark] #view-assistant .msg.ai a{color:#a5b4fc}
+#view-assistant .ymf{flex:none;position:sticky;bottom:0;z-index:5;display:flex;gap:8px;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+#view-assistant .ymf input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:22px;padding:11px 15px;font-size:15px;outline:none}
+#view-assistant .ymf button{border:0;background:var(--ym-a);color:#fff;border-radius:22px;padding:0 18px;font-weight:700;font-size:15px;cursor:pointer}
+@media(max-width:430px){#view-assistant .ymhead{gap:5px;padding:10px 8px}#view-assistant .ymhead h1{font-size:16px;white-space:nowrap}#view-assistant .ymhead small{display:none}#view-assistant .ymhead .ymbk{padding:7px 8px;font-size:12px}#view-assistant .ymhead .ymhbtn{padding:7px 8px;font-size:15px}}
+</style>
 </head>
 <body data-theme="light">
 <div class="layout">
@@ -247,15 +277,30 @@
   </div></section>
 
   <!-- ASSISTANT -->
-  <section id="view-assistant" class="view"><div class="view-wrap">
-    <div class="aihead"><button class="ghost" onclick="closeAIScreen()">← Dashboard</button><h2>YUGMIND AI</h2><button class="ghost aix" aria-label="Close" onclick="closeAIScreen()">✕</button></div>
-    <div class="flexrow" style="align-items:center;gap:8px;margin:0 0 8px"><span class="muted" style="font-size:13px">AI reply language</span><select id="ymLang" aria-label="AI reply language" style="max-width:150px;font-size:13px;padding:4px"></select></div>
-    <section class="panel" id="chatMode"><div id="chatBox"></div>
-      <div class="microw"><input id="chatIn" placeholder="Ask YUGMIND AI..." onkeydown="if(event.key==='Enter')sendChat()"><button class="primary" onclick="sendChat()">Send</button></div>
-      <div class="microw" id="fmPinRow" style="display:none"><input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()"><button class="primary" onclick="fmUnlock()">Unlock</button></div>
-    </section>
-    </section>
-  </div></section>
+  <section id="view-assistant" class="view">
+    <header class="ymhead">
+      <button class="ymhbtn" type="button" aria-label="Menu" onclick="var m=document.getElementById('ymMenu');if(m)m.style.display=(m.style.display==='none'?'flex':'none')">☰</button>
+      <a class="ymlogo" href="#" aria-label="YugMind AI" onclick="closeAIScreen();return false"><img src="logo-256.webp" alt="YugMind AI"></a>
+      <div class="ymttl"><h1>YugMind AI</h1><small>Your AI assistant</small></div>
+      <span class="sp"></span>
+      <button class="ymbk" type="button" onclick="closeAIScreen()">← YugLife OS</button>
+    </header>
+    <div id="ymMenu" class="ymmenu" style="display:none">
+      <div class="ymrow"><span>AI reply language</span><select id="ymLang" aria-label="AI reply language"></select></div>
+      <button class="ymback2" type="button" onclick="closeAIScreen()">← Back to YugLife OS</button>
+    </div>
+    <div class="ymchat" id="chatMode" onclick="var m=document.getElementById('ymMenu');if(m)m.style.display='none'">
+      <div id="chatBox"></div>
+      <form class="ymf" autocomplete="off" onsubmit="sendChat();return false">
+        <input id="chatIn" placeholder="Ask YUGMIND AI..." aria-label="Message">
+        <button type="submit">Send</button>
+      </form>
+      <div class="ymf" id="fmPinRow" style="display:none">
+        <input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()">
+        <button type="button" onclick="fmUnlock()">Unlock</button>
+      </div>
+    </div>
+  </section>
 
   <!-- HELP -->
   <section id="view-about" class="view"><div class="view-wrap">
