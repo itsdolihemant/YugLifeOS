@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <title>YugMind AI - AI Assistant, Calculator and Recharge Helper | YugTools</title>
 <meta name="description" content="YugMind AI: free AI assistant that chats in Hinglish, Hindi or English. Calculator (percent, EMI, units) and official Jio, Airtel, Vi and BSNL recharge links. No API key, no download.">
 <meta name="theme-color" content="#4f46e5">
@@ -13,9 +13,9 @@
 :root{--bg:#f1f5f9;--card:#fff;--text:#1e293b;--muted:#64748b;--accent:#4f46e5;--accent2:#7c3aed;--bot:#e8ebff;--me:#4f46e5;--line:#e2e8f0}
 body.dark{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--bot:#27334d;--line:#334155}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:auto}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;position:fixed;top:0;left:0;right:0;bottom:0}
-header{flex:none;z-index:10;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+html,body{margin:0;overscroll-behavior:auto}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+header{flex:none;position:sticky;top:0;z-index:10;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
 header .logo{width:38px;height:38px;border-radius:10px;background:#fff;object-fit:contain;flex:none}
 header h1{font-size:18px;margin:0;line-height:1.1}
 header small{opacity:.85;font-size:12px}
@@ -23,10 +23,10 @@ header .sp{flex:1}
 header a,header button{white-space:nowrap;color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:8px;padding:7px 10px;font-size:13px;text-decoration:none;cursor:pointer}
 nav button{flex:1;padding:12px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer}
 nav button.on{color:var(--accent);border-bottom-color:var(--accent)}
-main{flex:1;min-height:0;display:flex;flex-direction:column}
-section{display:none;flex:1;min-height:0;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column}
+section{display:none;flex:1;flex-direction:column}
 section.on{display:flex}
-#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+#msgs{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px}
 .m{max-width:86%;padding:9px 12px;border-radius:14px;line-height:1.45;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
 .m.bot{background:var(--bot);align-self:flex-start;border-bottom-left-radius:4px}
 .m.me{background:var(--me);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
@@ -34,7 +34,7 @@ section.on{display:flex}
 .m.me a{color:#fff}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;scrollbar-width:none}
 .chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:16px;padding:6px 11px;font-size:13px;cursor:pointer}
-form#f{flex:none;display:flex;gap:8px;padding:8px 12px 12px;background:var(--card);border-top:1px solid var(--line)}
+form#f{flex:none;position:sticky;bottom:0;z-index:5;display:flex;gap:8px;padding:8px 12px 12px;background:var(--card);border-top:1px solid var(--line)}
 form#f input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:22px;padding:11px 15px;font-size:16px;outline:none}
 form#f button{border:0;background:var(--accent);color:#fff;border-radius:22px;padding:0 18px;font-weight:700;font-size:15px;cursor:pointer}
 .pane{flex:1;overflow-y:auto;padding:14px}
@@ -513,6 +513,7 @@ async function answer(text){
 
 /* ---------- UI ---------- */
 const $=s=>document.querySelector(s);
+function toEnd(){ window.scrollTo(0,document.documentElement.scrollHeight); }
 const msgs=$("#msgs"), q=$("#q"), history=[];
 function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 const CHAT_KEY="yugmind-chat-enc", CHAT_MAX=50;
@@ -545,7 +546,7 @@ function loadMessages(a){
     if(m.h) d.appendChild(safeHtml(m.t)); else d.textContent=m.t;
     msgs.appendChild(d); history.push({who:m.w,text:d.textContent,ok:!SENSITIVE.test(d.textContent)});
   });
-  msgs.scrollTop=msgs.scrollHeight;
+  toEnd();
 }
 async function restoreChat(){
   let a=[];
@@ -595,7 +596,7 @@ function clearChat(){
 function add(who,r,keep){
   const d=document.createElement("div"); d.className="m "+who;
   if(typeof r==="object"&&r.html) d.innerHTML=r.text; else d.textContent=r;
-  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+  msgs.appendChild(d); toEnd();
   history.push({who,text:d.textContent,ok:keep!==false&&!SENSITIVE.test(d.textContent)});
   if(keep!==false){ const h=(typeof r==="object"&&r.html); CHAT.push({w:who,h:!!h,t:String(h?r.text:r).slice(0,3000)}); if(CHAT.length>CHAT_MAX) CHAT=CHAT.slice(-CHAT_MAX); saveChat(); }
 }
@@ -606,7 +607,7 @@ async function send(text){
   await chatReady;
   const keep=!SENSITIVE.test(text);
   add("me",text,keep);
-  const tb=document.createElement("div"); tb.className="m bot"; tb.textContent=t("think"); msgs.appendChild(tb); msgs.scrollTop=msgs.scrollHeight;
+  const tb=document.createElement("div"); tb.className="m bot"; tb.textContent=t("think"); msgs.appendChild(tb); toEnd();
   let r; try{ r=await answer(text);}catch(e){ r=t("err"); }
   tb.remove(); add("bot",r,keep); busy=false;
 }
