@@ -17,7 +17,7 @@ let health = LS.get("yuglife_health", []);
 let learn = LS.get("yuglife_learn", []);
 let home = LS.get("yuglife_home", []);
 let family = LS.get("yuglife_family", []);
-let chat = LS.get("yuglife_chat", []);
+let chat = []; /* history is encrypted: see YM.loadChat below */
 let goal = LS.get("yuglife_goal", 100000);
 let currency = LS.get("yuglife_currency", "INR");
 let theme = LS.get("yuglife_theme", "light");
@@ -39,7 +39,7 @@ function saveAll(){
   LS.set("yuglife_calendar", cals); LS.set("yuglife_contacts", contacts); LS.set("yuglife_tasks", tasks);
   LS.set("yuglife_budgets", budgets); LS.set("yuglife_goals", goals); LS.set("yuglife_health", health);
   LS.set("yuglife_learn", learn); LS.set("yuglife_home", home); LS.set("yuglife_family", family);
-  LS.set("yuglife_chat", chat.slice(-200)); LS.set("yuglife_goal", goal);
+  try{ YM.saveChat(chat.slice(-50)); }catch(e){} LS.set("yuglife_goal", goal);
   LS.set("yuglife_currency", currency); LS.set("yuglife_theme", theme);
   updateStorageInfo();
 }
@@ -346,7 +346,8 @@ function quickSetReminder(){ showView("calendar"); document.getElementById("calT
 function quickOpenMore(){ showView("docs"); }
 
 // Assistant (local rule-based)
-function msgHtml(m){ return "<div class='msg "+(m.role==="user"?"user":"ai")+"'>"+esc(m.text)+(m.action==="addkey"?"<br><button class='primary keybtn' onclick='openKeyModal()'>"+esc(t("Add Gemini key"))+"</button>":"")+"</div>"; }
+function msgHtml(m){ var lk=""; if(Array.isArray(m.links)&&m.links.length){ lk="<br>"+m.links.filter(function(x){return x&&/^https?:\/\//i.test(x.url);}).map(function(x){ return "<a href='"+esc(x.url)+"' target='_blank' rel='noopener'>"+esc(x.host||x.url)+"</a>"; }).join(", "); } return "<div class='msg "+(m.role==="user"?"user":"ai")+"'>"+esc(m.text)+lk+(m.action==="ymack"?"<br><button class='primary keybtn' onclick='ymAck()'>"+esc(YM.t("fuok"))+"</button>":"")+"</div>"; }
+function ymAck(){ YM.ack(); chat=chat.filter(function(x){return x.action!=="ymack";}); saveAll(); renderChat(); var p=pendingChatText; pendingChatText=""; if(p) askAI(p,true); }
 function renderChat(){
   const box = document.getElementById("chatBox"); if(!box) return;
   box.innerHTML = chat.map(msgHtml).join("");
@@ -409,26 +410,19 @@ async function askAI(text, again){
   else if(p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Done! Added {h} duty hours for today (OT {o}h).",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
   else if(p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Got it, note saved."); }
   else if(gemRoutable(p, clean) && !gemSensitive(clean)){
-    if(gemKey()){ ans = await gemChat(clean); }
-    else { pendingChatText = clean; chat.push({role:"ai",text:t("I'd love to chat! Add a free Gemini key and we can talk about anything. Your finance, duty, vault and notes commands always stay on this device."),action:"addkey"}); saveAll(); renderChat(); return; }
+    /* General question: only this one text goes to the cloud engine. No YugLife data is passed. */
+    const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
+    let r; try{ r = await YM.ask(clean); }catch(e){ r = {text:YM.t("err")}; }
+    chat = chat.filter(x=>x!==tmp);
+    if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack"}); saveAll(); renderChat(); return; }
+    chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links}); saveAll(); renderChat(); return;
   }
-  else if(p.intent==="unknown" && gemSensitive(clean)){ ans = t("That sounds personal, so I'm keeping it on this device and not sending it to Gemini. Try 'spending this month', 'duty total', '500 tea expense' or 'pending tasks'."); }
+  else if(p.intent==="unknown" && gemSensitive(clean)){ ans = t("That sounds personal, so I'm keeping it on this device and not sending it to the cloud AI. Try 'spending this month', 'duty total', '500 tea expense' or 'pending tasks'."); }
   else { ans = C.answerFromData(p, allFinanceTx(), allDuty(), {tasks,notes,events:cals,budgets,goals,t:t}); if(fmLocked() && /^finance_/.test(p.intent)){ ans += " " + t("(Finance Manager is locked. Enter the PIN and I will include it in the totals.)"); showFmPinRow(); } }
   chat.push({role:"ai",text:ans}); saveAll(); renderChat(); renderDashboard();
 }
 let pendingChatText = "";
-let gemHist = [];
 function gemRoutable(p, clean){ const i = p.intent; if(i==="unknown"||i==="help_tool"||i==="idea_help"||i==="pdf_help") return true; if(i==="note_add") return !/^\s*(note|add note|remember|नोट|याद|लिखो|yaad|likho)/i.test(clean); return false; }
-async function gemChat(clean){
-  if(!localStorage.getItem("yuglife_gem_notice")){ try{ localStorage.setItem("yuglife_gem_notice","1"); }catch(e){} chat.push({role:"ai",text:t("Note: general chat messages are sent to Google Gemini using your key. Finance, duty, vault and notes commands stay on this device.")}); renderChat(); }
-  const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
-  gemLearnName(clean);
-  if(!gemHist.length){ const prev = chat.filter(x=>!x.tmp && !x.action && x.text && x.text!==clean).slice(-10); const seed=[]; prev.forEach(x=>seed.push({role:x.role==="user"?"user":"model",parts:[{text:x.text}]})); while(seed.length && seed[0].role!=="user") seed.shift(); gemHist = seed.filter((x,i)=>i===0||x.role!==seed[i-1].role); }
-  const res = await gemCall([{text:clean}], false, gemHist.slice(-12));
-  chat = chat.filter(x=>x!==tmp);
-  if(res.ok){ gemHist.push({role:"user",parts:[{text:clean}]}); gemHist.push({role:"model",parts:[{text:res.text}]}); gemHist = gemHist.slice(-12); return res.text; }
-  return res.msg;
-}
 function sendChat(){ const v=document.getElementById("chatIn").value; document.getElementById("chatIn").value=""; askAI(v); }
 // Settings / currency / theme
 function setCurrencyUI(){ currency = document.getElementById("setCurrency").value; saveAll(); renderDashboard(); renderFinance(); }
@@ -439,10 +433,15 @@ function download(name, text){ const b = new Blob([text],{type:"application/json
 function backupAllUI(){ const data = { finance, duty, notes, cals, contacts, tasks, budgets, goals, health, learn, home, family, goal, currency }; download("yuglife-backup.json", C.backupAll(data)); alert(t("Backup downloaded. It is only a file on this device.")); }
 function restoreAllUI(ev){ readJsonFile(ev, txt=>{ const d = C.restoreAll(txt); if(d.finance) finance=d.finance; if(d.duty) duty=d.duty; if(d.notes) notes=d.notes; if(d.cals) cals=d.cals; if(d.tasks) tasks=d.tasks; if(d.contacts) contacts=d.contacts; if(d.budgets) budgets=d.budgets; if(d.goals) goals=d.goals; if(d.health) health=d.health; if(d.goal!==undefined) goal=d.goal; saveAll(); renderDashboard(); alert(t("Backup restored.")); }); }
 function readJsonFile(ev, cb){ const f = ev.target.files && ev.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = e=>{ try{ const t = e.target.result; const parsed = JSON.parse(t); cb(parsed && parsed.data ? t : parsed); }catch(err){ try{ cb(JSON.parse(e.target.result)); }catch(e2){ alert(t("This file is not valid JSON.")); } } }; r.readAsText(f); }
-function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the data of the built-in apps). Are you sure?")) && confirm(t("Confirm again: delete everything?"))){ ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_health","yuglife_learn","yuglife_home","yuglife_family","yuglife_chat","yuglife_goal","yuglife_currency","yugmind_gemini_key","yugmind_gemini_model","yugmind_voice_srv_ok"].forEach(k=>localStorage.removeItem(k)); try{ sessionStorage.removeItem("yugmind_gemini_key"); }catch(e){} location.reload(); } }
+function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the data of the built-in apps). Are you sure?")) && confirm(t("Confirm again: delete everything?"))){ ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_health","yuglife_learn","yuglife_home","yuglife_family","yuglife_chat","yuglife_chat_enc","yuglife_ym_notice","yuglife_ym_lang","yuglife_ym_web","yuglife_goal","yuglife_currency","yugmind_gemini_key","yugmind_gemini_model","yugmind_voice_srv_ok"].forEach(k=>localStorage.removeItem(k)); try{ sessionStorage.removeItem("yugmind_gemini_key"); }catch(e){} location.reload(); } }
 // init
 document.body.dataset.theme = theme;
 I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); try{ if(!LS.get("yuglife_i18n_v",0)){ chat=[]; LS.set("yuglife_chat",[]); LS.set("yuglife_i18n_v",1); } }catch(e){} })();
+(function(){ try{ YM.mountLang(document.getElementById("ymLang")); }catch(e){}
+  let legacy = []; try{ legacy = JSON.parse(localStorage.getItem("yuglife_chat")||"[]"); if(!Array.isArray(legacy)) legacy = []; }catch(e){}
+  YM.loadChat().then(function(a){ let c = a===null ? [] : a; if(a!==null && !c.length && legacy.length) c = legacy; if(chat.length) c = c.concat(chat); chat = c.slice(-50);
+    try{ localStorage.removeItem("yuglife_chat"); }catch(e){} if(a!==null) YM.saveChat(chat); renderChat(); }).catch(function(){ try{ localStorage.removeItem("yuglife_chat"); }catch(e){} });
+})();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
 const APP_VER="2.8.0";
 function showUpd(){ const b=document.getElementById("updBar"); if(b){ b.textContent=t("New version available. Tap to reload."); b.style.display="block"; } }
