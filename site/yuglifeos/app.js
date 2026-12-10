@@ -675,7 +675,7 @@ function ymPeriod(q){
   const today=todayISO(); const now=ymDay(today); const y=now.getFullYear(), m=now.getMonth()+1;
   let mm, iso;
   if(/\b(all[ -]?time|alltime|ever|lifetime|ab tak|abhi tak|till date|till now|so far total)\b/.test(s))
-    return {kind:"all",start:"0000-01-01",end:"9999-12-31",label:"all time (up to "+ymLongDate(today)+")"};
+    return {kind:"all",start:"0000-01-01",end:"9999-12-31",label:t("all time")+" (up to "+ymLongDate(today)+")"};
   if((mm=s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))){ iso=mm[0]; return {kind:"day",start:iso,end:iso,label:ymLongDate(iso)}; }
   if((mm=s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/))){
     const dd=+mm[1], mo=+mm[2], yy=+mm[3];
@@ -689,22 +689,22 @@ function ymPeriod(q){
     const nm=YM_MONTHS[mm[1]];
     if(nm){ const dd=+mm[2]; let yy=mm[3]?+mm[3]:y; if(!mm[3]){ const cand=yy+"-"+String(nm).padStart(2,"0")+"-"+String(dd).padStart(2,"0"); if(cand>today) yy=yy-1; } iso=yy+"-"+String(nm).padStart(2,"0")+"-"+String(dd).padStart(2,"0"); return {kind:"day",start:iso,end:iso,label:ymLongDate(iso)}; }
   }
-  if(/\b(today|aaj|aaj ka|aaj ki)\b/.test(s)) return {kind:"day",start:today,end:today,label:"today ("+ymLongDate(today)+")"};
-  if(/\b(yesterday|kal|beeta kal|guzra kal)\b/.test(s)){ const d1=ymShift(today,-1); return {kind:"day",start:d1,end:d1,label:"yesterday ("+ymLongDate(d1)+")"}; }
+  if(/\b(today|aaj|aaj ka|aaj ki)\b/.test(s)) return {kind:"day",start:today,end:today,label:t("today")+" ("+ymLongDate(today)+")"};
+  if(/\b(yesterday|kal|beeta kal|guzra kal)\b/.test(s)){ const d1=ymShift(today,-1); return {kind:"day",start:d1,end:d1,label:t("yesterday")+" ("+ymLongDate(d1)+")"}; }
   if(/\b(this week|is hafte|iss hafte|is hafta|current week|is week)\b/.test(s)){
     const dow=(now.getDay()+6)%7; const start=ymShift(today,-dow); const end=ymShift(start,6);
-    return {kind:"week",start:start,end:end,label:"this week ("+ymShortDate(start)+" to "+ymShortDate(end)+")"};
+    return {kind:"week",start:start,end:end,label:t("this week")+" ("+ymShortDate(start)+" to "+ymShortDate(end)+")"};
   }
   if(/\b(last week|pichle hafte|pichhle hafte|previous week|pichla hafta)\b/.test(s)){
     const dow=(now.getDay()+6)%7; const end=ymShift(today,-dow-1); const start=ymShift(end,-6);
-    return {kind:"week",start:start,end:end,label:"last week ("+ymShortDate(start)+" to "+ymShortDate(end)+")"};
+    return {kind:"week",start:start,end:end,label:t("last week")+" ("+ymShortDate(start)+" to "+ymShortDate(end)+")"};
   }
   if(/\b(last month|pichle mahine|pichhle mahine|previous month|pichla mahina)\b/.test(s)){
     let py=y, pm=m-1; if(pm<1){ pm=12; py=y-1; } const r=ymMonthRange(py,pm);
-    return {kind:"month",start:r.start,end:r.last,label:"last month ("+ymMonthName(py,pm)+")"};
+    return {kind:"month",start:r.start,end:r.last,label:t("last month")+" ("+ymMonthName(py,pm)+")"};
   }
   if(/\b(this month|is mahine|iss mahine|is mahina|current month|is month)\b/.test(s)){
-    const r=ymMonthRange(y,m); return {kind:"month",start:r.start,end:r.last,label:"this month ("+ymMonthName(y,m)+")"};
+    const r=ymMonthRange(y,m); return {kind:"month",start:r.start,end:r.last,label:t("this month")+" ("+ymMonthName(y,m)+")"};
   }
   if((mm=s.match(/\b(jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\b\.?(?:\s+(\d{4}))?\b/))){
     const nm=YM_MONTHS[mm[1]]; let yy=mm[2]?+mm[2]:y;
@@ -737,7 +737,15 @@ function ymFindCat(q){
   return null;
 }
 function ymTitle(s){ const x=String(s||""); return x.charAt(0).toUpperCase()+x.slice(1); }
+const YM_DEV={"अ":"a","आ":"aa","इ":"i","ई":"i","उ":"u","ऊ":"u","ऋ":"ri","ए":"e","ऐ":"ai","ओ":"o","औ":"au","क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"n","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"n","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","ळ":"l","ा":"a","ि":"i","ी":"i","ु":"u","ू":"u","ृ":"ri","े":"e","ै":"ai","ो":"o","ौ":"au","ं":"n","ँ":"n","ः":"h","्":"","़":"","।":" ","०":"0","१":"1","२":"2","३":"3","४":"4","५":"5","६":"6","७":"7","८":"8","९":"9"};
+function ymLatin(s){ return String(s||"").replace(/[\u0900-\u097F]/g, function(c){ return YM_DEV[c]!=null?YM_DEV[c]:""; }); }
+function ymNormQ(q){
+  const raw=String(q||"");
+  if(!/[\u0900-\u097F]/.test(raw)) return raw;
+  return raw+" "+ymLatin(raw);
+}
 async function ymDataAnswer(q){
+  q=ymNormQ(q);
   const s=String(q||"").toLowerCase();
   if(/\b(net ?worth|networth|kul sampatti|total assets|assets? (?:minus|vs) liabilities?)\b/.test(s)) return await ymNetWorthAnswer();
   const adviceAsk=/\b(suggest|suggestion|advice|tip|tips|plan|improve|reduce|save more|kaise kam|kam kar|kya karu|kya karun|insight|review)\b/.test(s);
