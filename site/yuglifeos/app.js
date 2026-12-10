@@ -824,6 +824,7 @@ async function ymDataAnswer(q){
 }
 async function askAI(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
+  try{ if(window.YMLang) window.YMLang.set(window.YMLang.detect(clean)); }catch(e){}
   if(!again) chat.push({role:"user",text:clean});
   const noteAsk = !ymIsQuestion(clean) && ymNoteIntent(clean) && !ymDraftAsk(clean);
   const draftAsk = ymDraftAsk(clean);
