@@ -11,11 +11,11 @@ function cleanAI(s){
   s=String(s||"").trim().replace(/^\s*\**\s*yugmind ai\s*\**\s*:\s*/i,"").replace(/\*\*/g,"").replace(/^#+\s*/gm,"");
   return s||null;
 }
-async function callLLM(msgs){
+async function callLLM(msgs,maxTok){
   const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),30000);
   aiLast=Date.now();
   try{
-    const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"openai",messages:msgs,max_tokens:380}),signal:ctl.signal});
+    const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"openai",messages:msgs,max_tokens:maxTok||380}),signal:ctl.signal});
     if(r.status===402||r.status===429) return {busy:true};
     if(!r.ok) return null;
     const j=await r.json();
@@ -187,12 +187,21 @@ async function webAnswer(text){
   return {plain:r.text,links:links,text:r.text+"\n\n🌐 "+(wiki?t("fromwiki")+". ":t("fromweb")+". ")+t("source")+":\n"+t("caveat")};
 }
 var cloudHist=[];
-async function plainAI(text,ctx){
-  var msgs=[{role:"system",content:sysP()}];
+const DRAFT_SYS="Ab user ek draft maang raha hai (letter, application, email, message, paragraph ya translation). Poora text do aur 5-6 line ki limit mat maano. 'Ye raha' jaisi bhoomika mat likho, seedha text do. Letter ya application ho to greeting, body aur closing rakho, aur naam ki jagah [Aapka Naam] chhodo. Translation ho to sirf translated text do.";
+function isDraftQ(s){
+  var t=String(s||"").toLowerCase();
+  if(/\b(translate|translation|anuvad|अनुवाद)\b/.test(t)) return true;
+  var thing=/\b(letter|application|appl?ication|email|mail|message|msg|sms|whatsapp|paragraph|para|essay|speech|poem|shayari|answer|reply|resignation|leave|chhutti|chutti|notice|patra|पत्र|आवेदन|चिट्ठी|निबंध|छुट्टी)\b/.test(t);
+  var verb=/\b(likho|likh\s*do|likhdo|likh\s*kar\s*do|likhkar\s*do|likhna|likhe|likh|bana\s*do|banado|banao|bana\s*kar\s*do|draft|draft\s*karo|draft\s*kardo|type\s*kar\s*do|type\s*karke\s*do|लिखो|लिख\s*दो|बना\s*दो|बनाओ)\b/.test(t);
+  if(/(^|\s)(note|notes|नोट)(\s|:|$)/.test(t)) return false;
+  return thing && verb;
+}
+async function plainAI(text,ctx,draft){
+  var msgs=[{role:"system",content:sysP()+(draft?"\n\n"+DRAFT_SYS:"")}];
   cloudHist.filter(function(m){return !SENSITIVE.test(m.text);}).slice(-8).forEach(function(m){ msgs.push({role:m.who==="me"?"user":"assistant",content:m.text.slice(0,400)}); });
   if(ctx){ msgs.push({role:"user",content:("YugLife OS data summary (numbers only, from my phone):\n"+ctx+"\n\nIs summary ko analyse karke mera sawaal ka seedha jawab do aur kaam ki salah do.\n\nSawaal: "+text).slice(0,1800)}); }
-  else msgs.push({role:"user",content:text.slice(0,600)});
-  return callLLM(msgs);
+  else msgs.push({role:"user",content:draft?text.slice(0,900):text.slice(0,600)});
+  return callLLM(msgs,draft?900:380);
 }
 function waitMsg(){ var w=AI_GAP_MS-(Date.now()-aiLast); return w>0?t("wait").replace("{n}",Math.ceil(w/1000)):null; }
 async function ask(text,ctx){
@@ -201,18 +210,19 @@ async function ask(text,ctx){
   if(!fuAck()) return {ack:true,text:t("fu")};
   var w=waitMsg(); if(w) return {text:w};
   var plain=null, out=null;
-  if(!ctx && webOn() && wantsWeb(text)){
+  var draft=isDraftQ(text);
+  if(!draft && !ctx && webOn() && wantsWeb(text)){
     var why="";
     try{ var r=await webAnswer(text); if(typeof r==="string") return {text:r}; plain=r.plain; out={text:r.text,links:r.links}; }
     catch(e){ aiLast=0; why=(e&&e.message)||"net"; }
     if(!out){
       var w2=waitMsg(); if(w2) return {text:w2};
-      var r0=await plainAI(text,ctx);
+      var r0=await plainAI(text,ctx,draft);
       if(r0&&r0.text){ plain=r0.text; out={text:t("webfail").replace("{why}",why)+(why==="blocked"?t("blocked"):"")+"\n"+r0.text}; }
       else return {text:r0&&r0.busy?t("busy"):t("err")};
     }
   } else {
-    var r1=await plainAI(text,ctx);
+    var r1=await plainAI(text,ctx,draft);
     if(r1&&r1.busy) return {text:t("busy")};
     if(!(r1&&r1.text)) return {text:t("err")};
     plain=r1.text; out={text:r1.text};
