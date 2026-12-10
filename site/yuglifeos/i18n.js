@@ -481,13 +481,169 @@ var HI = {
 "Duty/shift/OT": "ड्यूटी/शिफ़्ट/OT",
 "40+ PDF tools": "40+ PDF टूल",
 "Roman ↔ Devanagari": "रोमन ↔ देवनागरी",
-"QR tools": "QR टूल"
+"QR tools": "QR टूल",
+"Finance Manager is locked. Enter the PIN first and I will show your net worth.": "Finance Manager लॉक है। पहले PIN डालिए, फिर मैं आपकी कुल संपत्ति दिखाऊँगा।",
+"There are no accounts, loans or investments in Finance Manager yet, so there is nothing to total. Add each bank or cash account with its balance (Finance Manager, Accounts), and any money you lent, borrowed or invested, then ask again.": "Finance Manager में अभी कोई खाता, उधार या निवेश नहीं है, इसलिए जोड़ने के लिए कुछ नहीं है। हर बैंक या नकद खाता उसके बैलेंस के साथ जोड़िए (Finance Manager, Accounts), और जो पैसा आपने उधार दिया, लिया या निवेश किया है वह भी, फिर दोबारा पूछिए।",
+"Net worth as of {d}: {v}.": "{d} तक कुल संपत्ति: {v}।",
+"money you lent {v} ({n} loan(s))": "आपने जो उधार दिया {v} ({n} उधार)",
+"investments {v} ({n} portfolio(s), current value)": "निवेश {v} ({n} पोर्टफ़ोलियो, मौजूदा मूल्य)",
+"nothing entered yet": "अभी कुछ दर्ज नहीं",
+"Assets {a}: {x}.": "संपत्ति {a}: {x}।",
+"Liabilities {l}: money you borrowed ({n} borrowing(s)).": "देनदारी {l}: आपने जो उधार लिया ({n} उधार)।",
+"Liabilities {l}: nothing borrowed.": "देनदारी {l}: कुछ उधार नहीं लिया।",
+"Accounts: {x}.": "खाते: {x}।",
+"No goal is set yet. Add one in Finance (Goals) with a target amount and I will track the percentage and what is still left.": "अभी कोई लक्ष्य सेट नहीं है। Finance (Goals) में लक्ष्य राशि के साथ एक लक्ष्य जोड़िए, फिर मैं प्रतिशत और बाकी रकम बताऊँगा।",
+"Goal progress as of {d}:": "{d} तक लक्ष्य की प्रगति:",
+"{name}: {pct}% complete. Saved {cur} of {tgt}, so {rem} is still needed.": "{name}: {pct}% पूरा। {tgt} में से {cur} जमा हो गए, इसलिए {rem} और चाहिए।",
+"To finish by {d} that is about {v} a month.": "{d} तक पूरा करने के लिए महीने में लगभग {v} चाहिए।",
+"That goal is reached.": "यह लक्ष्य पूरा हो गया है।",
+"You have {n} goals. Progress as of {d}:": "आपके {n} लक्ष्य हैं। {d} तक प्रगति:",
+"No budget is set for {m} yet, so there is nothing to measure against. You have spent {v} that month. You can set a budget in Finance (Budgets) and I will track what is left.": "{m} के लिए अभी कोई बजट सेट नहीं है, इसलिए तुलना के लिए कुछ नहीं है। उस महीने आपने {v} खर्च किए। Finance (Budgets) में बजट सेट कीजिए, फिर मैं बाकी बताऊँगा।",
+"No {c} budget is set for {m}. You spent {v} on {c} that month.": "{m} के लिए {c} का कोई बजट सेट नहीं है। उस महीने आपने {c} पर {v} खर्च किए।",
+"No {c} budget is set for {m}, and nothing was spent on {c} that month either.": "{m} के लिए {c} का कोई बजट सेट नहीं है, और उस महीने {c} पर कुछ भी खर्च नहीं हुआ।",
+"{c} budget for {m}: limit {l}, spent {s}, so {o} over the limit.": "{m} के लिए {c} बजट: सीमा {l}, खर्च {s}, यानी सीमा से {o} ज़्यादा।",
+"{c} budget for {m}: limit {l}, spent {s}, {r} left ({p}% used).": "{m} के लिए {c} बजट: सीमा {l}, खर्च {s}, {r} बाकी ({p}% इस्तेमाल)।",
+"There is no spending recorded for this month ({m}) or last month ({p}), so there is nothing to compare.": "इस महीने ({m}) या पिछले महीने ({p}) कोई खर्च दर्ज नहीं है, इसलिए तुलना के लिए कुछ नहीं है।",
+"Spending for this month ({m}) is {a}, against {b} last month ({p}), so it is up by {d}.": "इस महीने ({m}) का खर्च {a} है, पिछले महीने ({p}) {b} था, यानी {d} बढ़ गया।",
+"Spending for this month ({m}) is {a}, against {b} last month ({p}), so it did not go up: it is {d} lower.": "इस महीने ({m}) का खर्च {a} है, पिछले महीने ({p}) {b} था, यानी बढ़ा नहीं: {d} कम है।",
+"Spending for this month ({m}) is {a}, the same as last month ({p}).": "इस महीने ({m}) का खर्च {a} है, पिछले महीने ({p}) जितना ही।",
+"{c} {v} ({n} this month, none last month)": "{c} {v} (इस महीने {n}, पिछले महीने कुछ नहीं)",
+"{c} {v} (up {d} from {b})": "{c} {v} ({b} से {d} ज़्यादा)",
+"The increases: {x}.": "बढ़ोतरी: {x}।",
+"No category went up.": "कोई श्रेणी नहीं बढ़ी।",
+"For {d} you had two sessions in WorkTime Pro: {a} and {b}.": "{d} को WorkTime Pro में आपके दो सेशन थे: {a} और {b}।",
+"For {d} you checked in at {i} and out at {o} (WorkTime Pro session).": "{d} को आपने {i} पर चेक-इन और {o} पर चेक-आउट किया (WorkTime Pro सेशन)।",
+"That is {h} of work after the lunch break.": "लंच ब्रेक के बाद यह {h} काम है।",
+"No WorkTime Pro session was recorded for {d}. Your duty entry for that day says {x}.": "{d} के लिए WorkTime Pro में कोई सेशन दर्ज नहीं है। उस दिन की आपकी ड्यूटी एंट्री कहती है {x}।",
+"No session was recorded for {d}, so there are no check-in or check-out times for that day.": "{d} के लिए कोई सेशन दर्ज नहीं है, इसलिए उस दिन के चेक-इन या चेक-आउट समय नहीं हैं।",
+"For {d} you worked {h} according to your WorkTime Pro session.": "{d} को आपने अपने WorkTime Pro सेशन के अनुसार {h} काम किया।",
+"Session: {a}.": "सेशन: {a}।",
+"Overtime {o}.": "ओवरटाइम {o}।",
+"No session was recorded for {d}. Your duty list has {h} for that day, but no check-in or check-out times.": "{d} के लिए कोई सेशन दर्ज नहीं है। आपकी ड्यूटी सूची में उस दिन {h} है, पर चेक-इन या चेक-आउट समय नहीं है।",
+"No session was recorded for {d}.": "{d} के लिए कोई सेशन दर्ज नहीं है।",
+"No duty recorded for {period}.": "{period} के लिए कोई ड्यूटी दर्ज नहीं है।",
+"Overtime for {period}: {ot} over {days}.": "{period} का ओवरटाइम: {days} में {ot}।",
+"Days worked for {period}: {days}, {h} in total.": "{period} में काम के दिन: {days}, कुल {h}।",
+"Duty for {period}: {h} over {days}, {ot} overtime. (A normal day counts as 8.5h: 8h plus a 30 min lunch.)": "{period} की ड्यूटी: {days} में {h}, ओवरटाइम {ot}। (सामान्य दिन 8.5 घंटे गिना जाता है: 8 घंटे और 30 मिनट लंच।)",
+"Nothing recorded for {period}.": "{period} के लिए कुछ दर्ज नहीं है।",
+"For {period}: income {i}, spending {e}, net {n}.": "{period}: आय {i}, खर्च {e}, बचत {n}।",
+"No {cat} entries for {period}. There is nothing in that category for that period.": "{period} के लिए {cat} की कोई एंट्री नहीं है। उस अवधि में उस श्रेणी में कुछ नहीं है।",
+"No {type} recorded for {period}.": "{period} के लिए कोई {type} दर्ज नहीं है।",
+"{cat} for {period}: {v} across {n}.": "{period} के लिए {cat}: {n} में {v}।",
+"Income for {period}: {v} across {n}.": "{period} की आय: {n} में {v}।",
+"Spending for {period}: {v} across {n}.": "{period} का खर्च: {n} में {v}।",
+"Note saved: {t}": "नोट सेव हुआ: {t}",
+"Cloud AI is off, so I cannot write this right now. Turn it on from the ☰ menu and ask again.": "Cloud AI बंद है, इसलिए अभी यह लिख नहीं सकता। ☰ मेन्यू से चालू कीजिए और दोबारा पूछिए।",
+"Cloud AI is off. Turn it on from the ☰ menu to ask general questions. Your YugLife data answers still work here.": "Cloud AI बंद है। सामान्य सवालों के लिए ☰ मेन्यू से चालू कीजिए। आपके YugLife डेटा के जवाब यहाँ चलते रहेंगे।"
 };
+var HL = {
+"Finance Manager is locked. Enter the PIN first and I will show your net worth.": "Finance Manager lock hai. Pehle PIN daaliye, phir main aapki total net worth dikhaunga.",
+"There are no accounts, loans or investments in Finance Manager yet, so there is nothing to total. Add each bank or cash account with its balance (Finance Manager, Accounts), and any money you lent, borrowed or invested, then ask again.": "Finance Manager me abhi koi account, udhaar ya investment nahi hai, isliye jodne ke liye kuch nahi hai. Har bank ya cash account uske balance ke saath jodiye (Finance Manager, Accounts), aur jo paisa aapne udhaar diya, liya ya invest kiya hai wo bhi, phir dobara poochhiye.",
+"Net worth as of {d}: {v}.": "{d} tak total net worth: {v}.",
+"money you lent {v} ({n} loan(s))": "aapne jo udhaar diya {v} ({n} loan)",
+"investments {v} ({n} portfolio(s), current value)": "investments {v} ({n} portfolio, current value)",
+"nothing entered yet": "abhi kuch bhara nahi",
+"Assets {a}: {x}.": "Assets {a}: {x}.",
+"Liabilities {l}: money you borrowed ({n} borrowing(s)).": "Liabilities {l}: aapne jo udhaar liya ({n} borrowing).",
+"Liabilities {l}: nothing borrowed.": "Liabilities {l}: kuch udhaar nahi liya.",
+"Accounts: {x}.": "Accounts: {x}.",
+"No goal is set yet. Add one in Finance (Goals) with a target amount and I will track the percentage and what is still left.": "Abhi koi goal set nahi hai. Finance (Goals) me target amount ke saath ek goal jodiye, phir main percentage aur bachi hui rakam batata rahunga.",
+"Goal progress as of {d}:": "{d} tak goal ki progress:",
+"{name}: {pct}% complete. Saved {cur} of {tgt}, so {rem} is still needed.": "{name}: {pct}% pura. {tgt} me se {cur} jama ho gaya, isliye {rem} aur chahiye.",
+"To finish by {d} that is about {v} a month.": "{d} tak pura karne ke liye mahine me lagbhag {v} chahiye.",
+"That goal is reached.": "Ye goal pura ho gaya hai.",
+"You have {n} goals. Progress as of {d}:": "Aapke {n} goals hain. {d} tak progress:",
+"No budget is set for {m} yet, so there is nothing to measure against. You have spent {v} that month. You can set a budget in Finance (Budgets) and I will track what is left.": "{m} ke liye abhi koi budget set nahi hai, isliye compare karne ke liye kuch nahi hai. Us mahine aapne {v} kharch kiya. Finance (Budgets) me budget set kijiye, phir main bacha hua batata rahunga.",
+"No {c} budget is set for {m}. You spent {v} on {c} that month.": "{m} ke liye {c} ka koi budget set nahi hai. Us mahine aapne {c} par {v} kharch kiya.",
+"No {c} budget is set for {m}, and nothing was spent on {c} that month either.": "{m} ke liye {c} ka koi budget set nahi hai, aur us mahine {c} par kuch bhi kharch nahi hua.",
+"{c} budget for {m}: limit {l}, spent {s}, so {o} over the limit.": "{m} ka {c} budget: limit {l}, kharch {s}, yaani limit se {o} zyada.",
+"{c} budget for {m}: limit {l}, spent {s}, {r} left ({p}% used).": "{m} ka {c} budget: limit {l}, kharch {s}, {r} bacha ({p}% use hua).",
+"There is no spending recorded for this month ({m}) or last month ({p}), so there is nothing to compare.": "Is mahine ({m}) ya pichhle mahine ({p}) koi kharch darj nahi hai, isliye compare karne ke liye kuch nahi hai.",
+"Spending for this month ({m}) is {a}, against {b} last month ({p}), so it is up by {d}.": "Is mahine ({m}) ka kharch {a} hai, pichhle mahine ({p}) {b} tha, yaani {d} badh gaya.",
+"Spending for this month ({m}) is {a}, against {b} last month ({p}), so it did not go up: it is {d} lower.": "Is mahine ({m}) ka kharch {a} hai, pichhle mahine ({p}) {b} tha, yaani badha nahi: {d} kam hai.",
+"Spending for this month ({m}) is {a}, the same as last month ({p}).": "Is mahine ({m}) ka kharch {a} hai, pichhle mahine ({p}) jitna hi.",
+"{c} {v} ({n} this month, none last month)": "{c} {v} (is mahine {n}, pichhle mahine kuch nahi)",
+"{c} {v} (up {d} from {b})": "{c} {v} ({b} se {d} zyada)",
+"The increases: {x}.": "Badhotri: {x}.",
+"No category went up.": "Koi category nahi badhi.",
+"For {d} you had two sessions in WorkTime Pro: {a} and {b}.": "{d} ko WorkTime Pro me aapke do session the: {a} aur {b}.",
+"For {d} you checked in at {i} and out at {o} (WorkTime Pro session).": "{d} ko aapne {i} par check-in aur {o} par check-out kiya (WorkTime Pro session).",
+"That is {h} of work after the lunch break.": "Lunch break ke baad ye {h} kaam hai.",
+"No WorkTime Pro session was recorded for {d}. Your duty entry for that day says {x}.": "{d} ke liye WorkTime Pro me koi session darj nahi hai. Us din ki aapki duty entry kehti hai {x}.",
+"No session was recorded for {d}, so there are no check-in or check-out times for that day.": "{d} ke liye koi session darj nahi hai, isliye us din ke check-in ya check-out time nahi hain.",
+"For {d} you worked {h} according to your WorkTime Pro session.": "{d} ko aapne apne WorkTime Pro session ke hisaab se {h} kaam kiya.",
+"Session: {a}.": "Session: {a}.",
+"Overtime {o}.": "Overtime {o}.",
+"No session was recorded for {d}. Your duty list has {h} for that day, but no check-in or check-out times.": "{d} ke liye koi session darj nahi hai. Aapki duty list me us din {h} hai, par check-in ya check-out time nahi hai.",
+"No session was recorded for {d}.": "{d} ke liye koi session darj nahi hai.",
+"No duty recorded for {period}.": "{period} ke liye koi duty darj nahi hai.",
+"Overtime for {period}: {ot} over {days}.": "{period} ka overtime: {days} me {ot}.",
+"Days worked for {period}: {days}, {h} in total.": "{period} me kaam ke din: {days}, total {h}.",
+"Duty for {period}: {h} over {days}, {ot} overtime. (A normal day counts as 8.5h: 8h plus a 30 min lunch.)": "{period} ki duty: {days} me {h}, overtime {ot}. (Normal din 8.5 ghante gina jata hai: 8 ghante aur 30 minute lunch.)",
+"Nothing recorded for {period}.": "{period} ke liye kuch darj nahi hai.",
+"For {period}: income {i}, spending {e}, net {n}.": "{period}: income {i}, kharch {e}, net {n}.",
+"No {cat} entries for {period}. There is nothing in that category for that period.": "{period} ke liye {cat} ki koi entry nahi hai. Us period me us category me kuch nahi hai.",
+"No {type} recorded for {period}.": "{period} ke liye koi {type} darj nahi hai.",
+"{cat} for {period}: {v} across {n}.": "{period} ke liye {cat}: {n} me {v}.",
+"Income for {period}: {v} across {n}.": "{period} ki income: {n} me {v}.",
+"Spending for {period}: {v} across {n}.": "{period} ka kharch: {n} me {v}.",
+"The entry was not clear: {m}": "Entry saaf nahi thi: {m}",
+"Finance Manager is locked. Enter your PIN below and I'll add this right away ({amount}, {cat}, {date}). The PIN is only kept for this session and never saved.": "Finance Manager lock hai. Neeche PIN daaliye, main ise turant jod dunga ({amount}, {cat}, {date}). PIN sirf is session tak rehta hai, kabhi save nahi hota.",
+"Looks like this is already in Finance Manager ({amount}, {cat}, {date}), so I didn't add it twice. If it's a different expense, tweak the note a little.": "Lagta hai ye pehle se Finance Manager me hai ({amount}, {cat}, {date}), isliye maine dobara nahi joda. Agar ye alag kharch hai to note thoda badal dijiye.",
+"That brings your income for {mo} to {v}.": "Isse {mo} ki income {v} ho gayi.",
+"That brings your spending for {mo} to {v}.": "Isse {mo} ka kharch {v} ho gaya.",
+"Done! Added to Finance Manager: {type} {amount} for {cat} on {date}. {tot} Made a mistake? Just say 'undo last'.": "Ho gaya! Finance Manager me joda: {date} ko {cat} ke liye {type} {amount}. {tot} Galti ho gayi? Bas 'undo last' kahiye.",
+"Income": "Income",
+"Expense": "Expense",
+"It could not be added to Finance Manager. Please try again.": "Ise Finance Manager me nahi joda ja saka. Phir koshish kijiye.",
+"Done! Duty added to WorkTime Pro: {a} to {b} ({date}), {h} hours, OT {o}h. Open WorkTime Pro to see it on the calendar.": "Ho gaya! WorkTime Pro me duty jodi: {date} ko {a} se {b}, {h} ghante, OT {o} ghante. Calendar par dekhne ke liye WorkTime Pro kholiye.",
+"Recorded {h} duty hours ({a} to {b}, OT {o}h). WorkTime Pro is not set up on this device yet, so it was saved in the YugLife duty list.": "{h} duty ghante darj kiye ({a} se {b}, OT {o} ghante). Is device par WorkTime Pro set nahi hai, isliye ye YugLife ki duty list me save hua.",
+"Duty for {date} already exists in WorkTime Pro. To change it, open WorkTime Pro and edit it there.": "{date} ki duty WorkTime Pro me pehle se hai. Badalne ke liye WorkTime Pro kholkar wahin edit kijiye.",
+"Duty was not added: {m}": "Duty nahi jodi gayi: {m}",
+"Duty was not added.": "Duty nahi jodi gayi.",
+"Was that an expense or income? For {amount}, say something like 'add 120 expense lunch' or 'add 120 received' and I'll add it.": "Ye kharch tha ya income? {amount} ke liye aise kahiye 'add 120 expense lunch' ya 'add 120 received', phir main jod dunga.",
+"Done! Added {h} duty hours for today (OT {o}h).": "Ho gaya! Aaj ke {h} duty ghante jode (OT {o} ghante).",
+"Note saved: {t}": "Note save hua: {t}",
+"Cloud AI is off, so I cannot write this right now. Turn it on from the ☰ menu and ask again.": "Cloud AI band hai, isliye abhi ye likh nahi sakta. ☰ menu se chalu kijiye aur dobara poochhiye.",
+"Cloud AI is off. Turn it on from the ☰ menu to ask general questions. Your YugLife data answers still work here.": "Cloud AI band hai. General sawaalon ke liye ☰ menu se chalu kijiye. Aapke YugLife data ke jawab yahan chalte rahenge.",
+"That sounds personal, so I'm keeping it on this device and not sending it to the cloud AI. Try 'spending this month', 'duty total', 'add 500 tea expense' or 'pending tasks'.": "Ye personal lagta hai, isliye main ise isi device par rakh raha hoon aur cloud AI ko nahi bhej raha. Aise poochhiye 'spending this month', 'duty total', 'add 500 tea expense' ya 'pending tasks'.",
+"(Finance Manager is locked. Enter the PIN and I will include it in the totals.)": "(Finance Manager lock hai. PIN daaliye, phir main ise total me shamil karunga.)"
+};
+var BN = {};
+var MR = {};
+var TA = {};
+var TE = {};
+var GU = {};
+
 var lang = "en";
 try{ lang = localStorage.getItem("yuglife_lang")==="hi" ? "hi" : "en"; }catch(e){}
 var orig = new WeakMap();
 function fmt(s,p){ return String(s).replace(/\{(\w+)\}/g,function(m,k){ return p && p[k]!=null ? p[k] : m; }); }
-function t(s,p){ s = String(s); var r = (lang==="hi" && HI[s]) ? HI[s] : s; return p ? fmt(r,p) : r; }
+var DICTS = {"hi":HI, "hi-Latn":HL, "bn":BN, "mr":MR, "ta":TA, "te":TE, "gu":GU};
+var replyLang = null;
+function t(s,p){
+  s = String(s);
+  var L = replyLang || lang, r = null;
+  if(L !== "en" && DICTS[L] && DICTS[L][s] != null) r = DICTS[L][s];
+  if(r == null && lang !== "en" && HI[s] != null) r = HI[s];
+  if(r == null) r = s;
+  return p ? fmt(r,p) : r;
+}
+var STRONG = /\b(hai|hain|kya|kyun|kyu|kitna|kitne|kitni|mera|meri|mere|mujhe|apna|apne|apni|kharch|kharcha|chahiye|bacha|bachaya|mahine|mahina|mahiney|karo|karna|karta|karti|nahi|nahin|hua|hui|gaya|gayi|batao|dikhao|kaise|kaisa|kaisi|aaj|kal|paise|paisa|zyada|kiya|tha|thi|hoga|hogi|sakta|sakti|dena|diya|liya|lena|wala|wali|abhi|kuch|kaun|kahan)\b/i;
+function detectLang(s){
+  s = String(s||"");
+  if(/[\u0900-\u097F]/.test(s)) return "hi";
+  if(/[\u0980-\u09FF]/.test(s)) return "bn";
+  if(/[\u0A80-\u0AFF]/.test(s)) return "gu";
+  if(/[\u0B80-\u0BFF]/.test(s)) return "ta";
+  if(/[\u0C00-\u0C7F]/.test(s)) return "te";
+  var hits = (s.match(new RegExp(STRONG.source, "gi")) || []).length;
+  if(hits >= 1) return "hi-Latn";
+  return "en";
+}
+function replyLanguage(){ return replyLang || lang; }
+function setReplyLang(v){ replyLang = (v && (v === "en" || DICTS[v])) ? v : null; }
+function clearReplyLang(){ replyLang = null; }
 function tr(o){
   if(lang!=="hi") return o;
   var m = o.match(/^(\s*)([\s\S]*?)(\s*)$/); var core = m[2];
@@ -510,7 +666,8 @@ var I18N = {
   set: function(v){ lang = (v==="hi") ? "hi" : "en"; try{ localStorage.setItem("yuglife_lang", lang); }catch(e){} document.documentElement.lang = lang; apply(document.body); setTitle(); },
   init: function(){ document.documentElement.lang = lang; apply(document.body); setTitle();
     try{ new MutationObserver(function(ms){ if(lang!=="hi") return; ms.forEach(function(m){ m.addedNodes.forEach(apply); }); }).observe(document.body,{childList:true,subtree:true}); }catch(e){} },
-  t: t, apply: apply
+  t: t, apply: apply,
+  detect: detectLang, setReply: setReplyLang, clearReply: clearReplyLang, replyLang: replyLanguage
 };
-window.I18N = I18N; window.t = t;
+window.I18N = I18N; window.t = t; window.YMLang = {detect:detectLang, set:setReplyLang, clear:clearReplyLang, get:replyLanguage};
 })();
