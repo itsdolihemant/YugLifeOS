@@ -534,7 +534,14 @@ var HI = {
 "Spending for {period}: {v} across {n}.": "{period} का खर्च: {n} में {v}।",
 "Note saved: {t}": "नोट सेव हुआ: {t}",
 "Cloud AI is off, so I cannot write this right now. Turn it on from the ☰ menu and ask again.": "Cloud AI बंद है, इसलिए अभी यह लिख नहीं सकता। ☰ मेन्यू से चालू कीजिए और दोबारा पूछिए।",
-"Cloud AI is off. Turn it on from the ☰ menu to ask general questions. Your YugLife data answers still work here.": "Cloud AI बंद है। सामान्य सवालों के लिए ☰ मेन्यू से चालू कीजिए। आपके YugLife डेटा के जवाब यहाँ चलते रहेंगे।"
+"Cloud AI is off. Turn it on from the ☰ menu to ask general questions. Your YugLife data answers still work here.": "Cloud AI बंद है। सामान्य सवालों के लिए ☰ मेन्यू से चालू कीजिए। आपके YugLife डेटा के जवाब यहाँ चलते रहेंगे।",
+"today": "आज",
+"yesterday": "कल (बीता)",
+"this week": "इस हफ़्ते",
+"last week": "पिछले हफ़्ते",
+"last month": "पिछला महीना",
+"this month": "इस महीने",
+"all time": "अब तक"
 };
 var HL = {
 "Finance Manager is locked. Enter the PIN first and I will show your net worth.": "Finance Manager lock hai. Pehle PIN daaliye, phir main aapki total net worth dikhaunga.",
@@ -607,7 +614,14 @@ var HL = {
 "Cloud AI is off, so I cannot write this right now. Turn it on from the ☰ menu and ask again.": "Cloud AI band hai, isliye abhi ye likh nahi sakta. ☰ menu se chalu kijiye aur dobara poochhiye.",
 "Cloud AI is off. Turn it on from the ☰ menu to ask general questions. Your YugLife data answers still work here.": "Cloud AI band hai. General sawaalon ke liye ☰ menu se chalu kijiye. Aapke YugLife data ke jawab yahan chalte rahenge.",
 "That sounds personal, so I'm keeping it on this device and not sending it to the cloud AI. Try 'spending this month', 'duty total', 'add 500 tea expense' or 'pending tasks'.": "Ye personal lagta hai, isliye main ise isi device par rakh raha hoon aur cloud AI ko nahi bhej raha. Aise poochhiye 'spending this month', 'duty total', 'add 500 tea expense' ya 'pending tasks'.",
-"(Finance Manager is locked. Enter the PIN and I will include it in the totals.)": "(Finance Manager lock hai. PIN daaliye, phir main ise total me shamil karunga.)"
+"(Finance Manager is locked. Enter the PIN and I will include it in the totals.)": "(Finance Manager lock hai. PIN daaliye, phir main ise total me shamil karunga.)",
+"today": "aaj",
+"yesterday": "kal (beeta)",
+"this week": "is hafte",
+"last week": "pichhle hafte",
+"last month": "pichhla mahina",
+"this month": "is mahine",
+"all time": "ab tak"
 };
 var BN = {};
 var MR = {};
