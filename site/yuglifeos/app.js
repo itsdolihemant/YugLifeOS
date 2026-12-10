@@ -166,7 +166,7 @@ function addFam(){ family.push({id:uid(),text:document.getElementById("famText")
 function renderDocs(){
   const tools = [
     ["tools/finance/index.html","Yug Finance Manager","Income/expense/budget/goals"],
-    ["vault.html","YugTools Vault","PIN + AES-256-GCM"],
+    ["vault.html","YugLife Vault","PIN + AES-256-GCM"],
     ["tools/worktime-pro.html","WorkTime Pro","Duty/shift/OT"],
     ["tools/yugpdf/index.html","YugPDF","40+ PDF tools"],
     ["tools/roman-devanagari.html","Roman-Devanagari","Roman to Devanagari"],
