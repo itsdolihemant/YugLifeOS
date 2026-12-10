@@ -407,6 +407,115 @@ function ymHasAddVerb(s){
   const t=String(s||"").toLowerCase();
   return /\b(add|added|jodo|jod|jodna|likho|likh|likhna|record|recorded|save|saved|daal|dal|daalo|remember|yaad\s+rakh|note\s+kar)\b|\+/.test(t);
 }
+/* ---- WorkTime Pro sessions (read-only) ---- */
+function ymWtpDb(){ try{ const raw=localStorage.getItem("wtp_single_user_data"); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+function ymHoursTxt(h){
+  h=Math.round((Number(h)||0)*100)/100;
+  if(!h) return "0 hours";
+  const w=Math.floor(h), m=Math.round((h-w)*60);
+  const wTxt=w?w+(w===1?" hour":" hours"):"";
+  const mTxt=m?m+(m===1?" minute":" minutes"):"";
+  return [wTxt,mTxt].filter(Boolean).join(" ");
+}
+function ymWtpSession(iso){
+  const db=ymWtpDb(); if(!db||!db.attendance) return null;
+  const e=db.attendance[iso]; if(!e) return null;
+  const lunchDur=(db.profile&&db.profile.lunchDur!=null)?Number(db.profile.lunchDur):0.5;
+  const segs=[];
+  if(e.in1&&e.out1) segs.push({in:String(e.in1),out:String(e.out1)});
+  if(e.in2&&e.out2) segs.push({in:String(e.in2),out:String(e.out2)});
+  let hours=null; try{ hours=C.worktimeEntryHours(e,lunchDur); }catch(x){ hours=null; }
+  return {segs:segs,hours:hours,ot:Number(e.ot)||0,status:String(e.status||""),lunch:e.lunch,raw:e};
+}
+/* ---- Finance Manager full bridge: accounts, loans, investments (read-only) ---- */
+function ymFinanceRaw(){
+  if(fmHasEncrypted()){ return {encrypted:true,locked:!fmDEK,data:null}; }
+  try{ const raw=localStorage.getItem("yug_finance_v2_data")||localStorage.getItem("ultimateManagerData"); return {encrypted:false,locked:false,data:raw?JSON.parse(raw):null}; }
+  catch(e){ return {encrypted:false,locked:false,data:null}; }
+}
+async function ymFinanceFull(){
+  const r=ymFinanceRaw();
+  if(r.encrypted && !r.locked){ try{ r.data=await fmReadData(); }catch(e){ r.data=null; } }
+  return r;
+}
+function ymNetWorthCalc(db){
+  const out={accounts:[],cash:0,bank:0,lend:0,debt:0,invested:0,investValue:0,netWorth:0,lendCount:0,debtCount:0,invCount:0};
+  if(!db||typeof db!=="object") return out;
+  const names=(Array.isArray(db.accounts)&&db.accounts.length?db.accounts:["Cash"]).map(x=>String(x||"Cash").trim());
+  const bks=Array.isArray(db.bankAccounts)?db.bankAccounts:[];
+  const bal={};
+  names.forEach(n=>{ const b=bks.find(x=>x&&String(x.name||"").toLowerCase()===n.toLowerCase()); bal[n]=b?(Number(b.openingBalance)||0):0; });
+  (Array.isArray(db.mm_transactions)?db.mm_transactions:[]).forEach(tx=>{
+    if(!tx) return; const amt=Number(tx.amount)||0;
+    if(tx.type==="income"){ const k=String(tx.paymentMethod||"Cash"); bal[k]=(bal[k]||0)+amt; }
+    else if(tx.type==="expense"){ const k=String(tx.paymentMethod||"Cash"); bal[k]=(bal[k]||0)-amt; }
+    else if(tx.type==="transfer"){ if(tx.fromAccount){ const k=String(tx.fromAccount); bal[k]=(bal[k]||0)-amt; } if(tx.toAccount){ const k=String(tx.toAccount); bal[k]=(bal[k]||0)+amt; } }
+  });
+  Object.keys(bal).forEach(k=>{
+    const v=Math.round((Number(bal[k])||0)*100)/100;
+    const meta=bks.find(x=>x&&String(x.name||"").toLowerCase()===k.toLowerCase())||{};
+    const type=String(meta.type||(k.toLowerCase()==="cash"?"Cash":"Account"));
+    out.accounts.push({name:k,type:type,balance:v});
+    if(k.toLowerCase()==="cash") out.cash+=v; else out.bank+=v;
+  });
+  const lends=Array.isArray(db.lendTransactions)?db.lendTransactions:[];
+  const adds=Array.isArray(db.lendAdditions)?db.lendAdditions:[];
+  const reps=Array.isArray(db.repayments)?db.repayments:[];
+  lends.filter(x=>x&&(x.status==="pending"||!x.status)).forEach(l=>{
+    const amt=Number(l.amount)||0;
+    const ad=adds.filter(x=>x&&x.loanId===l.id).reduce((s,x)=>s+(Number(x.amount)||0),0);
+    const rp=reps.filter(x=>x&&x.loanId===l.id).reduce((s,x)=>s+(Number(x.amount)||0),0);
+    out.lend+=Math.max(0,amt+ad-rp); out.lendCount++;
+  });
+  const bors=Array.isArray(db.borrowTransactions)?db.borrowTransactions:[];
+  const brp=Array.isArray(db.borrowRepayments)?db.borrowRepayments:[];
+  bors.filter(x=>x&&(x.status==="active"||!x.status)).forEach(b=>{
+    const amt=Number(b.amount)||0;
+    const paid=Number(b.paidAmount)||0;
+    const rp=brp.filter(x=>x&&x.borrowId===b.id).reduce((s,x)=>s+(Number(x.amount)||0),0);
+    out.debt+=Math.max(0,amt-(paid||rp)); out.debtCount++;
+  });
+  const ports=Array.isArray(db.portfolios)?db.portfolios:[];
+  const invs=Array.isArray(db.investments)?db.investments:[];
+  const wds=Array.isArray(db.withdrawals)?db.withdrawals:[];
+  ports.filter(p=>p&&(p.status==="active"||!p.status)).forEach(p=>{
+    const inv=invs.filter(x=>x&&x.portfolioId===p.id).reduce((s,x)=>s+(Number(x.amount)||0),0);
+    const wd=wds.filter(x=>x&&x.portfolioId===p.id).reduce((s,x)=>s+(Number(x.amount)||0),0);
+    const net=Math.max(0,inv-wd);
+    out.invested+=net;
+    out.investValue += (typeof p.currentValue==="number" && !isNaN(p.currentValue) && p.currentValue>=0) ? p.currentValue : net;
+    out.invCount++;
+  });
+  ["cash","bank","lend","debt","invested","investValue"].forEach(k=>{ out[k]=Math.round(out[k]*100)/100; });
+  out.netWorth=Math.round((out.cash+out.bank+out.lend+out.investValue-out.debt)*100)/100;
+  return out;
+}
+function ymNothingEntered(nw){
+  if(!nw) return true;
+  const onlyDefaultCash = nw.accounts.length<=1 && nw.accounts.every(a=>a.name.toLowerCase()==="cash" && !a.balance);
+  return onlyDefaultCash && !nw.lend && !nw.debt && !nw.investValue;
+}
+async function ymNetWorthAnswer(){
+  const full=await ymFinanceFull();
+  if(full.locked) return t("Finance Manager is locked. Enter the PIN first and I will show your net worth.");
+  const nw=ymNetWorthCalc(full.data);
+  if(ymNothingEntered(nw)) return t("There are no accounts, loans or investments in Finance Manager yet, so there is nothing to total. Add each bank or cash account with its balance (Finance Manager, Accounts), and any money you lent, borrowed or invested, then ask again.");
+  const L=[];
+  L.push(t("Net worth as of {d}: {v}.",{d:ymLongDate(todayISO()),v:money(nw.netWorth)}));
+  const byType={};
+  nw.accounts.forEach(a=>{ byType[a.type]=(byType[a.type]||0)+a.balance; });
+  const parts=Object.keys(byType).map(k=>k+" "+money(byType[k]));
+  if(nw.lendCount) parts.push(t("money you lent {v} ({n} loan(s))",{v:money(nw.lend),n:nw.lendCount}));
+  if(nw.invCount) parts.push(t("investments {v} ({n} portfolio(s), current value)",{v:money(nw.investValue),n:nw.invCount}));
+  if(!parts.length) parts.push(t("nothing entered yet"));
+  L.push(t("Assets {a}: {x}.",{a:money(nw.cash+nw.bank+nw.lend+nw.investValue),x:parts.join(", ")}));
+  L.push(nw.debtCount
+    ? t("Liabilities {l}: money you borrowed ({n} borrowing(s)).",{l:money(nw.debt),n:nw.debtCount})
+    : t("Liabilities {l}: nothing borrowed.",{l:money(0)}));
+  const det=nw.accounts.map(a=>a.name+" ("+a.type+") "+money(a.balance));
+  if(det.length) L.push(t("Accounts: {x}.",{x:det.join(", ")}));
+  return L.join("\n");
+}
 /* ---- date-aware data answers (read-only): period + category ---- */
 function ymEscRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
 function ymDay(iso){ const p=String(iso).split("-").map(Number); return new Date(p[0],(p[1]||1)-1,p[2]||1); }
@@ -483,10 +592,11 @@ function ymFindCat(q){
   return null;
 }
 function ymTitle(s){ const x=String(s||""); return x.charAt(0).toUpperCase()+x.slice(1); }
-function ymDataAnswer(q){
+async function ymDataAnswer(q){
   const s=String(q||"").toLowerCase();
+  if(/\b(net ?worth|networth|kul sampatti|total assets|assets? (?:minus|vs) liabilities?)\b/.test(s)) return await ymNetWorthAnswer();
   const finVerb=/\b(spent|spend|spending|expense|expenses|kharch|kharcha|kharach|income|earn|earned|earning|kamai|kamaya|kamaai|net|savings|saving|bacha|bachaya)\b/.test(s);
-  const dutyish=/\b(duty|overtime|ot|shift|attendance|hours worked)\b/.test(s) || (/\b(days|din)\b/.test(s) && /\b(work|worked|kaam|duty)\b/.test(s));
+  const dutyish=/\b(duty|overtime|ot|shift|attendance|hours worked|check ?in|check ?out|checkin|checkout|in and out|kab aaya|kab gaya|session)\b/.test(s) || (/\b(days|din)\b/.test(s) && /\b(work|worked|kaam|duty)\b/.test(s)) || (/\bhours?\b/.test(s) && /\b(work|worked|kaam|duty|shift)\b/.test(s));
   const periodWord=/\b(today|aaj|yesterday|kal|this week|is hafte|iss hafte|last week|pichle hafte|this month|is mahine|iss mahine|last month|pichle mahine|all[ -]?time|ever|jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/.test(s);
   const bareCat=(!finVerb && periodWord && ymFindCat(q)) ? true : false;
   const fin=finVerb || bareCat;
@@ -494,6 +604,34 @@ function ymDataAnswer(q){
   const per=ymPeriod(q);
   const inPer=(d)=>{ const x=String(d||"").slice(0,10); return x>=per.start && x<=per.end; };
   if(dutyish && !/\b(spent|spend|spending|expense|expenses|kharch|kharcha|income|earn|earned|earning|kamai|kamaya|net|savings|saving)\b/.test(s)){
+    if(per.kind==="day"){
+      const ses=ymWtpSession(per.start);
+      const rowsDay=allDuty().filter(d=>String(d.date||"").slice(0,10)===per.start);
+      const wantsTimes=/\b(what time|times?|timing|check ?in|check ?out|checkin|checkout|in and out|kab|aaya|gaya|enter|exit)\b/.test(s) || /\bin\b.*\bout\b/.test(s);
+      if(wantsTimes){
+        if(ses && ses.segs.length){
+          let line;
+          if(ses.segs.length>1) line=t("For {d} you had two sessions in WorkTime Pro: {a} and {b}.",{d:per.label,a:ses.segs[0].in+" to "+ses.segs[0].out,b:ses.segs[1].in+" to "+ses.segs[1].out});
+          else line=t("For {d} you checked in at {i} and out at {o} (WorkTime Pro session).",{d:per.label,i:ses.segs[0].in,o:ses.segs[0].out});
+          if(ses.hours!=null) line+=" "+t("That is {h} of work after the lunch break.",{h:ymHoursTxt(ses.hours)});
+          return line;
+        }
+        const withTimes=rowsDay.map(d=>String(d.note||"")).find(x=>/\d{1,2}:\d{2}\s*[-\u2013]\s*\d{1,2}:\d{2}/.test(x));
+        if(withTimes) return t("No WorkTime Pro session was recorded on {d}. Your duty entry for that day says {x}.",{d:per.label,x:withTimes.trim()});
+        return t("No session was recorded on {d}, so there are no check-in or check-out times for that day.",{d:per.label});
+      }
+      if(ses && ses.hours!=null){
+        let line=t("For {d} you worked {h} according to your WorkTime Pro session.",{d:per.label,h:ymHoursTxt(ses.hours)});
+        if(ses.segs.length) line+=" "+t("Session: {a}.",{a:ses.segs.map(g=>g.in+" to "+g.out).join(", ")});
+        if(ses.ot) line+=" "+t("Overtime {o}.",{o:ymHoursTxt(ses.ot)});
+        return line;
+      }
+      if(rowsDay.length){
+        const hrs=Math.round(rowsDay.reduce((x,y)=>x+(Number(y.hours)||0),0)*100)/100;
+        return t("No session was recorded on {d}. Your duty list has {h} for that day, but no check-in or check-out times.",{d:per.label,h:ymHoursTxt(hrs)});
+      }
+      return t("No session was recorded on {d}.",{d:per.label});
+    }
     const rows=allDuty().filter(d=>inPer(d.date));
     const hours=Math.round(rows.reduce((a,b)=>a+(Number(b.hours)||0),0)*100)/100;
     const ot=Math.round(rows.reduce((a,b)=>a+(Number(b.ot!=null?b.ot:0)||0),0)*100)/100;
@@ -538,6 +676,7 @@ async function askAI(text, again){
   /* undo is its own command, not an add: allow it as long as it is not phrased as a question */
   const canUndo = !ymIsQuestion(clean) && /\b(undo|hatao|hata|delete last|remove last|wapas)\b/.test(String(clean||"").toLowerCase());
   const p = C.parseAssistant(clean); let ans;
+  let ymAns=null; try{ ymAns=await ymDataAnswer(clean); }catch(e){ ymAns=null; }
   const toolAns = ymToolAnswer(clean);
   if(toolAns !== null){ chat.push({role:"ai",text:toolAns}); saveAll(); renderChat(); return; }
   if(canWrite && p.intent==="finance_add" && p.amount && (p.type==="expense"||p.type==="income")){
@@ -564,7 +703,7 @@ async function askAI(text, again){
   else if(canWrite && p.intent==="finance_ambiguous"){ ans = t("Was that an expense or income? For {amount}, say something like 'add 120 expense lunch' or 'add 120 received' and I'll add it.",{amount:money(p.amount||0)}); }
   else if(canWrite && p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Done! Added {h} duty hours for today (OT {o}h).",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
   else if(canWrite && p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Got it, note saved."); }
-  else if(ymDataAnswer(clean) !== null){ ans = ymDataAnswer(clean); }
+  else if(ymAns !== null){ ans = ymAns; }
   else if(gemRoutable(p, clean) && !gemSensitive(clean) && ymAiOn() && ymDataQuestion(clean)){
     /* Open analysis: a compact numbers-only summary goes with the question. Names, numbers, notes text, PINs and Vault never do. */
     const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
