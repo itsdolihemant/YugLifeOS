@@ -187,7 +187,7 @@ async function webAnswer(text){
   return {plain:r.text,links:links,text:r.text+"\n\n🌐 "+(wiki?t("fromwiki")+". ":t("fromweb")+". ")+t("source")+":\n"+t("caveat")};
 }
 var cloudHist=[];
-const DRAFT_SYS="Ab user ek draft maang raha hai (letter, application, email, message, paragraph ya translation). Poora text do aur 5-6 line ki limit mat maano. 'Ye raha' jaisi bhoomika mat likho, seedha text do. Letter ya application ho to greeting, body aur closing rakho, aur naam ki jagah [Aapka Naam] chhodo. Translation ho to sirf translated text do.";
+const DRAFT_SYS="Ab user ek draft maang raha hai (letter, application, email, message, paragraph ya translation). Poora text do aur 5-6 line ki limit mat maano. Bhasha aur script wahi rakho jisme user ne likha hai: user ne Roman Hinglish mein likha ho to draft bhi Roman Hinglish mein do (Devanagari mein nahin), Devanagari mein likha ho to Devanagari mein, English ho to English mein. 'Ye raha' jaisi bhoomika mat likho, seedha text do. Letter ya application ho to greeting, body aur closing rakho, aur naam ki jagah [Aapka Naam] chhodo. Translation ho to sirf translated text do.";
 function isDraftQ(s){
   var t=String(s||"").toLowerCase();
   if(/\b(translate|translation|anuvad|अनुवाद)\b/.test(t)) return true;
