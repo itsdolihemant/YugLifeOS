@@ -544,8 +544,8 @@ function ymPeriod(q){
     const nm=YM_MONTHS[mm[1]];
     if(nm){ const dd=+mm[2]; let yy=mm[3]?+mm[3]:y; if(!mm[3]){ const cand=yy+"-"+String(nm).padStart(2,"0")+"-"+String(dd).padStart(2,"0"); if(cand>today) yy=yy-1; } iso=yy+"-"+String(nm).padStart(2,"0")+"-"+String(dd).padStart(2,"0"); return {kind:"day",start:iso,end:iso,label:ymLongDate(iso)}; }
   }
-  if(/\b(today|aaj|aaj ka|aaj ki)\b/.test(s)) return {kind:"day",start:today,end:today,label:"today, "+ymLongDate(today)};
-  if(/\b(yesterday|kal|beeta kal|guzra kal)\b/.test(s)){ const d1=ymShift(today,-1); return {kind:"day",start:d1,end:d1,label:"yesterday, "+ymLongDate(d1)}; }
+  if(/\b(today|aaj|aaj ka|aaj ki)\b/.test(s)) return {kind:"day",start:today,end:today,label:"today ("+ymLongDate(today)+")"};
+  if(/\b(yesterday|kal|beeta kal|guzra kal)\b/.test(s)){ const d1=ymShift(today,-1); return {kind:"day",start:d1,end:d1,label:"yesterday ("+ymLongDate(d1)+")"}; }
   if(/\b(this week|is hafte|iss hafte|is hafta|current week|is week)\b/.test(s)){
     const dow=(now.getDay()+6)%7; const start=ymShift(today,-dow); const end=ymShift(start,6);
     return {kind:"week",start:start,end:end,label:"this week ("+ymShortDate(start)+" to "+ymShortDate(end)+")"};
@@ -617,8 +617,8 @@ async function ymDataAnswer(q){
           return line;
         }
         const withTimes=rowsDay.map(d=>String(d.note||"")).find(x=>/\d{1,2}:\d{2}\s*[-\u2013]\s*\d{1,2}:\d{2}/.test(x));
-        if(withTimes) return t("No WorkTime Pro session was recorded on {d}. Your duty entry for that day says {x}.",{d:per.label,x:withTimes.trim()});
-        return t("No session was recorded on {d}, so there are no check-in or check-out times for that day.",{d:per.label});
+        if(withTimes) return t("No WorkTime Pro session was recorded for {d}. Your duty entry for that day says {x}.",{d:per.label,x:withTimes.trim()});
+        return t("No session was recorded for {d}, so there are no check-in or check-out times for that day.",{d:per.label});
       }
       if(ses && ses.hours!=null){
         let line=t("For {d} you worked {h} according to your WorkTime Pro session.",{d:per.label,h:ymHoursTxt(ses.hours)});
@@ -628,9 +628,9 @@ async function ymDataAnswer(q){
       }
       if(rowsDay.length){
         const hrs=Math.round(rowsDay.reduce((x,y)=>x+(Number(y.hours)||0),0)*100)/100;
-        return t("No session was recorded on {d}. Your duty list has {h} for that day, but no check-in or check-out times.",{d:per.label,h:ymHoursTxt(hrs)});
+        return t("No session was recorded for {d}. Your duty list has {h} for that day, but no check-in or check-out times.",{d:per.label,h:ymHoursTxt(hrs)});
       }
-      return t("No session was recorded on {d}.",{d:per.label});
+      return t("No session was recorded for {d}.",{d:per.label});
     }
     const rows=allDuty().filter(d=>inPer(d.date));
     const hours=Math.round(rows.reduce((a,b)=>a+(Number(b.hours)||0),0)*100)/100;
