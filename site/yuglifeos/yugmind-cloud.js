@@ -101,7 +101,15 @@ var LANG="en";
 (function(){ try{ var sv=localStorage.getItem("yuglife_ym_lang"); if(sv&&I18N[sv]){ LANG=sv; return; } }catch(e){} try{ if(window.I18N&&window.I18N.get&&window.I18N.get()==="hi") LANG="hi"; }catch(e){} })();
 function t(k){ return (I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||""; }
 function langName(){ var l=LANGS.find(function(x){return x[0]===LANG;}); return l?l[2]:"English"; }
-function sysP(){ return AI_SYSTEM+(LANG==="en"?"":"\n\nUser ne app ki bhasha "+langName()+" chuni hai. Hamesha "+langName()+" mein, uski apni lipi (script) mein jawab do, Roman ya Hinglish mein nahin."); }
+function sysP(text){
+  var s=AI_SYSTEM;
+  try{
+    var q=String(text||"");
+    var same = (LANG==="hi"&&/[\u0900-\u097F]/.test(q)) || (LANG==="bn"&&/[\u0980-\u09FF]/.test(q)) || (LANG==="gu"&&/[\u0A80-\u0AFF]/.test(q)) || (LANG==="ta"&&/[\u0B80-\u0BFF]/.test(q)) || (LANG==="te"&&/[\u0C00-\u0C7F]/.test(q));
+    if(LANG!=="en" && same) s+="\n\nUser ne app ki bhasha "+langName()+" chuni hai. Hamesha "+langName()+" mein, uski apni lipi (script) mein jawab do, Roman ya Hinglish mein nahin.";
+  }catch(e){}
+  return s;
+}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function fuAck(){ try{return localStorage.getItem("yuglife_ym_notice")==="1";}catch(e){return false;} }
 const WEB_CUES=/\b(aaj|abhi|latest|taaza|taza|news|khabar|khabrein|samachar|current|today|tonight|kal|rate|bhav|bhaav|price|daam|score|result|live|match|weather|mausam|trending|release|2025|2026|kaun jeeta|jeeta|harega|search|dhundh|dhoondh|dhoondho|internet se|web par|google)\b/i;
@@ -197,7 +205,7 @@ function isDraftQ(s){
   return thing && verb;
 }
 async function plainAI(text,ctx,draft){
-  var msgs=[{role:"system",content:sysP()+(draft?"\n\n"+DRAFT_SYS:"")}];
+  var msgs=[{role:"system",content:sysP(text)+(draft?"\n\n"+DRAFT_SYS:"")}];
   cloudHist.filter(function(m){return !SENSITIVE.test(m.text);}).slice(-8).forEach(function(m){ msgs.push({role:m.who==="me"?"user":"assistant",content:m.text.slice(0,400)}); });
   if(ctx){ msgs.push({role:"user",content:("YugLife OS data summary (numbers only, from my phone):\n"+ctx+"\n\nIs summary ko analyse karke mera sawaal ka seedha jawab do aur kaam ki salah do.\n\nSawaal: "+text).slice(0,1800)}); }
   else msgs.push({role:"user",content:draft?text.slice(0,900):text.slice(0,600)});
