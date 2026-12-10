@@ -102,7 +102,7 @@
     var rows = state.draftItems.map(function (it) { return '<tr><td>' + esc(it.name) + '</td><td>' + it.qty + '</td><td>' + fmt(it.price) + '</td><td>' + fmt(it.qty * it.price) + '</td></tr>'; }).join('');
     return '<h2>' + esc($('shopName').value || 'Meri Dukaan') + '</h2><p>' + esc($('billNo').textContent) + ' • ' + L.todayStr() + ' • Customer: ' + esc($('billCustName').value || '—') + '</p>' +
       '<table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr>' + rows + '</table>' +
-      '<p>Subtotal ' + fmt(calc.subtotal) + '<br>GST ' + calc.gstPercent + '% ' + fmt(calc.gstAmount) + '<br><b>Total ' + fmt(calc.total) + '</b></p><p>Made by YugTools</p>';
+      '<p>Subtotal ' + fmt(calc.subtotal) + '<br>GST ' + calc.gstPercent + '% ' + fmt(calc.gstAmount) + '<br><b>Total ' + fmt(calc.total) + '</b></p><p>Made by YugLife</p>';
   }
 
   function updateStorage() {
