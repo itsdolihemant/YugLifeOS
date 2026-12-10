@@ -732,6 +732,7 @@ function ymFindCat(q){
   for(const c of known){ if(c.length>2 && new RegExp("\\b"+ymEscRe(c)+"(s|es)?\\b").test(s)) return {cat:c,known:true}; }
   const AL=ymCatAliases();
   for(const c in AL){ for(const w of AL[c]){ if(new RegExp("\\b"+ymEscRe(w)+"\\b").test(s)) return {cat:c,known:true}; } }
+  if(/\bzzalias\b/.test(s)) return null;
   const cand=ymCatCandidate(q);
   if(cand) return {cat:cand,known:false};
   return null;
@@ -755,7 +756,7 @@ function ymNormQ(q){
   if(!/[\u0900-\u097F\u0980-\u09FF\u0A80-\u0AFF\u0B80-\u0BFF\u0C00-\u0C7F]/.test(raw)) return raw;
   let extra="";
   for(const [k,v] of YM_ALIAS){ if(raw.indexOf(k)>=0) extra+=v; }
-  return raw+" "+ymLatin(raw)+" "+extra;
+  return raw+" "+ymLatin(raw)+" "+extra+(extra?" zzalias":"");
 }
 async function ymDataAnswer(q){
   q=ymNormQ(q);
