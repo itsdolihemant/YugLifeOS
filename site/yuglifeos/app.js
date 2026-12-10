@@ -411,6 +411,8 @@ async function askAI(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
   if(!again) chat.push({role:"user",text:clean});
   const canWrite = !ymIsQuestion(clean) && ymHasAddVerb(clean);
+  /* undo is its own command, not an add: allow it as long as it is not phrased as a question */
+  const canUndo = !ymIsQuestion(clean) && /\b(undo|hatao|hata|delete last|remove last|wapas)\b/.test(String(clean||"").toLowerCase());
   const p = C.parseAssistant(clean); let ans;
   const toolAns = ymToolAnswer(clean);
   if(toolAns !== null){ chat.push({role:"ai",text:toolAns}); saveAll(); renderChat(); return; }
@@ -426,7 +428,7 @@ async function askAI(text, again){
       else { ans = t("It could not be added to Finance Manager. Please try again."); }
     }
   }
-  else if(canWrite && p.intent==="finance_undo"){ ans = await undoLastFinance(); }
+  else if(canUndo && p.intent==="finance_undo"){ ans = await undoLastFinance(); }
   else if(canWrite && p.intent==="duty_add_times" && p.inTime && p.outTime){
     const dISO = p.date || todayISO();
     const res = addDutyToWorktime(dISO, p.inTime, p.outTime);
