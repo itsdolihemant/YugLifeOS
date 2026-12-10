@@ -62,8 +62,8 @@
     <a href="#" onclick="showView('finance');return false">💰 Finance</a>
     <a href="#" onclick="showView('docs');return false">📄 Documents</a>
     <a href="#" onclick="openSubApp('vault.html');return false">🔒 Vault</a>
-    <a href="#" onclick="openSubApp('../worktime-pro/');return false">⏰ WorkTime Pro</a>
-    <a href="#" onclick="openSubApp('../yugpdf/');return false">📕 YugPDF</a>
+    <a href="#" onclick="openSubApp('tools/worktime-pro.html');return false">⏰ WorkTime Pro</a>
+    <a href="#" onclick="openSubApp('tools/yugpdf/index.html');return false">📕 YugPDF</a>
     <a href="#" onclick="showView('notes');return false">📝 Notes</a>
     <a href="#" onclick="showView('health');return false">❤️ Health</a>
     <a href="#" onclick="showView('learn');return false">🎓 Learn</a>
@@ -107,10 +107,10 @@
 
     <div class="section"><h2>🗂️ All Applications</h2>
       <div class="apps" id="appsGrid">
-        <button class="app" style="background:#16a34a" onclick="openSubApp('../yug-finance-manager/')"><b>💰 Yug Finance Manager</b><small>Plan • Save • Grow</small></button>
+        <button class="app" style="background:#16a34a" onclick="openSubApp('tools/finance/index.html')"><b>💰 Yug Finance Manager</b><small>Plan • Save • Grow</small></button>
         <button class="app" style="background:#2563eb" onclick="openSubApp('vault.html')"><b>🛡️ YugTools Vault</b><small>Secure • Lock • Protect</small></button>
-        <button class="app" style="background:#f59e0b" onclick="openSubApp('../worktime-pro/')"><b>⏰ WorkTime Pro</b><small>Track • Manage • Analyze</small></button>
-        <button class="app" style="background:#ef4444" onclick="openSubApp('../yugpdf/')"><b>📕 YugPDF</b><small>Create • Edit • Convert</small></button>
+        <button class="app" style="background:#f59e0b" onclick="openSubApp('tools/worktime-pro.html')"><b>⏰ WorkTime Pro</b><small>Track • Manage • Analyze</small></button>
+        <button class="app" style="background:#ef4444" onclick="openSubApp('tools/yugpdf/index.html')"><b>📕 YugPDF</b><small>Create • Edit • Convert</small></button>
         <button class="app" style="background:#8b5cf6" onclick="openSubApp('tools/empty-diary.html')"><b>&#128211; Empty Diary</b><small>Write &#8226; Keep &#8226; Private</small></button>
         <button class="app" style="background:#0ea5e9" onclick="openSubApp('tools/yug-calculator.html')"><b>&#129518; Yug Calculator</b><small>Fast &#8226; Simple &#8226; Offline</small></button>
         <button class="app" style="background:#c81e2a" onclick="openSubApp('tools/yugkhata/index.html')"><b>&#128214; YugKhata</b><small>Khata &#8226; Udhaar &#8226; Bill</small></button>
@@ -178,7 +178,7 @@
   <!-- PDF / HUB -->
   <section id="view-pdf" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugPDF</h2>
-    <section class="panel"><p class="muted">For the full PDF tools, open the built-in YugPDF (merge, split, compress, rotate, reorder and 40+ more tools, working offline).</p><button class="primary" onclick="openSubApp('../yugpdf/')">Open YugPDF</button></section>
+    <section class="panel"><p class="muted">For the full PDF tools, open the built-in YugPDF (merge, split, compress, rotate, reorder and 40+ more tools, working offline).</p><button class="primary" onclick="openSubApp('tools/yugpdf/index.html')">Open YugPDF</button></section>
   </div></section>
 
   <!-- NOTES -->
@@ -239,13 +239,13 @@
   <!-- SCAN -->
   <section id="view-scan" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugScan</h2>
-    <section class="panel"><p class="muted" id="scanStatus">Camera scanning depends on browser support. To create QR codes, open QR Pro.</p><div class="flexrow"><button class="primary" onclick="scanQR()">📷 Scan QR</button><button class="ghost" onclick="openSubApp('../qr-pro/')">Open QR Pro</button></div><video id="scanVideo" autoplay playsinline style="width:100%;display:none;border-radius:12px"></video><p id="scanOut" class="muted"></p></section>
+    <section class="panel"><p class="muted" id="scanStatus">Camera scanning depends on browser support. To create QR codes, open QR Pro.</p><div class="flexrow"><button class="primary" onclick="scanQR()">📷 Scan QR</button><button class="ghost" onclick="openSubApp('tools/qr-pro.html')">Open QR Pro</button></div><video id="scanVideo" autoplay playsinline style="width:100%;display:none;border-radius:12px"></video><p id="scanOut" class="muted"></p></section>
   </div></section>
 
   <!-- TRANSLATE -->
   <section id="view-translate" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTranslate</h2>
-    <section class="panel"><p class="muted">The Roman ↔ Devanagari converter works offline. Full language translation needs an online service, so this tool only converts between Roman and Devanagari script.</p><button class="primary" onclick="openSubApp('../roman-devanagari/')">Open Roman-Devanagari</button></section>
+    <section class="panel"><p class="muted">The Roman ↔ Devanagari converter works offline. Full language translation needs an online service, so this tool only converts between Roman and Devanagari script.</p><button class="primary" onclick="openSubApp('tools/roman-devanagari.html')">Open Roman-Devanagari</button></section>
   </div></section>
 
   <!-- DOCS -->
