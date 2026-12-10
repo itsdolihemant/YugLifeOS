@@ -516,6 +516,123 @@ async function ymNetWorthAnswer(){
   if(det.length) L.push(t("Accounts: {x}.",{x:det.join(", ")}));
   return L.join("\n");
 }
+/* ---- goal, budget and change analysis (read-only, on-device) ---- */
+function ymPrevMonth(m){ const p=String(m||"").split("-").map(Number); let y=p[0], mo=p[1]-1; if(mo<1){ mo=12; y=y-1; } return y+"-"+String(mo).padStart(2,"0"); }
+function ymMonthsUntil(iso){ try{ const d=ymDay(iso), now=ymDay(todayISO()); const m=(d.getFullYear()-now.getFullYear())*12+(d.getMonth()-now.getMonth()); return m>0?m:0; }catch(e){ return 0; } }
+function ymAllBudgets(){
+  const out=[]; const seen={};
+  const push=(b)=>{ if(!b) return; const k=String(b.category||"")+"|"+String(b.month||""); if(seen[k]) return; seen[k]=1; out.push(b); };
+  (Array.isArray(budgets)?budgets:[]).forEach(push);
+  try{ (vendoredFinance().budgets||[]).forEach(push); }catch(e){}
+  return out;
+}
+function ymGoalList(){
+  const out=[]; const seen={};
+  const push=(g)=>{
+    if(!g) return;
+    const name=String(g.name||g.title||"Goal");
+    const target=Number(g.targetAmount!=null?g.targetAmount:g.target)||0;
+    const current=Number(g.currentAmount!=null?g.currentAmount:g.current)||0;
+    if(!target) return;
+    const k=name.toLowerCase()+"|"+target;
+    if(seen[k]) return; seen[k]=1;
+    out.push({name:name,target:target,current:current,remaining:Math.max(0,target-current),pct:Math.min(100,Math.round(current/target*100)),targetDate:String(g.targetDate||g.due||"")});
+  };
+  (Array.isArray(goals)?goals:[]).forEach(push);
+  try{ (vendoredFinance().goals||[]).forEach(push); }catch(e){}
+  return out;
+}
+function ymGoalAnswer(q){
+  let list=ymGoalList();
+  if(!list.length){
+    const target=Number(goal)||0;
+    if(target){ const net=C.financeTotals(allFinanceTx(),null).net; list=[{name:"Financial goal",target:target,current:net,remaining:Math.max(0,target-net),pct:Math.min(100,Math.round(net/target*100)),targetDate:""}]; }
+  }
+  if(!list.length) return t("No goal is set yet. Add one in Finance (Goals) with a target amount and I will track the percentage and what is still left.");
+  const s=String(q||"").toLowerCase();
+  let pick=list.filter(g=>s.indexOf(String(g.name).toLowerCase())>=0);
+  if(!pick.length) pick=list;
+  const L=[t("Goal progress as of {d}:",{d:ymLongDate(todayISO())})];
+  pick.forEach(g=>{
+    let line=t("{name}: {pct}% complete. Saved {cur} of {tgt}, so {rem} is still needed.",{name:g.name,pct:g.pct,cur:money(g.current),tgt:money(g.target),rem:money(g.remaining)});
+    if(g.remaining>0 && g.targetDate){
+      const m=ymMonthsUntil(g.targetDate);
+      if(m>0) line+=" "+t("To finish by {d} that is about {v} a month.",{d:ymLongDate(g.targetDate),v:money(Math.ceil(g.remaining/m))});
+    } else if(g.remaining<=0){
+      line+=" "+t("That goal is reached.",{});
+    }
+    L.push(line);
+  });
+  if(pick.length>1) L[0]=t("You have {n} goals. Progress as of {d}:",{n:pick.length,d:ymLongDate(todayISO())});
+  return L.join("\n");
+}
+function ymBudgetCatGuess(q){
+  const stop={this:1,the:1,my:1,our:1,is:1,are:1,kitna:1,kitni:1,kitne:1,kya:1,much:1,month:1,mahine:1,mahina:1,left:1,bacha:1,bachaya:1,hai:1,how:1,that:1,for:1,me:1,ka:1,ki:1,ke:1,total:1,spent:1};
+  const mm=String(q||"").toLowerCase().match(/\b([a-z]{3,})\s+(?:budget|ke liye|ka budget|ki limit)\b/);
+  if(mm && !stop[mm[1]]) return {cat:mm[1],known:false};
+  return null;
+}
+function ymBudgetAnswer(q){
+  const per=ymPeriod(q);
+  const month=(per.kind==="month")?String(per.start).slice(0,7):monthNow();
+  const mName=ymMonthName(Number(month.slice(0,4)),Number(month.slice(5,7)));
+  const txs=allFinanceTx();
+  const bs=C.budgetStatus(txs, ymAllBudgets(), month);
+  const found=ymFindCat(q)||ymBudgetCatGuess(q);
+  if(!bs.length){
+    const spent=C.financeTotals(txs,month).expense;
+    return t("No budget is set for {m} yet, so there is nothing to measure against. You have spent {v} that month. You can set a budget in Finance (Budgets) and I will track what is left.",{m:mName,v:money(spent)});
+  }
+  if(found){
+    const hit=bs.filter(b=>ymCatMatch(b.category,found.cat));
+    if(!hit.length){
+      const catSpent=C.categorySummary(txs,month).filter(x=>x.type==="expense"&&ymCatMatch(x.category,found.cat)).reduce((x,y)=>x+y.total,0);
+      const cat=ymTitle(tc(found.cat));
+      return catSpent>0
+        ? t("No {c} budget is set for {m}. You spent {v} on {c} that month.",{c:cat,m:mName,v:money(catSpent)})
+        : t("No {c} budget is set for {m}, and nothing was spent on {c} that month either.",{c:cat,m:mName});
+    }
+    return hit.map(b=>ymBudgetLine(b,mName)).join("\n");
+  }
+  return bs.map(b=>ymBudgetLine(b,mName)).join("\n");
+}
+function ymBudgetLine(b,mName){
+  const cat=ymTitle(tc(b.category));
+  if(b.overspent) return t("{c} budget for {m}: limit {l}, spent {s}, so {o} over the limit.",{c:cat,m:mName,l:money(b.limit),s:money(b.spent),o:money(Math.abs(b.remaining))});
+  return t("{c} budget for {m}: limit {l}, spent {s}, {r} left ({p}% used).",{c:cat,m:mName,l:money(b.limit),s:money(b.spent),r:money(b.remaining),p:b.pct});
+}
+function ymChangeAnswer(q){
+  const txs=allFinanceTx();
+  const cur=monthNow(), prev=ymPrevMonth(cur);
+  const a=C.financeTotals(txs,cur), b=C.financeTotals(txs,prev);
+  const curN=ymMonthName(Number(cur.slice(0,4)),Number(cur.slice(5,7)));
+  const prevN=ymMonthName(Number(prev.slice(0,4)),Number(prev.slice(5,7)));
+  const diff=Math.round((a.expense-b.expense)*100)/100;
+  const L=[];
+  if(!a.expense && !b.expense) return t("There is no spending recorded for this month ({m}) or last month ({p}), so there is nothing to compare.",{m:curN,p:prevN});
+  if(diff>0) L.push(t("Spending for this month ({m}) is {a}, against {b} last month ({p}), so it is up by {d}.",{m:curN,a:money(a.expense),b:money(b.expense),p:prevN,d:money(diff)}));
+  else if(diff<0) L.push(t("Spending for this month ({m}) is {a}, against {b} last month ({p}), so it did not go up: it is {d} lower.",{m:curN,a:money(a.expense),b:money(b.expense),p:prevN,d:money(Math.abs(diff))}));
+  else L.push(t("Spending for this month ({m}) is {a}, the same as last month ({p}).",{m:curN,a:money(a.expense),p:prevN}));
+  const A=C.categorySummary(txs,cur).filter(x=>x.type==="expense");
+  const B=C.categorySummary(txs,prev).filter(x=>x.type==="expense");
+  const keys={}; A.forEach(x=>keys[x.category]=1); B.forEach(x=>keys[x.category]=1);
+  const deltas=Object.keys(keys).map(k=>{
+    const x=A.find(c=>c.category===k)||{total:0,count:0};
+    const y=B.find(c=>c.category===k)||{total:0,count:0};
+    return {category:k,now:x.total,before:y.total,delta:Math.round((x.total-y.total)*100)/100,countNow:x.count,countBefore:y.count};
+  }).filter(d=>d.delta>0).sort((p,q)=>q.delta-p.delta);
+  if(deltas.length){
+    const parts=deltas.slice(0,3).map(d=>{
+      const nm=ymTitle(tc(d.category));
+      if(!d.countBefore) return t("{c} {v} ({n} this month, none last month)",{c:nm,v:money(d.now),n:(d.countNow===1?"1 entry":d.countNow+" entries")});
+      return t("{c} {v} (up {d} from {b})",{c:nm,v:money(d.now),d:money(d.delta),b:money(d.before)});
+    });
+    L.push(t("The increases: {x}.",{x:parts.join("; ")}));
+  } else if(diff<=0){
+    L.push(t("No category went up.",{}));
+  }
+  return L.join("\n");
+}
 /* ---- date-aware data answers (read-only): period + category ---- */
 function ymEscRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
 function ymDay(iso){ const p=String(iso).split("-").map(Number); return new Date(p[0],(p[1]||1)-1,p[2]||1); }
@@ -595,6 +712,14 @@ function ymTitle(s){ const x=String(s||""); return x.charAt(0).toUpperCase()+x.s
 async function ymDataAnswer(q){
   const s=String(q||"").toLowerCase();
   if(/\b(net ?worth|networth|kul sampatti|total assets|assets? (?:minus|vs) liabilities?)\b/.test(s)) return await ymNetWorthAnswer();
+  const adviceAsk=/\b(suggest|suggestion|advice|tip|tips|plan|improve|reduce|save more|kaise kam|kam kar|kya karu|kya karun|insight|review)\b/.test(s);
+  const changeAsk=/\b(why|kyun|kyu|kyon)\b/.test(s) || /\b(increase[ds]?|decrease[ds]?|went up|gone up|go up|going up|went down|gone down|badh|badha|badhi|ghata|compare|comparison|change|badla|zyada)\b/.test(s);
+  const goalish=/\b(goal|goals|target|lakshya)\b/.test(s) && /\b(percent|%|complete|completed|progress|remaining|left|chahiye|kitna|kitne|kitni|achieve|reach|pura|poora|how much|how many|bacha|bachaya|kab tak|status|hai kya|set)\b/.test(s);
+  const budgetish=/\bbudget\b/.test(s);
+  if(goalish) return ymGoalAnswer(q);
+  if(budgetish && !adviceAsk) return ymBudgetAnswer(q);
+  if(changeAsk && !adviceAsk && /\b(spent|spend|spending|expense|expenses|kharch|kharcha|income|earn|earned|kamai)\b/.test(s)) return ymChangeAnswer(q);
+  if(adviceAsk) return null;
   const finVerb=/\b(spent|spend|spending|expense|expenses|kharch|kharcha|kharach|income|earn|earned|earning|kamai|kamaya|kamaai|net|savings|saving|bacha|bachaya)\b/.test(s);
   const dutyish=/\b(duty|overtime|ot|shift|attendance|hours worked|check ?in|check ?out|checkin|checkout|in and out|kab aaya|kab gaya|session)\b/.test(s) || (/\b(days|din)\b/.test(s) && /\b(work|worked|kaam|duty)\b/.test(s)) || (/\bhours?\b/.test(s) && /\b(work|worked|kaam|duty|shift)\b/.test(s));
   const periodWord=/\b(today|aaj|yesterday|kal|this week|is hafte|iss hafte|last week|pichle hafte|this month|is mahine|iss mahine|last month|pichle mahine|all[ -]?time|ever|jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/.test(s);
@@ -1026,8 +1151,8 @@ function ymToolAnswer(clean){
 /* ---- Open analysis: numbers-only summary for the cloud AI, only for analysis questions and only while Cloud AI is On ---- */
 function ymDataQuestion(s){
   const t=String(s||"").toLowerCase();
-  const data=/\b(kharch|kharcha|spend|spending|expense|income|saving|savings|bachat|budget|duty|overtime|ot|task|tasks|calendar|goal|goals|health|water|sleep|home|family|learn|finance|data|paisa|paise|salary|month|mahina|mahine|hafta|week|year|saal)\b/;
-  const ask=/\b(why|kyun|kyu|kaise|kais[ae]|analys|analy[sz]e|analysis|compare|comparison|pattern|trend|trends|suggest|suggestion|advice|improve|reduce|kam kar|kam ho|badh|badha|ghata|plan|insight|review|samjha|samjhao|explain|kya karu|kya karun|tip|tips)\b/;
+  const data=/\b(kharch|kharcha|spend|spending|expense|income|saving|savings|bachat|budget|budgets|duty|overtime|ot|task|tasks|calendar|goal|goals|target|lakshya|health|water|sleep|home|family|learn|finance|data|paisa|paise|salary|month|mahina|mahine|hafta|week|year|saal)\b/;
+  const ask=/\b(why|kyun|kyu|kaise|kais[ae]|analys|analy[sz]e|analysis|compare|comparison|pattern|trend|trends|suggest|suggestion|advice|improve|reduce|kam kar|kam ho|badh|badha|ghata|plan|insight|review|samjha|samjhao|explain|kya karu|kya karun|tip|tips|percent|progress|complete|completed|remaining|chahiye|achieve|reach|goal|goals|target|budget|budgets|bacha|bachaya|left)\b/;
   return data.test(t) && ask.test(t);
 }
 function ymAnalysisContext(){
@@ -1038,10 +1163,20 @@ function ymAnalysisContext(){
   const duty=C.dutySummary(allDuty(),mo);
   const pend=C.pendingTasks(tasks), doneT=tasks.filter(function(x){return x.done;}).length;
   const up=C.upcomingEvents(cals,todayISO());
-  const bud=C.budgetStatus(txs,budgets,mo).slice(0,6)
-    .map(function(b){return b.category+": limit "+Math.round(b.limit)+", spent "+Math.round(b.spent);}).join(", ");
-  const gl=C.goalProgressList(txs,goals).slice(0,4)
-    .map(function(g){return g.name+" "+Math.round(g.current)+"/"+Math.round(g.target)+" ("+g.pct+"%)";}).join(", ");
+  const bud=C.budgetStatus(txs,ymAllBudgets(),mo).slice(0,6)
+    .map(function(b){return b.category+": limit "+Math.round(b.limit)+", spent "+Math.round(b.spent)+", "+(b.overspent?Math.round(Math.abs(b.remaining))+" over":Math.round(b.remaining)+" left")+";";}).join(" ");
+  const gl=C.goalProgressList(txs,ymGoalList()).slice(0,4)
+    .map(function(g){return g.name+": saved "+Math.round(g.current)+" of "+Math.round(g.target)+", "+g.pct+"% done, "+Math.round(g.remaining)+" still needed"+(g.targetDate?", by "+g.targetDate:"")+";";}).join(" ");
+  const prevM=ymPrevMonth(mo), pf=C.financeTotals(txs,prevM);
+  const curCats=C.categorySummary(txs,mo).filter(function(c){return c.type==="expense";});
+  const prevCats=C.categorySummary(txs,prevM).filter(function(c){return c.type==="expense";});
+  const dkeys={}; curCats.forEach(function(c){dkeys[c.category]=1;}); prevCats.forEach(function(c){dkeys[c.category]=1;});
+  const deltas=Object.keys(dkeys).map(function(k){
+    const x=(curCats.filter(function(c){return c.category===k;})[0]||{total:0,count:0});
+    const y=(prevCats.filter(function(c){return c.category===k;})[0]||{total:0,count:0});
+    return {k:k,now:Math.round(x.total),before:Math.round(y.total),d:Math.round(x.total-y.total)};
+  }).sort(function(p,q){return Math.abs(q.d)-Math.abs(p.d);}).slice(0,5)
+    .map(function(x){return x.k+": "+x.now+" this month vs "+x.before+" last month ("+(x.d>=0?"+":"")+x.d+");";}).join(" ");
   const rec=health.slice(-7);
   const aw=rec.length?Math.round(rec.reduce(function(s,x){return s+(Number(x.water)||0);},0)/rec.length*10)/10:0;
   const as=rec.length?Math.round(rec.reduce(function(s,x){return s+(Number(x.sleep)||0);},0)/rec.length*10)/10:0;
@@ -1051,6 +1186,8 @@ function ymAnalysisContext(){
   const L=[];
   L.push("Month: "+mo);
   L.push("Finance: spent "+Math.round(f.expense)+", income "+Math.round(f.income)+", net "+Math.round((f.income||0)-(f.expense||0)));
+  L.push("Last month ("+prevM+"): spent "+Math.round(pf.expense)+", income "+Math.round(pf.income)+", so spending "+(Math.round(f.expense-pf.expense)>=0?"up ":"down ")+Math.abs(Math.round(f.expense-pf.expense)));
+  L.push("Category change this month vs last month: "+(deltas||"none"));
   L.push("Top expense categories: "+(cats||"none yet"));
   L.push("Budgets: "+(bud||"none set"));
   L.push("Goals: "+(gl||"none set"));
