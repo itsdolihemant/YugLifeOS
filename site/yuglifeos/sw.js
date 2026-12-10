@@ -1,5 +1,5 @@
 // YugLife OS offline cache - version bump triggers refresh
-const CACHE = "yuglifeos-v2.8.5";
+const CACHE = "yuglifeos-v2.8.6";
 const SHELL = ["./", "index.html", "core.js", "i18n.js", "app.js", "style.css", "manifest.json", "logo.svg", "logo-256.webp", "favicon-32.png", "favicon-16.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "vault.html", "tools/empty-diary.html", "tools/worktime-pro.html"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => { if (!r.ok) throw new Error(u); return c.put(u, r); })))).then(() => self.skipWaiting()));
