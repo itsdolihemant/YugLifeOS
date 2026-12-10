@@ -407,6 +407,130 @@ function ymHasAddVerb(s){
   const t=String(s||"").toLowerCase();
   return /\b(add|added|jodo|jod|jodna|likho|likh|likhna|record|recorded|save|saved|daal|dal|daalo|remember|yaad\s+rakh|note\s+kar)\b|\+/.test(t);
 }
+/* ---- date-aware data answers (read-only): period + category ---- */
+function ymEscRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+function ymDay(iso){ const p=String(iso).split("-").map(Number); return new Date(p[0],(p[1]||1)-1,p[2]||1); }
+function ymShift(iso,n){ const d=ymDay(iso); d.setDate(d.getDate()+n); return C.localISODate(d); }
+function ymLongDate(iso){ const d=ymDay(iso); try{ return d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}); }catch(e){ return iso; } }
+function ymShortDate(iso){ const d=ymDay(iso); try{ return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return iso; } }
+function ymMonthName(y,m){ try{ return new Date(y,m-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"}); }catch(e){ return y+"-"+String(m).padStart(2,"0"); } }
+const YM_MONTHS={jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,oct:10,october:10,nov:11,november:11,dec:12,december:12};
+function ymMonthRange(y,m){ return { start: y+"-"+String(m).padStart(2,"0")+"-01", end: (m===12? (y+1)+"-01-01" : y+"-"+String(m+1).padStart(2,"0")+"-01"), last: C.localISODate(new Date(y,m,0)) }; }
+function ymPeriod(q){
+  const s=String(q||"").toLowerCase();
+  const today=todayISO(); const now=ymDay(today); const y=now.getFullYear(), m=now.getMonth()+1;
+  let mm, iso;
+  if(/\b(all[ -]?time|alltime|ever|lifetime|ab tak|abhi tak|till date|till now|so far total)\b/.test(s))
+    return {kind:"all",start:"0000-01-01",end:"9999-12-31",label:"all time (up to "+ymLongDate(today)+")"};
+  if((mm=s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))){ iso=mm[0]; return {kind:"day",start:iso,end:iso,label:ymLongDate(iso)}; }
+  if((mm=s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/))){
+    const dd=+mm[1], mo=+mm[2], yy=+mm[3];
+    if(mo>=1&&mo<=12&&dd>=1&&dd<=31){ iso=yy+"-"+String(mo).padStart(2,"0")+"-"+String(dd).padStart(2,"0"); return {kind:"day",start:iso,end:iso,label:ymLongDate(iso)}; }
+  }
+  if((mm=s.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\.?(?:\s*,?\s*(\d{4}))?\b/))){
+    const nm=YM_MONTHS[mm[2]];
+    if(nm){ const dd=+mm[1]; let yy=mm[3]?+mm[3]:y; if(!mm[3]){ const cand=yy+"-"+String(nm).padStart(2,"0")+"-"+String(dd).padStart(2,"0"); if(cand>today) yy=yy-1; } iso=yy+"-"+String(nm).padStart(2,"0")+"-"+String(dd).padStart(2,"0"); return {kind:"day",start:iso,end:iso,label:ymLongDate(iso)}; }
+  }
+  if((mm=s.match(/\b([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s*(\d{4})?\b/))){
+    const nm=YM_MONTHS[mm[1]];
+    if(nm){ const dd=+mm[2]; let yy=mm[3]?+mm[3]:y; if(!mm[3]){ const cand=yy+"-"+String(nm).padStart(2,"0")+"-"+String(dd).padStart(2,"0"); if(cand>today) yy=yy-1; } iso=yy+"-"+String(nm).padStart(2,"0")+"-"+String(dd).padStart(2,"0"); return {kind:"day",start:iso,end:iso,label:ymLongDate(iso)}; }
+  }
+  if(/\b(today|aaj|aaj ka|aaj ki)\b/.test(s)) return {kind:"day",start:today,end:today,label:"today, "+ymLongDate(today)};
+  if(/\b(yesterday|kal|beeta kal|guzra kal)\b/.test(s)){ const d1=ymShift(today,-1); return {kind:"day",start:d1,end:d1,label:"yesterday, "+ymLongDate(d1)}; }
+  if(/\b(this week|is hafte|iss hafte|is hafta|current week|is week)\b/.test(s)){
+    const dow=(now.getDay()+6)%7; const start=ymShift(today,-dow); const end=ymShift(start,6);
+    return {kind:"week",start:start,end:end,label:"this week ("+ymShortDate(start)+" to "+ymShortDate(end)+")"};
+  }
+  if(/\b(last week|pichle hafte|pichhle hafte|previous week|pichla hafta)\b/.test(s)){
+    const dow=(now.getDay()+6)%7; const end=ymShift(today,-dow-1); const start=ymShift(end,-6);
+    return {kind:"week",start:start,end:end,label:"last week ("+ymShortDate(start)+" to "+ymShortDate(end)+")"};
+  }
+  if(/\b(last month|pichle mahine|pichhle mahine|previous month|pichla mahina)\b/.test(s)){
+    let py=y, pm=m-1; if(pm<1){ pm=12; py=y-1; } const r=ymMonthRange(py,pm);
+    return {kind:"month",start:r.start,end:r.last,label:"last month ("+ymMonthName(py,pm)+")"};
+  }
+  if(/\b(this month|is mahine|iss mahine|is mahina|current month|is month)\b/.test(s)){
+    const r=ymMonthRange(y,m); return {kind:"month",start:r.start,end:r.last,label:"this month ("+ymMonthName(y,m)+")"};
+  }
+  if((mm=s.match(/\b(jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\b\.?(?:\s+(\d{4}))?\b/))){
+    const nm=YM_MONTHS[mm[1]]; let yy=mm[2]?+mm[2]:y;
+    if(!mm[2] && nm>m) yy=y-1;
+    const r=ymMonthRange(yy,nm); return {kind:"month",start:r.start,end:r.last,label:ymMonthName(yy,nm)};
+  }
+  const r=ymMonthRange(y,m);
+  return {kind:"month",start:r.start,end:r.last,label:"this month ("+ymMonthName(y,m)+")"};
+}
+function ymCatList(){ const out={}; const add=c=>{ const k=String(c||"").trim().toLowerCase(); if(k && k!=="other") out[k]=1; }; try{ allFinanceTx().forEach(t=>add(t.category)); }catch(e){} return Object.keys(out); }
+function ymCatAliases(){ return {groceries:["grocery","groceries","kirana","rashan","ration"],food:["food","khana","restaurant","snacks","chai","tea","coffee","lunch","dinner","breakfast","canteen"],transport:["transport","cab","auto","uber","ola","petrol","fuel","diesel","bus","train","metro","toll","parking","rickshaw"],bills:["bill","bills","bijli","electricity","recharge","internet","gas","water bill","mobile bill"],rent:["rent","kiraya"],shopping:["shopping","clothes","kapde","amazon","flipkart"],health:["health","medicine","dawai","doctor","medical","hospital","pharmacy","gym"],education:["education","books","fees","course","school","college","tuition"],salary:["salary","tankha","paycheck","wage"]}; }
+function ymCatMatch(txCat,want){ const a=String(txCat||"other").toLowerCase(), b=String(want||"").toLowerCase(); if(!b) return true; return a===b || a.indexOf(b)>=0 || b.indexOf(a)>=0; }
+function ymCatCandidate(q){
+  const stop={the:1,a:1,an:1,my:1,our:1,this:1,last:1,in:1,for:1,of:1,and:1,to:1,month:1,week:1,year:1,today:1,yesterday:1,total:1,whole:1,all:1,some:1,any:1,aaj:1,kal:1,kitna:1,kitne:1,kitni:1,kya:1,mera:1,meri:1,maine:1,mein:1,me:1,hua:1,hui:1,kiya:1,karo:1,kare:1,aur:1,ka:1,ki:1,ke:1,din:1,hafte:1,hafta:1,mahine:1,mahina:1,day:1,days:1};
+  const s=" "+String(q||"").toLowerCase().replace(/[?.!,]/g," ").replace(/\s+/g," ")+" ";
+  const clean=(x)=>String(x||"").split(" ").filter(w=>w && !stop[w] && !/^\d/.test(w)).join(" ").trim();
+  let m=s.match(/\bon\s+([a-z]{3,}(?:\s+[a-z]{3,})?)/); if(m){ const c=clean(m[1]); if(c) return c; }
+  m=s.match(/\b([a-z]{3,}(?:\s+[a-z]{3,})?)\s+(?:expenses?|spending|kharcha?)\b/); if(m){ const c=clean(m[1]); if(c) return c; }
+  m=s.match(/\b(?:expenses?|spending|kharcha?)\s+(?:on|for)\s+([a-z]{3,}(?:\s+[a-z]{3,})?)/); if(m){ const c=clean(m[1]); if(c) return c; }
+  return null;
+}
+function ymFindCat(q){
+  const s=String(q||"").toLowerCase();
+  const known=ymCatList();
+  for(const c of known){ if(c.length>2 && new RegExp("\\b"+ymEscRe(c)+"(s|es)?\\b").test(s)) return {cat:c,known:true}; }
+  const AL=ymCatAliases();
+  for(const c in AL){ for(const w of AL[c]){ if(new RegExp("\\b"+ymEscRe(w)+"\\b").test(s)) return {cat:c,known:true}; } }
+  const cand=ymCatCandidate(q);
+  if(cand) return {cat:cand,known:false};
+  return null;
+}
+function ymTitle(s){ const x=String(s||""); return x.charAt(0).toUpperCase()+x.slice(1); }
+function ymDataAnswer(q){
+  const s=String(q||"").toLowerCase();
+  const finVerb=/\b(spent|spend|spending|expense|expenses|kharch|kharcha|kharach|income|earn|earned|earning|kamai|kamaya|kamaai|net|savings|saving|bacha|bachaya)\b/.test(s);
+  const dutyish=/\b(duty|overtime|ot|shift|attendance|hours worked)\b/.test(s) || (/\b(days|din)\b/.test(s) && /\b(work|worked|kaam|duty)\b/.test(s));
+  const periodWord=/\b(today|aaj|yesterday|kal|this week|is hafte|iss hafte|last week|pichle hafte|this month|is mahine|iss mahine|last month|pichle mahine|all[ -]?time|ever|jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/.test(s);
+  const bareCat=(!finVerb && periodWord && ymFindCat(q)) ? true : false;
+  const fin=finVerb || bareCat;
+  if(!fin && !dutyish) return null;
+  const per=ymPeriod(q);
+  const inPer=(d)=>{ const x=String(d||"").slice(0,10); return x>=per.start && x<=per.end; };
+  if(dutyish && !/\b(spent|spend|spending|expense|expenses|kharch|kharcha|income|earn|earned|earning|kamai|kamaya|net|savings|saving)\b/.test(s)){
+    const rows=allDuty().filter(d=>inPer(d.date));
+    const hours=Math.round(rows.reduce((a,b)=>a+(Number(b.hours)||0),0)*100)/100;
+    const ot=Math.round(rows.reduce((a,b)=>a+(Number(b.ot!=null?b.ot:0)||0),0)*100)/100;
+    const days=new Set(rows.map(r=>String(r.date).slice(0,10))).size;
+    if(!rows.length) return t("No duty recorded for {period}.",{period:per.label});
+    const dTxt=days===1?"1 day":days+" days";
+    const hTxt=hours===1?"1 hour":hours+" hours";
+    const oTxt=ot===1?"1 hour":ot+" hours";
+    if(/\b(overtime|ot)\b/.test(s) && !/\b(hours|ghanta|ghante|days|din)\b/.test(s)) return t("Overtime for {period}: {ot} over {days}.",{period:per.label,ot:oTxt,days:dTxt});
+    if(/\b(days|din)\b/.test(s) && !/\b(hours|ghanta|ghante|overtime|ot)\b/.test(s)) return t("Days worked for {period}: {days}, {h} in total.",{period:per.label,days:dTxt,h:hTxt});
+    return t("Duty for {period}: {h} over {days}, {ot} overtime. (A normal day counts as 8.5h: 8h plus a 30 min lunch.)",{period:per.label,h:hTxt,days:dTxt,ot:oTxt});
+  }
+  const isNet=/\b(net|savings|saving|bacha|bachaya|left over)\b/.test(s);
+  const isIncome=!isNet && /\b(income|earn|earned|earning|kamai|kamaya|kamaai)\b/.test(s);
+  const list=allFinanceTx().filter(t=>inPer(t.date));
+  if(isNet){
+    const inc=list.filter(t=>t.type==="income").reduce((a,b)=>a+(Number(b.amount)||0),0);
+    const exp=list.filter(t=>t.type==="expense").reduce((a,b)=>a+(Number(b.amount)||0),0);
+    if(!list.length) return t("Nothing recorded for {period}.",{period:per.label});
+    return t("For {period}: income {i}, spending {e}, net {n}.",{period:per.label,i:money(inc),e:money(exp),n:money(inc-exp)});
+  }
+  const type=isIncome?"income":"expense";
+  const found=ymFindCat(q);
+  let rows=list.filter(t=>t.type===type);
+  if(found) rows=rows.filter(t=>ymCatMatch(t.category,found.cat));
+  const total=Math.round(rows.reduce((a,b)=>a+(Number(b.amount)||0),0)*100)/100;
+  const catName=found?ymTitle(tc(found.cat)):"";
+  if(!rows.length){
+    if(found) return t("No {cat} entries for {period}. There is nothing in that category for that period.",{period:per.label,cat:catName});
+    return t("No {type} recorded for {period}.",{type:type==="income"?"income":"spending",period:per.label});
+  }
+  const n=rows.length;
+  const nTxt=n===1?"1 entry":n+" entries";
+  if(found) return t("{cat} for {period}: {v} across {n}.",{cat:catName,period:per.label,v:money(total),n:nTxt});
+  if(type==="income") return t("Income for {period}: {v} across {n}.",{period:per.label,v:money(total),n:nTxt});
+  return t("Spending for {period}: {v} across {n}.",{period:per.label,v:money(total),n:nTxt});
+}
 async function askAI(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
   if(!again) chat.push({role:"user",text:clean});
@@ -440,6 +564,7 @@ async function askAI(text, again){
   else if(canWrite && p.intent==="finance_ambiguous"){ ans = t("Was that an expense or income? For {amount}, say something like 'add 120 expense lunch' or 'add 120 received' and I'll add it.",{amount:money(p.amount||0)}); }
   else if(canWrite && p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Done! Added {h} duty hours for today (OT {o}h).",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
   else if(canWrite && p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Got it, note saved."); }
+  else if(ymDataAnswer(clean) !== null){ ans = ymDataAnswer(clean); }
   else if(gemRoutable(p, clean) && !gemSensitive(clean) && ymAiOn() && ymDataQuestion(clean)){
     /* Open analysis: a compact numbers-only summary goes with the question. Names, numbers, notes text, PINs and Vault never do. */
     const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
