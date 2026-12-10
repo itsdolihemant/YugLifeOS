@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>YugTools Vault — Private & Secure</title>
+    <title>YugLife Vault — Private & Secure</title>
     
     <style>
         :root {
@@ -364,7 +364,7 @@
                     <span class="ic">☰</span>
                 </button>
                 <span class="ic animated-logo">🛡️</span>
-                <h1 class="animated-title">YugTools Vault</h1>
+                <h1 class="animated-title">YugLife Vault</h1>
             </div>
         </header>
 
@@ -569,7 +569,7 @@
 
         <!-- Footer Branding -->
         <div class="app-footer-branding">
-            <span class="colorful-footer">🔒 Made by YugTools</span>
+            <span class="colorful-footer">🔒 Made by YugLife</span>
         </div>
 
         <!-- Footer Navigation Bar -->
@@ -656,13 +656,13 @@
     <div id="aboutPopup" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>About YugTools Vault</h3>
+                <h3>About YugLife Vault</h3>
                 <button class="close-modal-btn" onclick="closePopupModal('aboutPopup')">&times;</button>
             </div>
             <div class="modal-body">
-                <p style="font-size:0.9rem; color:var(--text-main); margin-bottom:12px;"><strong>YugTools Vault v1.0.0</strong></p>
+                <p style="font-size:0.9rem; color:var(--text-main); margin-bottom:12px;"><strong>YugLife Vault v1.0.0</strong></p>
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-bottom:12px;">
-                    YugTools Vault is a professional, privacy-first offline credential manager engineered with Web Crypto AES-GCM local encryption. Designed for maximum security with zero external dependencies.
+                    YugLife Vault is a professional, privacy-first offline credential manager engineered with Web Crypto AES-GCM local encryption. Designed for maximum security with zero external dependencies.
                 </p>
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-bottom:12px;">
                     <strong>Key Features:</strong><br>
@@ -674,9 +674,9 @@
                     ✓ Completely Offline Operation
                 </p>
                 <p style="font-size:0.85rem; color:var(--text-muted);">
-                    <strong>Developed by:</strong> YugTools Development Team<br>
+                    <strong>Developed by:</strong> YugLife Development Team<br>
                     <strong>License:</strong> Proprietary Private Software<br>
-                    <strong>Support:</strong> Visit YugTools.com for assistance
+                    <strong>Support:</strong> Visit YugLife.com for assistance
                 </p>
             </div>
         </div>
@@ -692,7 +692,7 @@
             <div class="modal-body">
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6;">
                     <strong>1. Data Storage & Sovereignty</strong><br>
-                    All vault data is stored exclusively on your device's local storage. YugTools Vault operates as a completely offline application with zero remote connectivity. Your data never leaves your device.
+                    All vault data is stored exclusively on your device's local storage. YugLife Vault operates as a completely offline application with zero remote connectivity. Your data never leaves your device.
                 </p>
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
                     <strong>2. Encryption & Security</strong><br>
@@ -708,7 +708,7 @@
                 </p>
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
                     <strong>5. Third-Party Access</strong><br>
-                    YugTools Vault does not integrate with third-party services, does not share data with partners, and is not subject to surveillance or data requests as it operates completely independently.
+                    YugLife Vault does not integrate with third-party services, does not share data with partners, and is not subject to surveillance or data requests as it operates completely independently.
                 </p>
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
                     <strong>6. Your Rights</strong><br>
@@ -743,7 +743,7 @@
                     A: All local data will be lost unless you have an exported backup (.ygvault file). This is why regular backups are essential.
                 </p>
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
-                    <strong>For more support,</strong> visit <strong>YugTools.com</strong> or contact our support team.
+                    <strong>For more support,</strong> visit <strong>YugLife.com</strong> or contact our support team.
                 </p>
             </div>
         </div>
@@ -768,7 +768,7 @@
             items: []
         };
         let vaultPin = null; // user-created PIN, never hardcoded
-        const OLD_VAULT_KEY = "YugToolsDefaultMasterKey2026"; // legacy migration only (old vaults only)
+        const OLD_VAULT_KEY = "YugLifeDefaultMasterKey2026"; // legacy migration only (old vaults only)
         let migrated = false;
         let autoLockMinutes = parseInt(localStorage.getItem('yg_autolock') || '5');
         let inactivityTimer = null;
@@ -1228,7 +1228,7 @@
         /* --- DIRECT EXPORT & RESTORE & RAW JSON TEXT BACKUP --- */
         async function executeDirectExport() {
             const backupPayload = {
-                appName: "YugTools Vault",
+                appName: "YugLife Vault",
                 backupVersion: 1,
                 createdAt: Date.now(),
                 payload: await encryptVaultData(vaultState, vaultPin)
@@ -1238,7 +1238,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `YugTools_Vault_Backup_${new Date().toISOString().split('T')[0]}.ygvault`;
+            a.download = `YugLife_Vault_Backup_${new Date().toISOString().split('T')[0]}.ygvault`;
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -1249,7 +1249,7 @@
             const rawStored = localStorage.getItem('yg_vault_payload');
             if (rawStored) {
                 const backupPayload = {
-                    appName: "YugTools Vault",
+                    appName: "YugLife Vault",
                     backupVersion: 1,
                     createdAt: Date.now(),
                     payload: JSON.parse(rawStored)
@@ -1437,7 +1437,7 @@
     <!-- PIN Lock / Setup Screen -->
     <div id="lockScreen" class="modal" style="display:none; z-index:2000;">
         <div class="modal-content">
-            <div class="modal-header"><h3 id="lockTitle">🛡️ YugTools Vault</h3></div>
+            <div class="modal-header"><h3 id="lockTitle">🛡️ YugLife Vault</h3></div>
             <div class="modal-body">
                 <p id="lockMsg" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.</p>
                 <input type="password" id="pinInput" placeholder="PIN / Master Password" autocomplete="off">
