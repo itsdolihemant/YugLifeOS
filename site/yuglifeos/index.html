@@ -63,14 +63,8 @@
     <a href="#" onclick="showView('docs');return false">📄 Documents</a>
     <a href="#" onclick="openSubApp('vault.html');return false">🔒 Vault</a>
     <a href="#" onclick="openSubApp('tools/worktime-pro.html');return false">⏰ WorkTime Pro</a>
-    <a href="#" onclick="openSubApp('tools/yugpdf/index.html');return false">📕 YugPDF</a>
     <a href="#" onclick="showView('notes');return false">📝 Notes</a>
-    <a href="#" onclick="showView('health');return false">❤️ Health</a>
-    <a href="#" onclick="showView('learn');return false">🎓 Learn</a>
-    <a href="#" onclick="showView('home');return false">🏠 Home &amp; Family</a>
     <a href="#" onclick="showView('contacts');return false">👥 Contacts</a>
-    <a href="#" onclick="showView('scan');return false">🔍 Scan</a>
-    <a href="#" onclick="showView('translate');return false">🌐 Translate</a>
     <a href="#" onclick="showView('search');return false">🔎 Search</a>
     <a href="#" onclick="showView('notifications');return false">🔔 Notifications</a>
     <a href="#" onclick="showView('security');return false">🛡️ Security</a>
@@ -110,21 +104,14 @@
         <button class="app" style="background:#16a34a" onclick="openSubApp('tools/finance/index.html')"><b>💰 Yug Finance Manager</b><small>Plan • Save • Grow</small></button>
         <button class="app" style="background:#2563eb" onclick="openSubApp('vault.html')"><b>🛡️ YugLife Vault</b><small>Secure • Lock • Protect</small></button>
         <button class="app" style="background:#f59e0b" onclick="openSubApp('tools/worktime-pro.html')"><b>⏰ WorkTime Pro</b><small>Track • Manage • Analyze</small></button>
-        <button class="app" style="background:#ef4444" onclick="openSubApp('tools/yugpdf/index.html')"><b>📕 YugPDF</b><small>Create • Edit • Convert</small></button>
         <button class="app" style="background:#8b5cf6" onclick="openSubApp('tools/empty-diary.html')"><b>&#128211; Empty Diary</b><small>Write &#8226; Keep &#8226; Private</small></button>
         <button class="app" style="background:#0ea5e9" onclick="openSubApp('tools/yug-calculator.html')"><b>&#129518; Yug Calculator</b><small>Fast &#8226; Simple &#8226; Offline</small></button>
         <button class="app" style="background:#c81e2a" onclick="openSubApp('tools/yugkhata/index.html')"><b>&#128214; YugKhata</b><small>Khata &#8226; Udhaar &#8226; Bill</small></button>
         <button class="app" style="background:#9333ea" onclick="showView('assistant')"><b>🧠 YUGMIND AI</b><small>Chat • Search • Act</small></button>
-        <button class="app" style="background:#0d9488" onclick="showView('health')"><b>❤️ YugHealth</b><small>Fitness • Wellness • Care</small></button>
-        <button class="app" style="background:#3b82f6" onclick="showView('learn')"><b>🎓 YugLearn</b><small>Learn • Practice • Grow</small></button>
-        <button class="app" style="background:#6366f1" onclick="showView('home')"><b>🏠 YugHome</b><small>Manage • Organize • Live</small></button>
-        <button class="app" style="background:#22c55e" onclick="showView('family')"><b>👥 YugFamily</b><small>Together • Forever</small></button>
         <button class="app" style="background:#a855f7" onclick="showView('docs')"><b>🧩 YugLife Hub</b><small>All Tools • Utilities</small></button>
         <button class="app" style="background:#06b6d4" onclick="showView('notes')"><b>📝 YugNotes</b><small>Write • Organize • Find</small></button>
         <button class="app" style="background:#0ea5e9" onclick="showView('calendar')"><b>📅 YugCalendar</b><small>Plan • Remind • Organize</small></button>
         <button class="app" style="background:#65a30d" onclick="showView('contacts')"><b>👥 YugContacts</b><small>Save • Manage • Connect</small></button>
-        <button class="app" style="background:#8b5cf6" onclick="showView('scan')"><b>🔍 YugScan</b><small>Scan • Extract • Share</small></button>
-        <button class="app" style="background:#f97316" onclick="showView('translate')"><b>🌐 YugTranslate</b><small>Convert • Language</small></button>
         <button class="app" style="background:#14b8a6" onclick="showView('tasks')"><b>✅ YugTasks</b><small>Plan • Track • Finish</small></button>
       </div>
     </div>
@@ -133,7 +120,6 @@
       <section class="panel"><b>Today's Overview</b> <a href="#" onclick="showView('calendar');return false">View Details →</a><div id="todayOverview"><p class="muted">Nothing planned for today.</p></div></section>
       <section class="panel"><b>Quick Actions</b>
         <div class="quick">
-          <button onclick="quickScan()">📷 Scan Document</button>
           <button onclick="quickAddExpense()">Add Expense</button>
           <button onclick="quickCreateTask()">✅ Create Task</button>
           <button onclick="quickSetReminder()">🔔 Set Reminder</button>
