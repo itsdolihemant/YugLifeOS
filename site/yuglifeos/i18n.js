@@ -1047,7 +1047,10 @@ function t(s,p){
 var STRONG = /\b(hai|hain|kya|kyun|kyu|kitna|kitne|kitni|mera|meri|mere|mujhe|apna|apne|apni|kharch|kharcha|chahiye|bacha|bachaya|mahine|mahina|mahiney|karo|karna|karta|karti|nahi|nahin|hua|hui|gaya|gayi|batao|dikhao|kaise|kaisa|kaisi|aaj|kal|paise|paisa|zyada|kiya|tha|thi|hoga|hogi|sakta|sakti|dena|diya|liya|lena|wala|wali|abhi|kuch|kaun|kahan)\b/i;
 function detectLang(s){
   s = String(s||"");
-  if(/[\u0900-\u097F]/.test(s)) return "hi";
+  if(/[\u0900-\u097F]/.test(s)){
+    if(/(आहे|आहेत|झाला|झाली|झाले|किती|माझा|माझी|माझे|तुमचा|तुमची|पाहिजे|महिन्यात|आठवड्यात|करा|करून|नको)/.test(s)) return "mr";
+    return "hi";
+  }
   if(/[\u0980-\u09FF]/.test(s)) return "bn";
   if(/[\u0A80-\u0AFF]/.test(s)) return "gu";
   if(/[\u0B80-\u0BFF]/.test(s)) return "ta";
