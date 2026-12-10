@@ -738,11 +738,24 @@ function ymFindCat(q){
 }
 function ymTitle(s){ const x=String(s||""); return x.charAt(0).toUpperCase()+x.slice(1); }
 const YM_DEV={"अ":"a","आ":"aa","इ":"i","ई":"i","उ":"u","ऊ":"u","ऋ":"ri","ए":"e","ऐ":"ai","ओ":"o","औ":"au","क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"n","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"n","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","ळ":"l","ा":"a","ि":"i","ी":"i","ु":"u","ू":"u","ृ":"ri","े":"e","ै":"ai","ो":"o","ौ":"au","ं":"n","ँ":"n","ः":"h","्":"","़":"","।":" ","०":"0","१":"1","२":"2","३":"3","४":"4","५":"5","६":"6","७":"7","८":"8","९":"9"};
-function ymLatin(s){ return String(s||"").replace(/[\u0900-\u097F]/g, function(c){ return YM_DEV[c]!=null?YM_DEV[c]:""; }); }
+function ymLatin(s){
+  const str=String(s||""); let out="";
+  for(let i=0;i<str.length;i++){
+    const c=str[i], nx=str[i+1]||"";
+    if(YM_DEV[c]==null){ out+=c; continue; }
+    out+=YM_DEV[c];
+    if(/[\u0915-\u0939\u0933\u0958-\u095F]/.test(c) && !/[\u093E-\u094D\u093C\u0951-\u0954]/.test(nx)) out+="a";
+  }
+  return out;
+}
+/* common Hindi words mapped straight to the Latin keywords the answer layer matches */
+const YM_ALIAS=[["ड्यूटी"," duty"],["ड्युटी"," duty"],["ओवरटाइम"," overtime"],["लक्ष्य"," lakshya goal"],["बजट"," budget"],["खर्च"," kharch"],["खर्चा"," kharch"],["महीने"," mahine"],["महीना"," mahina"],["हफ्ते"," hafte"],["हफ़्ते"," hafte"],["प्रतिशत"," percent"],["बचा"," bacha"],["बचाया"," bachaya"],["बचत"," bachat"],["कितना"," kitna"],["कितनी"," kitni"],["कितने"," kitne"],["दिन"," din"],["घंटे"," ghante"],["घंटा"," ghanta"],["मेरा"," mera"],["मेरे"," mere"],["मेरी"," meri"],["आज"," aaj"],["कल"," kal"],["पिछले"," pichhle"],["इस"," is"],["आमदनी"," income"],["कमाई"," kamai"],["निवेश"," investment"],["उधार"," udhaar"],["खाते"," accounts"],["संपत्ति"," assets"],["देनदारी"," liabilities"],["सेशन"," session"],["लंच"," lunch"],["सीमा"," limit"],["बाकी"," left"],["पूरा"," pura"],["काम"," kaam"],["नोट"," note"],["सेव"," save"],["सैलरी"," salary"],["तनख्वाह"," salary"],["दिखाओ"," dikhao"],["बताओ"," batao"],["क्यों"," kyun"],["कैसे"," kaise"],["कम"," kam"],["ज़्यादा"," zyada"],["ज्यादा"," zyada"]];
 function ymNormQ(q){
   const raw=String(q||"");
   if(!/[\u0900-\u097F]/.test(raw)) return raw;
-  return raw+" "+ymLatin(raw);
+  let extra="";
+  for(const [k,v] of YM_ALIAS){ if(raw.indexOf(k)>=0) extra+=v; }
+  return raw+" "+ymLatin(raw)+" "+extra;
 }
 async function ymDataAnswer(q){
   q=ymNormQ(q);
