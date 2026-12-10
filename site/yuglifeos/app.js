@@ -397,7 +397,7 @@ async function undoLastFinance(){
   }
   const before = finance.length; finance = finance.filter(x=>x.id!==lastAddedFinanceId); const removed = lastAddedFinanceId && finance.length < before; lastAddedFinanceId = null; if(removed){ saveAll(); renderDashboard(); renderFinance(); return t("Done. The last entry was removed and the dashboard is updated."); } return t("There is no recent entry to undo.");
 }
-async /* ---- write guard: a question never writes; writes need an explicit add verb ---- */
+/* ---- write guard: a question never writes; writes need an explicit add verb ---- */
 function ymIsQuestion(s){
   const t=String(s||"").toLowerCase();
   if(/\?/.test(t)) return true;
@@ -407,7 +407,7 @@ function ymHasAddVerb(s){
   const t=String(s||"").toLowerCase();
   return /\b(add|added|jodo|jod|jodna|likho|likh|likhna|record|recorded|save|saved|daal|dal|daalo|remember|yaad\s+rakh|note\s+kar)\b|\+/.test(t);
 }
-function askAI(text, again){
+async function askAI(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
   if(!again) chat.push({role:"user",text:clean});
   const canWrite = !ymIsQuestion(clean) && ymHasAddVerb(clean);
