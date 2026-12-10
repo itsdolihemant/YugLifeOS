@@ -703,7 +703,7 @@ function ymPeriod(q){
     let py=y, pm=m-1; if(pm<1){ pm=12; py=y-1; } const r=ymMonthRange(py,pm);
     return {kind:"month",start:r.start,end:r.last,label:t("last month")+" ("+ymMonthName(py,pm)+")"};
   }
-  if(/\b(this month|is mahine|iss mahine|is mahina|current month|is month)\b/.test(s)){
+  if(/\b(this month|is mahine|iss mahine|is mahina|current month|is month)\b/.test(s) || /इस महीने|इस माह|এই মাসে|या महिन्यात|இந்த மாதம்|ఈ నెల|આ મહિને/.test(s)){
     const r=ymMonthRange(y,m); return {kind:"month",start:r.start,end:r.last,label:t("this month")+" ("+ymMonthName(y,m)+")"};
   }
   if((mm=s.match(/\b(jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\b\.?(?:\s+(\d{4}))?\b/))){
@@ -712,7 +712,7 @@ function ymPeriod(q){
     const r=ymMonthRange(yy,nm); return {kind:"month",start:r.start,end:r.last,label:ymMonthName(yy,nm)};
   }
   const r=ymMonthRange(y,m);
-  return {kind:"month",start:r.start,end:r.last,label:"this month ("+ymMonthName(y,m)+")"};
+  return {kind:"month",start:r.start,end:r.last,label:t("this month")+" ("+ymMonthName(y,m)+")"};
 }
 function ymCatList(){ const out={}; const add=c=>{ const k=String(c||"").trim().toLowerCase(); if(k && k!=="other") out[k]=1; }; try{ allFinanceTx().forEach(t=>add(t.category)); }catch(e){} return Object.keys(out); }
 function ymCatAliases(){ return {groceries:["grocery","groceries","kirana","rashan","ration"],food:["food","khana","restaurant","snacks","chai","tea","coffee","lunch","dinner","breakfast","canteen"],transport:["transport","cab","auto","uber","ola","petrol","fuel","diesel","bus","train","metro","toll","parking","rickshaw"],bills:["bill","bills","bijli","electricity","recharge","internet","gas","water bill","mobile bill"],rent:["rent","kiraya"],shopping:["shopping","clothes","kapde","amazon","flipkart"],health:["health","medicine","dawai","doctor","medical","hospital","pharmacy","gym"],education:["education","books","fees","course","school","college","tuition"],salary:["salary","tankha","paycheck","wage"]}; }
