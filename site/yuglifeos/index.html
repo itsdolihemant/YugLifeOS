@@ -118,16 +118,6 @@
 
     <div class="trio">
       <section class="panel"><b>Today's Overview</b> <a href="#" onclick="showView('calendar');return false">View Details →</a><div id="todayOverview"><p class="muted">Nothing planned for today.</p></div></section>
-      <section class="panel"><b>Quick Actions</b>
-        <div class="quick">
-          <button onclick="quickAddExpense()">Add Expense</button>
-          <button onclick="quickCreateTask()">✅ Create Task</button>
-          <button onclick="quickSetReminder()">🔔 Set Reminder</button>
-          <button onclick="backupAllUI()">💾 Backup Data</button>
-          <button onclick="quickOpenMore()">🗂️ Open More</button>
-        </div>
-        <p id="quickMsg" class="muted"></p>
-      </section>
       <section class="panel"><b>Your Goals</b> <a href="#" onclick="showView('finance');return false">View All →</a>
         <div class="ring" id="goalRing"><span id="goalPct">0%</span></div>
         <p style="text-align:center">Financial Goal<br><b id="goalText">₹0 / ₹1,00,000</b><br><small class="muted">Local Save</small></p>
