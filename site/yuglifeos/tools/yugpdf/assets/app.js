@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 /* Site-owner settings. */
-const YUGPDF_CONFIG = { contactEmail: "itsdolihemant@gmail.com", githubUrl: "https://github.com/itsdolihemant/YugTools" };
+const YUGPDF_CONFIG = { contactEmail: "itsdolihemant@gmail.com", githubUrl: "https://github.com/itsdolihemant/YugLife" };
 const E = window.YugPDFEngine;
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -70,7 +70,7 @@ function viewHome(allMode){
   const cats=[...new Set(tools.map(x=>x.cat))];
   const rec=recentList().map(id=>window.YugPDF_TOOLS.find(x=>x.id===id)).filter(Boolean);
   return `<section class="hero">
-    <div class="pill" style="background:#ffffff22;color:#fff;border-color:#ffffff33">YugTools · ${esc(t("tagline"))}</div>
+    <div class="pill" style="background:#ffffff22;color:#fff;border-color:#ffffff33">YugLife · ${esc(t("tagline"))}</div>
     <h1>${esc(t("heroTitle"))}</h1><p>${esc(t("heroSub"))}</p>
     <p class="small">${esc(t("offlineNote"))} ${allMode?"":"First load needs internet to fetch the static files. PWA cache code is included; offline behavior was not verified in a phone browser in this build."}</p>
     <div class="drop" id="heroDrop"><strong>${esc(t("dropHint"))}</strong><br>${fileInputs("application/pdf,.txt,.jpg,.jpeg,.png,image/*",true)}<p class="small">Pick a tool below to use these files.</p></div>
@@ -83,11 +83,11 @@ function viewHome(allMode){
 }
 function viewInfo(kind){
   if(kind==="about") return `<h1>About YugPDF</h1><div class="panel">
-    <p>YugPDF is a free and privacy-focused PDF productivity platform developed under YugTools.</p>
+    <p>YugPDF is a free and privacy-focused PDF productivity platform developed under YugLife.</p>
     <p>Our mission is to make powerful PDF tools accessible to everyone around the world without subscriptions, unnecessary restrictions or mandatory accounts.</p>
     <p>We believe essential digital tools should be accessible to everyone.</p>
     <p>YugPDF is designed with a focus on privacy, simplicity, accessibility and open-source development.</p>
-    <dl class="kv"><dt>Developer</dt><dd>Hemant</dd><dt>Brand</dt><dd>YugTools</dd></dl></div><button class="btn secondary" data-nav="home">${esc(t("back"))}</button>`;
+    <dl class="kv"><dt>Developer</dt><dd>Hemant</dd><dt>Brand</dt><dd>YugLife</dd></dl></div><button class="btn secondary" data-nav="home">${esc(t("back"))}</button>`;
   if(kind==="privacy") return `<h1>Privacy Policy</h1><div class="panel">
     <h2>Data collection</h2><p>YugPDF Stage 1-2 collects no account data. There are no logins, no analytics trackers and no advertising trackers in the bundled app.</p>
     <h2>Local file processing</h2><p>PDF processing runs entirely in your browser using bundled pdf-lib and PDF.js. Files are never uploaded to a server. We do not claim zero transmission for tools that would need a backend — those tools are marked "Not in Stage 1-2" and do nothing.</p>
@@ -106,7 +106,7 @@ function viewInfo(kind){
     <p>General feedback, bug report, feature request, security issue or open-source contribution:</p>
     <p><strong>Contact email:</strong> <span id="contactEmail">${esc(email)}</span></p>
     <p>No server form is included. Contact is mailto only.</p>
-    <a class="btn" href="mailto:${esc(email)}">Email YugTools</a></div><button class="btn secondary" data-nav="home">${esc(t("back"))}</button>`;
+    <a class="btn" href="mailto:${esc(email)}">Email YugLife</a></div><button class="btn secondary" data-nav="home">${esc(t("back"))}</button>`;
   }
   if(kind==="opensource") {
     const gh = (YUGPDF_CONFIG.githubUrl||"").trim();
