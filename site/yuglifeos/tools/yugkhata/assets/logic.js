@@ -147,7 +147,7 @@
 
   function makeReminderFixed(customer, balance, shopName) {
     var name = trim(customer && customer.name) || 'Customer';
-    var shop = trim(shopName) || 'YugTools';
+    var shop = trim(shopName) || 'YugLife';
     var st = balanceStatus(balance);
     if (st.kind === 'udhaar') return 'Namaste ' + name + ', ' + shop + ' se — aapka Rs. ' + st.amount + ' ka udhaar baki hai. Kripya jaldi bhugtan karein. Dhanyavaad!';
     if (st.kind === 'advance') return 'Namaste ' + name + ', ' + shop + ' se — aapke Rs. ' + st.amount + ' advance me hain, agle hisab me adjust kar denge. Dhanyavaad!';
