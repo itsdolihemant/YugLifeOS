@@ -895,7 +895,7 @@ async function askAI(text, again){
   chat.push({role:"ai",text:ans}); saveAll(); renderChat(); renderDashboard();
 }
 let pendingChatText = "";
-function gemRoutable(p, clean){ const i = p.intent; if(i==="unknown"||i==="help_tool"||i==="idea_help"||i==="pdf_help") return true; if(i==="note_add") return !/^\s*(note|add note|remember|नोट|याद|लिखो|yaad|likho)/i.test(clean); return false; }
+function gemRoutable(p, clean){ if(ymDataQuestion(String(clean||""))) return true; const i = p.intent; if(i==="unknown"||i==="help_tool"||i==="idea_help"||i==="pdf_help") return true; if(i==="note_add") return !/^\s*(note|add note|remember|नोट|याद|लिखो|yaad|likho)/i.test(clean); return false; }
 function sendChat(){ const v=document.getElementById("chatIn").value; document.getElementById("chatIn").value=""; askAI(v); }
 /* ---- YugMind AI menu (same options as the standalone page): web/cloud toggles, theme, backup, clear chat ---- */
 const YM_BK_ITER=120000, YM_BK_SECRET="YugMind-AI/backup/v1/7f3c9e21-built-in-key";
