@@ -165,15 +165,18 @@ function addFam(){ family.push({id:uid(),text:document.getElementById("famText")
 // Docs / Hub
 function renderDocs(){
   const tools = [
-    ["../yug-finance-manager/","💰 Yug Finance Manager","Income/expense/budget/goals"],
-    ["vault.html","🛡️ YugTools Vault","PIN + AES-256-GCM"],
-    ["../worktime-pro/","⏰ WorkTime Pro","Duty/shift/OT"],
-    ["../yugpdf/","📕 YugPDF","40+ PDF tools"],
-    ["../roman-devanagari/","🌐 Roman-Devanagari","Roman ↔ Devanagari"],
-    ["../qr-pro/","🔍 QR Pro","QR tools"]
+    ["tools/finance/index.html","Yug Finance Manager","Income/expense/budget/goals"],
+    ["vault.html","YugTools Vault","PIN + AES-256-GCM"],
+    ["tools/worktime-pro.html","WorkTime Pro","Duty/shift/OT"],
+    ["tools/yugpdf/index.html","YugPDF","40+ PDF tools"],
+    ["tools/roman-devanagari.html","Roman-Devanagari","Roman to Devanagari"],
+    ["tools/qr-pro.html","QR Pro","QR tools"],
+    ["tools/empty-diary.html","Empty Diary","Write, keep, private"],
+    ["tools/yug-calculator.html","Yug Calculator","Fast, simple, offline"],
+    ["tools/yugkhata/index.html","YugKhata","Khata, udhaar, bill"]
   ];
   const el = document.getElementById("docsList");
-  if(el) el.innerHTML = tools.map(x=>"<div class='row'><a href='"+x[0]+"'>"+x[1]+"</a><span class='muted'>"+esc(t(x[2]))+"</span></div>").join("");
+  if(el) el.innerHTML = tools.map(x=>"<div class='row'><a href='#' onclick=\"openSubApp('"+x[0]+"');return false\">"+x[1]+"</a><span class='muted'>"+esc(t(x[2]))+"</span></div>").join("");
 }
 // Search
 function renderSearchEmpty(){ setText("searchOut",""); }
@@ -539,7 +542,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
     try{ localStorage.removeItem("yuglife_chat"); }catch(e){} if(a!==null) YM.saveChat(chat); renderChat(); }).catch(function(){ try{ localStorage.removeItem("yuglife_chat"); }catch(e){} });
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
-const APP_VER="2.8.5";
+const APP_VER="2.8.6";
 function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
