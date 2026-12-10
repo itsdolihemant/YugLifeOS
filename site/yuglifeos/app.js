@@ -405,7 +405,35 @@ function ymIsQuestion(s){
 }
 function ymHasAddVerb(s){
   const t=String(s||"").toLowerCase();
-  return /\b(add|added|jodo|jod|jodna|likho|likh|likhna|record|recorded|save|saved|daal|dal|daalo|remember|yaad\s+rakh|note\s+kar)\b|\+/.test(t);
+  /* "likho", "likh do", "bana do", "draft karo" are drafting words, not write-to-data words. */
+  return /\b(add|added|jodo|jod|jodna|record|recorded|save|saved|daal|dal|daalo|remember|yaad\s+rakh)\b|\+/.test(t);
+}
+/* A note is written only on explicit note intent: note / note likho / note kar / note me likho / save note / yaad rakhna. */
+function ymNoteIntent(s){
+  const t=String(s||"").toLowerCase();
+  if(/\b(yaad\s+rakh(na|o|lo|iye|iye)?|\u092f\u093e\u0926\s+रख(ना|ो|ें|िये)?|remember)\b/.test(t)) return true;
+  if(/(^|\s)(note|notes|नोट)(\s|:|$)/.test(t)) return true;
+  return false;
+}
+function ymNoteText(s){
+  let x=String(s||"").trim();
+  x=x.replace(/^\s*(please\s+|pls\s+)?(save|add)\s+(a\s+)?note\s*[:\-\u2013]?\s*/i,"");
+  x=x.replace(/^\s*(please\s+|pls\s+)?(note|notes|नोट)\s*(likho|likh\s*do|likhdo|likh|kar\s*do|kardo|kar|karo|me|mein|में|मे)?\s*[:\-\u2013,]?\s*/i,"");
+  x=x.replace(/^\s*(yaad\s+rakh(na|o|lo|iye)?|\u092f\u093e\u0926\s+रख(ना|ो|ें|िये)?|remember)\s*[:\-\u2013,]?\s*(ki|that)?\s*/i,"");
+  x=x.replace(/^[:\-\u2013,\s]+/,"").trim();
+  return x||String(s||"").trim();
+}
+/* Drafting requests (letter, application, email, message, paragraph, translation) are answered with real text, never stored. */
+function ymDraftAsk(s){
+  const t=String(s||"").toLowerCase();
+  if(ymNoteIntent(t)) return false;
+  if(/\b(translate|translation|anuvad|अनुवाद)\b/.test(t)) return true;
+  const thing=/\b(letter|application|appl?ication|email|mail|message|msg|sms|whatsapp|paragraph|para|essay|speech|poem|shayari|answer|reply|resignation|leave|chhutti|chutti|notice|patra|पत्र|आवेदन|चिट्ठी|निबंध|छुट्टी)\b/.test(t);
+  const verb=/\b(likho|likh\s*do|likhdo|likh\s*kar\s*do|likhkar\s*do|likhna|likhe|likh|bana\s*do|banado|banao|bana\s*kar\s*do|draft|draft\s*karo|draft\s*kardo|type\s*kar\s*do|type\s*karke\s*do|लिखो|लिख\s*दो|बना\s*दो|बनाओ)\b/.test(t);
+  return thing && verb;
+}
+function ymVaultWord(s){
+  return /\b(vault|password|passcode|\bpin\b|otp)\b|पासवर्ड|पिन|वॉल्ट/i.test(String(s||""));
 }
 /* ---- WorkTime Pro sessions (read-only) ---- */
 function ymWtpDb(){ try{ const raw=localStorage.getItem("wtp_single_user_data"); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
@@ -797,7 +825,9 @@ async function ymDataAnswer(q){
 async function askAI(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
   if(!again) chat.push({role:"user",text:clean});
-  const canWrite = !ymIsQuestion(clean) && ymHasAddVerb(clean);
+  const noteAsk = !ymIsQuestion(clean) && ymNoteIntent(clean) && !ymDraftAsk(clean);
+  const draftAsk = ymDraftAsk(clean);
+  const canWrite = !ymIsQuestion(clean) && ymHasAddVerb(clean) && !draftAsk && !noteAsk;
   /* undo is its own command, not an add: allow it as long as it is not phrased as a question */
   const canUndo = !ymIsQuestion(clean) && /\b(undo|hatao|hata|delete last|remove last|wapas)\b/.test(String(clean||"").toLowerCase());
   const p = C.parseAssistant(clean); let ans;
@@ -827,7 +857,21 @@ async function askAI(text, again){
   }
   else if(canWrite && p.intent==="finance_ambiguous"){ ans = t("Was that an expense or income? For {amount}, say something like 'add 120 expense lunch' or 'add 120 received' and I'll add it.",{amount:money(p.amount||0)}); }
   else if(canWrite && p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Done! Added {h} duty hours for today (OT {o}h).",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
-  else if(canWrite && p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Got it, note saved."); }
+  else if(noteAsk){
+    const nt = ymNoteText(clean);
+    notes.push({id:uid(),text:nt}); saveAll(); renderNotes();
+    ans = t("Note saved: {t}",{t:nt.slice(0,80)});
+  }
+  else if(draftAsk && !ymVaultWord(clean)){
+    if(!ymAiOn()){ ans = t("Cloud AI is off, so I cannot write this right now. Turn it on from the ☰ menu and ask again."); }
+    else {
+      const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
+      let r; try{ r = await YM.ask(clean); }catch(e){ r = {text:YM.t("err")}; }
+      chat = chat.filter(x=>x!==tmp);
+      if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack"}); saveAll(); renderChat(); return; }
+      chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links}); saveAll(); renderChat(); return;
+    }
+  }
   else if(ymAns !== null){ ans = ymAns; }
   else if(gemRoutable(p, clean) && !gemSensitive(clean) && ymAiOn() && ymDataQuestion(clean)){
     /* Open analysis: a compact numbers-only summary goes with the question. Names, numbers, notes text, PINs and Vault never do. */
