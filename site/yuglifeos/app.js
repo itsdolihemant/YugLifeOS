@@ -397,13 +397,24 @@ async function undoLastFinance(){
   }
   const before = finance.length; finance = finance.filter(x=>x.id!==lastAddedFinanceId); const removed = lastAddedFinanceId && finance.length < before; lastAddedFinanceId = null; if(removed){ saveAll(); renderDashboard(); renderFinance(); return t("Done. The last entry was removed and the dashboard is updated."); } return t("There is no recent entry to undo.");
 }
-async function askAI(text, again){
+async /* ---- write guard: a question never writes; writes need an explicit add verb ---- */
+function ymIsQuestion(s){
+  const t=String(s||"").toLowerCase();
+  if(/\?/.test(t)) return true;
+  return /\b(what|how|when|which|why|who|whose|where|tell|show|list|kitna|kitne|kitni|kab|kya|kaun|kahan|kaise|kais[ae]|kyun|kyu|batao|btao|dikhao|bata|jankari)\b/.test(t);
+}
+function ymHasAddVerb(s){
+  const t=String(s||"").toLowerCase();
+  return /\b(add|added|jodo|jod|jodna|likho|likh|likhna|record|recorded|save|saved|daal|dal|daalo|remember|yaad\s+rakh|note\s+kar)\b|\+/.test(t);
+}
+function askAI(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
   if(!again) chat.push({role:"user",text:clean});
+  const canWrite = !ymIsQuestion(clean) && ymHasAddVerb(clean);
   const p = C.parseAssistant(clean); let ans;
   const toolAns = ymToolAnswer(clean);
   if(toolAns !== null){ chat.push({role:"ai",text:toolAns}); saveAll(); renderChat(); return; }
-  if(p.intent==="finance_add" && p.amount && (p.type==="expense"||p.type==="income")){
+  if(canWrite && p.intent==="finance_add" && p.amount && (p.type==="expense"||p.type==="income")){
     const dISO = p.date || todayISO();
     const tx = { type:p.type, amount:p.amount, category:p.category, date:dISO, note:(p.note||clean).slice(0,80) };
     try{ C.validateTx({ type:tx.type, amount:tx.amount, category:tx.category, date:tx.date, note:tx.note }); }catch(e){ ans = t("The entry was not clear: {m}",{m:t(e.message)}); }
@@ -415,8 +426,8 @@ async function askAI(text, again){
       else { ans = t("It could not be added to Finance Manager. Please try again."); }
     }
   }
-  else if(p.intent==="finance_undo"){ ans = await undoLastFinance(); }
-  else if(p.intent==="duty_add_times" && p.inTime && p.outTime){
+  else if(canWrite && p.intent==="finance_undo"){ ans = await undoLastFinance(); }
+  else if(canWrite && p.intent==="duty_add_times" && p.inTime && p.outTime){
     const dISO = p.date || todayISO();
     const res = addDutyToWorktime(dISO, p.inTime, p.outTime);
     if(res.ok && res.where==="wtp"){ ans = t("Done! Duty added to WorkTime Pro: {a} to {b} ({date}), {h} hours, OT {o}h. Open WorkTime Pro to see it on the calendar.",{a:p.inTime,b:p.outTime,date:dISO,h:res.hours,o:res.ot}); }
@@ -424,9 +435,9 @@ async function askAI(text, again){
     else if(res.exists){ ans = t("Duty for {date} already exists in WorkTime Pro. To change it, open WorkTime Pro and edit it there.",{date:dISO}); }
     else { ans = res.msg ? t("Duty was not added: {m}",{m:t(res.msg)}) : t("Duty was not added."); }
   }
-  else if(p.intent==="finance_ambiguous"){ ans = t("Was that an expense or income? For {amount}, say something like '120 expense lunch' or '120 received' and I'll add it.",{amount:money(p.amount||0)}); }
-  else if(p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Done! Added {h} duty hours for today (OT {o}h).",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
-  else if(p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Got it, note saved."); }
+  else if(canWrite && p.intent==="finance_ambiguous"){ ans = t("Was that an expense or income? For {amount}, say something like 'add 120 expense lunch' or 'add 120 received' and I'll add it.",{amount:money(p.amount||0)}); }
+  else if(canWrite && p.intent==="duty_add" && p.hours){ try{ const d=C.validateDuty({date:todayISO(),hours:p.hours}); d.id=uid(); duty.push(d); saveAll(); ans = t("Done! Added {h} duty hours for today (OT {o}h).",{h:p.hours,o:d.ot}); }catch(e){ ans = t("Duty was not added: {m}",{m:t(e.message)}); } }
+  else if(canWrite && p.intent==="note_add"){ notes.push({id:uid(),text:p.note}); saveAll(); ans = t("Got it, note saved."); }
   else if(gemRoutable(p, clean) && !gemSensitive(clean) && ymAiOn() && ymDataQuestion(clean)){
     /* Open analysis: a compact numbers-only summary goes with the question. Names, numbers, notes text, PINs and Vault never do. */
     const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
@@ -444,7 +455,7 @@ async function askAI(text, again){
     if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack"}); saveAll(); renderChat(); return; }
     chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links}); saveAll(); renderChat(); return;
   }
-  else if(p.intent==="unknown" && gemSensitive(clean)){ ans = t("That sounds personal, so I'm keeping it on this device and not sending it to the cloud AI. Try 'spending this month', 'duty total', '500 tea expense' or 'pending tasks'."); }
+  else if(p.intent==="unknown" && gemSensitive(clean)){ ans = t("That sounds personal, so I'm keeping it on this device and not sending it to the cloud AI. Try 'spending this month', 'duty total', 'add 500 tea expense' or 'pending tasks'."); }
   else { ans = C.answerFromData(p, allFinanceTx(), allDuty(), {tasks,notes,events:cals,budgets,goals,t:t}); if(fmLocked() && /^finance_/.test(p.intent)){ ans += " " + t("(Finance Manager is locked. Enter the PIN and I will include it in the totals.)"); showFmPinRow(); } }
   chat.push({role:"ai",text:ans}); saveAll(); renderChat(); renderDashboard();
 }
