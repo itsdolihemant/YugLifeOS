@@ -1,6 +1,10 @@
 // YugLife OS offline cache - version bump triggers refresh
-const CACHE = "yuglifeos-v2.8.6";
-const SHELL = ["./", "index.html", "core.js", "i18n.js", "app.js", "style.css", "manifest.json", "logo.svg", "logo-256.webp", "favicon-32.png", "favicon-16.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "vault.html", "tools/empty-diary.html", "tools/worktime-pro.html"];
+const CACHE = "yuglifeos-v2.8.7";
+const SHELL = ["./", "index.html", "core.js", "i18n.js", "app.js", "style.css", "manifest.json", "logo.svg", "logo-256.webp", "favicon-32.png", "favicon-16.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "vault.html",
+"tools/empty-diary.html", "tools/worktime-pro.html", "tools/worktimeprox-privacy.html", "tools/yug-calculator.html", "tools/qr-pro.html", "tools/roman-devanagari.html",
+"tools/yugkhata/index.html", "tools/yugkhata/assets/app.js", "tools/yugkhata/assets/db.js", "tools/yugkhata/assets/logic.js", "tools/yugkhata/assets/style.css",
+"tools/finance/index.html", "tools/finance/assets/app.js", "tools/finance/assets/style.css",
+"tools/vendor/chart.js", "tools/vendor/jspdf.umd.min.js", "tools/vendor/jspdf.autotable.min.js", "tools/vendor/diary-fonts.css"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => { if (!r.ok) throw new Error(u); return c.put(u, r); })))).then(() => self.skipWaiting()));
 });
