@@ -769,6 +769,9 @@
         };
         let vaultPin = null; // user-created PIN, never hardcoded
         const OLD_VAULT_KEY = "YugLifeDefaultMasterKey2026"; // legacy migration only (old vaults only)
+        const LEGACY_KEYS = ["YugLifeDefaultMasterKey2026", "YugToolsDefaultMasterKey2026"]; // old builds used the YugTools name
+        const PAYLOAD_KEY = "yg_vault_payload";
+        const BAK_KEY = "yg_vault_payload_bak";
         let migrated = false;
         let autoLockMinutes = parseInt(localStorage.getItem('yg_autolock') || '5');
         let inactivityTimer = null;
@@ -848,36 +851,37 @@
         }
 
         async function loadVault() {
-            const rawStored = localStorage.getItem('yg_vault_payload');
+            const rawStored = localStorage.getItem(PAYLOAD_KEY);
             if (!rawStored) {
                 vaultState = { version: 1, items: [] };
-                if (!vaultPin) { showLockScreen('setup'); return; }
-                await persistVault();
-                renderAll();
-                return;
-            }
-            const payload = JSON.parse(rawStored);
-            if (vaultPin) {
-                try {
-                    vaultState = await decryptVaultData(payload, vaultPin);
-                    renderAll();
-                } catch (err) { showToast('Wrong PIN. Try again.'); showLockScreen('unlock'); }
-                return;
-            }
-            try {
-                vaultState = await decryptVaultData(payload, OLD_VAULT_KEY);
-                migrated = true;
+                if (vaultPin) { await persistVault(); renderAll(); return; }
                 showLockScreen('setup');
                 return;
-            } catch (err) {
-                showLockScreen('unlock');
             }
+            let payload = null;
+            try { payload = JSON.parse(rawStored); } catch (e) { payload = null; }
+            if (!payload) { showLockScreen('unlock'); return; }
+            if (vaultPin) {
+                try { vaultState = await decryptVaultData(payload, vaultPin); renderAll(); }
+                catch (err) { showToast('Wrong PIN. Try again.'); showLockScreen('unlock'); }
+                return;
+            }
+            // A vault exists on this device: try the old hardcoded keys only for legacy migration.
+            for (let i = 0; i < LEGACY_KEYS.length; i++) {
+                try { vaultState = await decryptVaultData(payload, LEGACY_KEYS[i]); migrated = true; showLockScreen('setup'); return; }
+                catch (e) { /* try next legacy key */ }
+            }
+            showLockScreen('unlock');
         }
 
         async function persistVault() {
-            if (!vaultPin) { showLockScreen(vaultPin===null && migrated ? "setup" : "unlock"); throw new Error("Vault locked"); }
+            if (!vaultPin) { showLockScreen('unlock'); throw new Error("Vault locked"); }
             const encrypted = await encryptVaultData(vaultState, vaultPin);
-            localStorage.setItem('yg_vault_payload', JSON.stringify(encrypted));
+            try {
+                const prev = localStorage.getItem(PAYLOAD_KEY);
+                if (prev) localStorage.setItem(BAK_KEY, prev); // last good copy, never the one just written
+            } catch (e) {}
+            localStorage.setItem(PAYLOAD_KEY, JSON.stringify(encrypted));
         }
 
         /* --- AUTO LOCK & INACTIVITY --- */
@@ -1013,8 +1017,8 @@
                     <input type="text" id="edCardName" placeholder="Card Nickname (e.g. HDFC Credit)" value="${item.cardName || ''}">
                     <input type="text" id="edCardNumber" placeholder="Card Number" value="${item.cardNumber || ''}">
                     <input type="text" id="edExpiry" placeholder="Expiry (MM/YY)" value="${item.expiry || ''}">
-                    <input type="password" id="edCvv" placeholder="CVV" value="${item.cvv || ''}"
-                    <p style="font-size:0.75rem; color:#f59e0b;">⚠️ Storing a CVV is risky. Banks do not ask for it. Keep only the card number and expiry.</p>>
+                    <input type="password" id="edCvv" placeholder="CVV" value="${item.cvv || ''}">
+                    <p style="font-size:0.75rem; color:#f59e0b;">⚠️ Storing a CVV is risky. Banks do not ask for it. Keep only the card number and expiry.</p>
                 `;
             } else if (type === 'identity') {
                 html += `
@@ -1329,7 +1333,7 @@
             if (confirm("WARNING: This will permanently wipe all vault records. Type DELETE to confirm.")) {
                 const check = prompt("Type DELETE to confirm factory reset:");
                 if (check === "DELETE") {
-                    localStorage.clear();
+                    ['yg_vault_payload','yg_vault_payload_bak','yg_vault_pin_set'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
                     location.reload();
                 } else {
                     showToast("Factory reset cancelled");
@@ -1341,6 +1345,8 @@
         /* --- PIN LOCK / SETUP / MIGRATE (Master Prompt §6/§23) --- */
         let lockMode = 'setup'; let failCount = 0;
         function showLockScreen(mode) {
+            // A vault record on this device always means unlock, never a fresh setup.
+            try { if (mode === 'setup' && !migrated && localStorage.getItem(PAYLOAD_KEY)) mode = 'unlock'; } catch (e) {}
             lockMode = mode;
             const el = document.getElementById('lockScreen');
             if (el) el.style.display = 'flex';
@@ -1350,9 +1356,10 @@
             if (mode === 'setup') {
                 conf.style.display = 'block';
                 document.getElementById('lockTitle').innerText = '🛡️ Vault PIN banao';
-                document.getElementById('lockMsg').innerText = migrated
-                  ? vt('Old vault found (opened with the old key). Create a new PIN. Your data will be re-encrypted with the new PIN. The old key will no longer be used.')
-                  : vt('Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.');
+                let setupMsg = vt('Create your PIN. This PIN is not saved on this device, so do not forget it. Every item is encrypted with this PIN using AES-256-GCM.');
+                if (migrated) setupMsg = vt('Old vault found (opened with the old key). Create a new PIN. Your data will be re-encrypted with the new PIN. The old key will no longer be used.');
+                else { try { if (localStorage.getItem('yg_vault_pin_set') === '1') setupMsg = vt('A vault was set up on this device earlier, but no saved records were found, so a new PIN is needed. Records saved before this screen can no longer be read.'); } catch (e) {} }
+                document.getElementById('lockMsg').innerText = setupMsg;
                 document.getElementById('lockActionBtn').innerText = vt('Set PIN & Unlock');
             } else {
                 conf.style.display = 'none';
@@ -1370,7 +1377,8 @@
                 if (pin !== document.getElementById('pinConfirm').value) { document.getElementById('lockErr').innerText=vt('The PINs do not match.'); return; }
                 vaultPin = pin;
                 localStorage.setItem('yg_vault_pin_set','1');
-                if (migrated) { await persistVault(); migrated=false; }
+                await persistVault(); // always write the vault record so the next visit asks to unlock, not to set up again
+                migrated = false;
                 hideLockScreen(); renderAll(); showToast('Vault ready (naya PIN se encrypted)');
                 return;
             }
