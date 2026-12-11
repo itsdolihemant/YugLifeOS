@@ -79,6 +79,21 @@ function showView(id){
   if(id==="settings"){ const g=document.getElementById("goalInput"); if(g) g.value=goal; const cu=document.getElementById("setCurrency"); if(cu) cu.value=currency; }
 }
 // Dashboard live stats
+function renderNetWorthCard(){
+  const b=document.getElementById("statNetWorth"), n=document.getElementById("statNetWorthNote");
+  if(!b && !n) return;
+  const set=function(v,note){ if(b) b.textContent=v; if(n) n.textContent=note; };
+  (async function(){
+    try{
+      const full=await ymFinanceFull();
+      if(full.locked){ set("🔒", t("Locked: open Finance Manager and enter the PIN")); return; }
+      const nw=ymNetWorthCalc(full.data);
+      if(!full.data || ymNothingEntered(nw)){ set("—", t("Add accounts in Finance Manager to see this")); return; }
+      const assets=Math.round((nw.cash+nw.bank+nw.lend+nw.investValue)*100)/100;
+      set(money(nw.netWorth), t("Live from Finance")+" · "+t("{a} assets, {l} owed",{a:money(assets),l:money(nw.debt)}));
+    }catch(e){ set("—", t("Add accounts in Finance Manager to see this")); }
+  })();
+}
 function renderDashboard(){
   const m = monthNow();
   const f = C.financeTotals(allFinanceTx(), m);
@@ -86,7 +101,7 @@ function renderDashboard(){
   const tasksPending = tasks.filter(t=>!t.done).length;
   const evs = C.upcomingEvents(cals, todayISO());
   const lk = fmLocked(); setText("statIncome", lk ? "🔒" : money(f.income)); setText("statExpense", lk ? "🔒" : money(f.expense));
-  setText("statTasks", String(tasksPending)); setText("statEvents", String(evs.count));
+  setText("statTasks", String(tasksPending)); renderNetWorthCard();
   setText("statDuty", d.totalHours + "h"); setText("bellCount", String(evs.count));
   setText("dashFinance", t("{e} spending / {i} income",{e:money(f.expense),i:money(f.income)}));
   setText("dashDuty", t("{h}h duty / {o}h overtime",{h:d.totalHours,o:d.totalOvertime}));
