@@ -160,3 +160,26 @@ select#langSel{max-width:110px}
  .stats{grid-template-columns:repeat(3,1fr)}
  #menu{display:flex;flex-direction:column;gap:2px;margin-top:6px;overflow-y:auto;flex:1;min-height:0}
 }
+
+/* ---- header: brand colour, YugMind AI mark, subtle halo (reduced-motion safe) ---- */
+.topbar{background:linear-gradient(90deg,#04182e,#0b2340 60%,#123a6b);border-bottom:1px solid #0f2a4a;color:#fff}
+.topbar b{color:#fff}
+.topbar .muted{color:#9fc6ff}
+.topbar .iconbtn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.24);color:#fff}
+.topbar select{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.24)}
+.topbar select option{color:#111;background:#fff}
+.topbar .hlogo{width:26px;height:26px;border-radius:7px;object-fit:contain;background:#fff;padding:1px;animation:ymHalo 7s ease-in-out 3}
+@keyframes ymHalo{0%,100%{box-shadow:0 0 0 0 rgba(96,165,250,.55);transform:scale(1)}50%{box-shadow:0 0 12px 2px rgba(96,165,250,.40);transform:scale(1.06)}}
+@media (prefers-reduced-motion: reduce){.topbar .hlogo{animation:none}}
+
+/* ---- dark theme ---- */
+body[data-theme=dark]{--bg:#0d1219;--card:#161d27;--text:#e6ecf4;--muted:#9aa8bb;--line:#26303d}
+body[data-theme=dark] .topbar{background:linear-gradient(90deg,#061220,#0a1a2c 60%,#0e2a4d)}
+body[data-theme=dark] .iconbtn{background:#1e2836;border-color:#2b3746;color:#e6ecf4}
+body[data-theme=dark] .panel,body[data-theme=dark] .stat,body[data-theme=dark] .toolstat{background:var(--card);color:var(--text);border-color:var(--line)}
+body[data-theme=dark] .stat small{color:var(--muted)}
+body[data-theme=dark] input,body[data-theme=dark] select,body[data-theme=dark] textarea{background:#1b2431;color:#e6ecf4;border:1px solid var(--line)}
+body[data-theme=dark] .row{border-color:var(--line)}
+body[data-theme=dark] a{color:#7fb0ff}
+body[data-theme=dark] .searchbox{background:#1b2431;color:#e6ecf4;border-color:var(--line)}
+body[data-theme=dark] .modalcard{background:#161d27;color:#e6ecf4}
