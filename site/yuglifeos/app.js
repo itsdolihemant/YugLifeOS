@@ -964,20 +964,6 @@ function toggleThemeBtn(){ applyTheme(document.body.dataset.theme==="dark"?"ligh
 function ymB64(u8){ let s=""; for(let i=0;i<u8.length;i+=8192) s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(s); }
 function ymFromB64(b){ const s=atob(b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
 async function ymBkKey(pass,salt,iter){ const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]); return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:iter},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]); }
-async function ymBackup(){
-  try{
-    if(!chat.length){ ymStat("There is no chat to back up yet."); return; }
-    if(!(window.crypto && crypto.subtle)){ ymStat("This browser cannot make an encrypted backup."); return; }
-    const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
-    const key=await ymBkKey(YM_BK_SECRET,salt,YM_BK_ITER);
-    const payload={ chat: chat.map(function(m){ return {who: m.role==="user"?"me":"bot", text: m.text}; }),
-      set:{ lang:(window.YM&&YM.lang)?YM.lang():null, dark: document.body.dataset.theme==="dark", web: ymWebOn(), ai: ymAiOn() }, at: Date.now() };
-    const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(JSON.stringify(payload)));
-    const file={app:"yugmind-ai-backup",v:1,kdf:"PBKDF2-SHA256",iter:YM_BK_ITER,salt:ymB64(salt),iv:ymB64(iv),ct:ymB64(new Uint8Array(ct))};
-    download("yugmind-backup-"+new Date().toISOString().slice(0,10)+".json", JSON.stringify(file));
-    ymStat("Backup downloaded.");
-  }catch(e){ ymStat("The backup could not be made."); }
-}
 async function ymRestore(file){
   try{
     let o; try{ o=JSON.parse(await file.text()); }catch(e){ ymStat("That file could not be restored."); return; }
@@ -1002,9 +988,6 @@ function ymClearChat(){ chat=[]; try{ YM.clearChat(); }catch(e){} saveAll(); ren
   if(q("ymWebTog")) q("ymWebTog").onclick=ymWebToggle;
   if(q("ymAiTog")) q("ymAiTog").onclick=ymAiToggle;
   if(q("ymDarkTog")) q("ymDarkTog").onclick=ymDarkToggle;
-  if(q("ymBkDl")) q("ymBkDl").onclick=function(){ ymStat(""); ymBackup(); };
-  if(q("ymBkRs")) q("ymBkRs").onclick=function(){ const f=q("ymBkFile"); if(f) f.click(); };
-  if(q("ymBkFile")) q("ymBkFile").onchange=function(e){ const f=e.target.files[0]; e.target.value=""; if(f) ymRestore(f); };
   if(q("ymClear")) q("ymClear").onclick=function(){ ymClearChat(); };
   document.addEventListener("click", function(e){
     const m=q("ymMenu"); if(!m || m.style.display==="none") return;
@@ -1068,6 +1051,10 @@ function ymRestoreRead(ev){
   r.onload=function(e){
     let obj=null;
     try{ obj=JSON.parse(e.target.result); }catch(err){ alert(t("This is not a valid backup file. Nothing was changed.")); return; }
+    if(obj && obj.app==="yugmind-ai-backup"){ // file from the old chat-only backup, still supported here
+      ymRestore(f).then(function(){ /* ymRestore writes chat and settings itself */ });
+      return;
+    }
     if(!obj || obj.format!==YM_BK_FORMAT){
       try{ const d=C.restoreAll(JSON.stringify(obj)); if(d&&(d.finance||d.duty||d.notes||d.tasks)){ if(d.finance) finance=d.finance; if(d.duty) duty=d.duty; if(d.notes) notes=d.notes; if(d.tasks) tasks=d.tasks; saveAll(); renderDashboard(); alert(t("Old backup restored. Reload the page to see everything.")); return; } }catch(err2){}
       alert(t("This file is not a YugLife OS backup. Nothing was changed.")); return;
