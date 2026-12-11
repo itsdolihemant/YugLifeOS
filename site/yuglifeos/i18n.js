@@ -541,7 +541,10 @@ var HI = {
 "last week": "पिछले हफ़्ते",
 "last month": "पिछला महीना",
 "this month": "इस महीने",
-"all time": "अब तक"
+"all time": "अब तक",
+"Add accounts in Finance Manager to see this": "यह देखने के लिए Finance Manager में खाते जोड़ें",
+"Locked: open Finance Manager and enter the PIN": "लॉक है: Finance Manager खोलकर PIN डालें",
+"{a} assets, {l} owed": "{a} संपत्ति, {l} देना बाकी"
 };
 var HL = {
 "Finance Manager is locked. Enter the PIN first and I will show your net worth.": "Finance Manager lock hai. Pehle PIN daaliye, phir main aapki total net worth dikhaunga.",
@@ -622,7 +625,10 @@ var HL = {
 "last month": "pichhla mahina",
 "this month": "is mahine",
 "all time": "ab tak",
-"Thinking...": "Soch raha hoon..."
+"Thinking...": "Soch raha hoon...",
+"Add accounts in Finance Manager to see this": "ye dekhne ke liye Finance Manager me accounts jodo",
+"Locked: open Finance Manager and enter the PIN": "locked hai: Finance Manager khol ke PIN daalo",
+"{a} assets, {l} owed": "{a} assets, {l} udhaar baaki"
 };
 var BN = {
 "Finance Manager is locked. Enter the PIN first and I will show your net worth.": "Finance Manager লক করা আছে। আগে PIN দিন, তারপর আমি আপনার মোট সম্পদ দেখাব।",
@@ -703,7 +709,10 @@ var BN = {
 "last month": "গত মাস",
 "this month": "এই মাসে",
 "all time": "এখন পর্যন্ত",
-"Thinking...": "ভাবছি..."
+"Thinking...": "ভাবছি...",
+"Add accounts in Finance Manager to see this": "এটি দেখতে Finance Manager-এ অ্যাকাউন্ট যোগ করুন",
+"Locked: open Finance Manager and enter the PIN": "লক করা আছে: Finance Manager খুলে PIN দিন",
+"{a} assets, {l} owed": "{a} সম্পদ, {l} ঋণ বাকি"
 };
 var MR = {
 "Finance Manager is locked. Enter the PIN first and I will show your net worth.": "Finance Manager लॉक आहे. आधी PIN टाका, मग मी तुमची एकूण संपत्ती दाखवतो.",
@@ -784,7 +793,10 @@ var MR = {
 "last month": "गेल्या महिन्यात",
 "this month": "या महिन्यात",
 "all time": "आतापर्यंत",
-"Thinking...": "विचार करत आहे..."
+"Thinking...": "विचार करत आहे...",
+"Add accounts in Finance Manager to see this": "हे पाहण्यासाठी Finance Manager मध्ये खाती जोडा",
+"Locked: open Finance Manager and enter the PIN": "लॉक आहे: Finance Manager उघडून PIN टाका",
+"{a} assets, {l} owed": "{a} मालमत्ता, {l} देणे बाकी"
 };
 var TA = {
 "Finance Manager is locked. Enter the PIN first and I will show your net worth.": "Finance Manager பூட்டப்பட்டுள்ளது. முதலில் PIN கொடுங்கள், பிறகு உங்கள் மொத்த சொத்தைக் காட்டுகிறேன்.",
@@ -865,7 +877,10 @@ var TA = {
 "last month": "கடந்த மாதம்",
 "this month": "இந்த மாதம்",
 "all time": "இதுவரை",
-"Thinking...": "யோசிக்கிறேன்..."
+"Thinking...": "யோசிக்கிறேன்...",
+"Add accounts in Finance Manager to see this": "இதைப் பார்க்க Finance Manager-ல் கணக்குகளைச் சேர்க்கவும்",
+"Locked: open Finance Manager and enter the PIN": "பூட்டப்பட்டுள்ளது: Finance Manager திறந்து PIN உள்ளிடவும்",
+"{a} assets, {l} owed": "{a} சொத்து, {l} கடன் நிலுவை"
 };
 var TE = {
 "Finance Manager is locked. Enter the PIN first and I will show your net worth.": "Finance Manager లాక్ అయి ఉంది. ముందు PIN ఇవ్వండి, తర్వాత మీ మొత్తం ఆస్తిని చూపిస్తాను.",
@@ -946,7 +961,10 @@ var TE = {
 "last month": "గత నెల",
 "this month": "ఈ నెల",
 "all time": "ఇప్పటివరకు",
-"Thinking...": "ఆలోచిస్తున్నాను..."
+"Thinking...": "ఆలోచిస్తున్నాను...",
+"Add accounts in Finance Manager to see this": "ఇది చూడటానికి Finance Manager లో ఖాతాలు జోడించండి",
+"Locked: open Finance Manager and enter the PIN": "లాక్ చేయబడింది: Finance Manager తెరిచి PIN నమోదు చేయండి",
+"{a} assets, {l} owed": "{a} ఆస్తులు, {l} అప్పు బాకీ"
 };
 var GU = {
 "Finance Manager is locked. Enter the PIN first and I will show your net worth.": "Finance Manager લૉક છે. પહેલાં PIN નાખો, પછી હું તમારી કુલ સંપત્તિ બતાવીશ.",
@@ -1027,7 +1045,10 @@ var GU = {
 "last month": "ગયા મહિને",
 "this month": "આ મહિને",
 "all time": "અત્યાર સુધી",
-"Thinking...": "વિચારી રહ્યો છું..."
+"Thinking...": "વિચારી રહ્યો છું...",
+"Add accounts in Finance Manager to see this": "આ જોવા માટે Finance Manager માં ખાતાં ઉમેરો",
+"Locked: open Finance Manager and enter the PIN": "લૉક છે: Finance Manager ખોલીને PIN નાખો",
+"{a} assets, {l} owed": "{a} મિલકત, {l} લેવાનું બાકી"
 };
 
 var lang = "en";
