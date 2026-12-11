@@ -69,7 +69,9 @@
     <a href="#" onclick="showView('notifications');return false">🔔 Notifications</a>
     <a href="#" onclick="showView('security');return false">🛡️ Security</a>
     <a href="#" onclick="showView('settings');return false">⚙️ Settings</a>
-    <a href="#" onclick="showView('backup');return false">💾 Backup</a>
+    <a href="#" onclick="ymBackupNow();return false">💾 Backup now</a>
+    <a href="#" onclick="ymRestorePick();return false">📥 Restore backup</a>
+    <input type="file" id="ymRestoreFile" accept=".json,application/json" hidden onchange="ymRestoreRead(event)">
     <a href="#" onclick="showView('help');return false">❓ Help &amp; Support</a>
     <a href="#" onclick="showView('about');return false">ℹ️ About</a>
   </nav>
@@ -125,8 +127,7 @@
       </section>
     </div>
 
-    <section class="panel"><b>Backup</b><p class="muted">The JSON backup is saved as a file on this device. Nothing is uploaded.</p>
-      <div class="flexrow"><button class="ghost" onclick="backupAllUI()">Backup download</button><label class="ghost">Restore <input type="file" accept=".json" onchange="restoreAllUI(event)"></label></div>
+    <section class="panel"><b>Storage</b><p class="muted">Backup and restore now live in the menu, top left.</p>
       <p id="storageInfo" class="muted"></p>
     </section>
     <div style="display:none"><span id="dashFinance"></span><span id="dashDuty"></span></div>
@@ -245,7 +246,7 @@
   <!-- SECURITY -->
   <section id="view-security" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Security Center</h2>
-    <section class="panel"><p class="muted">App lock: use your Vault PIN. Auto-lock: in Vault settings. Privacy dashboard: storage, export and delete are below.</p><div class="flexrow"><button class="primary" onclick="openSubApp('vault.html')">Open Vault</button><button class="ghost" onclick="backupAllUI()">Export backup</button><button class="ghost" onclick="wipeAll()">Delete all data</button></div><p id="storageInfo2" class="muted"></p></section>
+    <section class="panel"><p class="muted">App lock: use your Vault PIN. Auto-lock: in Vault settings. Privacy dashboard: storage, export and delete are below.</p><div class="flexrow"><button class="primary" onclick="openSubApp('vault.html')">Open Vault</button><button class="ghost" onclick="wipeAll()">Delete all data</button></div><p id="storageInfo2" class="muted"></p></section>
   </div></section>
 
   <!-- SETTINGS -->
@@ -254,12 +255,6 @@
     <section class="panel"><h3>🤖 Gemini (optional: PDF/photo reading only)</h3><p class="muted">Create a free key at aistudio.google.com and paste it here. The key stays in your browser's storage (not on any server). Note: this storage is shared with the other YugLife OS tools on this sitee, so a browser extension or any script on this site could read it. The key is never included in this app's export or backup. On a shared phone or PC, choose "this tab only" and press "Remove key" when you are done. The other tools do not read the key (their code was checked). Finance, duty, vault and notes commands are never sent to Gemini; they always run on this device. Only files you choose to explain are sent to Google Gemini when you use a key. General chat uses YugMind AI instead.</p><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><label><input type="checkbox" id="gemSessChk"> Keep the key for this tab only (closing the tab removes it; safer)</label><label>Model <select id="gemModelSel" onchange="pickGemModel(this.value)"><option value="auto">Automatic (recommended)</option><option value="gemini-2.5-flash">gemini-2.5-flash</option><option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option><option value="gemini-flash-latest">gemini-flash-latest</option><option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option><option value="gemini-3-flash-preview">gemini-3-flash-preview</option></select></label><label>Model name (advanced, leave empty for automatic) <input id="gemModelIn" placeholder="auto"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="testGem()">Test</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
     <section class="panel"><h3>📎 Explain a PDF / photo</h3><p class="muted">After you choose a file, I will ask whether to send it. It goes to Gemini only if you say yes.</p><input id="docFile" type="file" accept="application/pdf,image/*,text/plain"><label>Question (optional) <input id="docQ" placeholder="e.g. what is the total in this?"></label><button class="primary" onclick="analyzeDocPick()">Explain</button><p id="docOut" style="white-space:pre-wrap"></p></section>
     <section class="panel"><label>Language <select id="setLang" onchange="setLang(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
-  </div></section>
-
-  <!-- BACKUP -->
-  <section id="view-backup" class="view"><div class="view-wrap">
-    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Backup (local only)</h2>
-    <section class="panel"><p class="muted">This backup is only a file on this device. Nothing is uploaded.</p><div class="flexrow"><button class="primary" onclick="backupAllUI()">Backup download</button><label class="ghost">Restore <input type="file" accept=".json" onchange="restoreAllUI(event)"></label></div></section>
   </div></section>
 
   <!-- ASSISTANT -->
