@@ -948,13 +948,19 @@ function ymMenuPaint(){
 function ymWebToggle(){ try{ localStorage.setItem("yuglife_ym_web", ymWebOn()?"off":"on"); }catch(e){} ymMenuPaint(); }
 function ymAiToggle(){ try{ localStorage.setItem("yugmind-ai", ymAiOn()?"off":"on"); }catch(e){} ymMenuPaint(); }
 function ymDarkToggle(){
-  const on = document.body.dataset.theme==="dark";
-  theme = on ? "light" : "dark";
-  document.body.dataset.theme = theme;
-  try{ localStorage.setItem("yugmind-dark", theme==="dark"?"1":"0"); }catch(e){}
-  const sel=document.getElementById("setTheme"); if(sel) sel.value=theme;
+  applyTheme(document.body.dataset.theme==="dark"?"light":"dark");
   saveAll(); ymMenuPaint();
 }
+/* One place that applies and persists the theme, used by the header button, the AI menu and Settings. */
+function themeLabel(){ const b=document.getElementById("themeBtn"); if(b) b.textContent = (document.body.dataset.theme==="dark" ? "\u2600\uFE0F Light" : "\u{1F319} Dark"); }
+function applyTheme(th){
+  theme = (th==="dark") ? "dark" : "light";
+  document.body.dataset.theme = theme;
+  try{ LS.set("yuglife_theme", theme); localStorage.setItem("yugmind-dark", theme==="dark"?"1":"0"); }catch(e){}
+  const sel=document.getElementById("setTheme"); if(sel) sel.value=theme;
+  themeLabel();
+}
+function toggleThemeBtn(){ applyTheme(document.body.dataset.theme==="dark"?"light":"dark"); }
 function ymB64(u8){ let s=""; for(let i=0;i<u8.length;i+=8192) s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(s); }
 function ymFromB64(b){ const s=atob(b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
 async function ymBkKey(pass,salt,iter){ const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]); return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:iter},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]); }
@@ -1009,7 +1015,7 @@ function ymClearChat(){ chat=[]; try{ YM.clearChat(); }catch(e){} saveAll(); ren
 })();
 // Settings / currency / theme
 function setCurrencyUI(){ currency = document.getElementById("setCurrency").value; saveAll(); renderDashboard(); renderFinance(); }
-function setThemeUI(){ theme = document.getElementById("setTheme").value; document.body.dataset.theme = theme; saveAll(); }
+function setThemeUI(){ applyTheme(document.getElementById("setTheme").value); saveAll(); }
 function saveGoalUI(){ goal = Number(document.getElementById("goalInput").value)||100000; saveAll(); renderDashboard(); alert(t("Settings saved.")); }
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
@@ -1019,6 +1025,7 @@ function readJsonFile(ev, cb){ const f = ev.target.files && ev.target.files[0]; 
 function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the data of the built-in apps). Are you sure?")) && confirm(t("Confirm again: delete everything?"))){ ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_health","yuglife_learn","yuglife_home","yuglife_family","yuglife_chat","yuglife_chat_enc","yuglife_ym_notice","yuglife_ym_lang","yuglife_ym_web","yuglife_goal","yuglife_currency","yugmind_gemini_key","yugmind_gemini_model","yugmind_voice_srv_ok"].forEach(k=>localStorage.removeItem(k)); try{ sessionStorage.removeItem("yugmind_gemini_key"); }catch(e){} location.reload(); } }
 // init
 document.body.dataset.theme = theme;
+try{ themeLabel(); }catch(e){}
 I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); try{ if(!LS.get("yuglife_i18n_v",0)){ chat=[]; LS.set("yuglife_chat",[]); LS.set("yuglife_i18n_v",1); } }catch(e){} })();
 (function(){ try{ YM.mountLang(document.getElementById("ymLang")); }catch(e){}
   let legacy = []; try{ legacy = JSON.parse(localStorage.getItem("yuglife_chat")||"[]"); if(!Array.isArray(legacy)) legacy = []; }catch(e){}
