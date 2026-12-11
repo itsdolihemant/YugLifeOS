@@ -1019,7 +1019,79 @@ function setThemeUI(){ applyTheme(document.getElementById("setTheme").value); sa
 function saveGoalUI(){ goal = Number(document.getElementById("goalInput").value)||100000; saveAll(); renderDashboard(); alert(t("Settings saved.")); }
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
-function backupAllUI(){ const data = { finance, duty, notes, cals, contacts, tasks, budgets, goals, health, learn, home, family, goal, currency }; download("yuglife-backup.json", C.backupAll(data)); alert(t("Backup downloaded. It is only a file on this device.")); }
+/* ---- One complete backup: every tool's own store, vault always excluded ---- */
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.9.0";
+const YM_BK_NEVER=[/^yg_vault/, /^yugmind_gemini_key/, /^yugmind_gemini_model/, /^yuglife_fmk$/];
+function ymBkSkipped(k){ return YM_BK_NEVER.some(function(r){ return r.test(String(k||"")); }); }
+function ymBkToolOf(k){
+  k=String(k||"");
+  if(/^yug_finance|^ultimateManagerData|^yuglife_finance|^yuglife_budgets|^yuglife_goals/.test(k)) return "Finance Manager";
+  if(/^wtp_/.test(k)) return "WorkTime Pro";
+  if(/^yugkhata/.test(k)) return "YugKhata";
+  if(/^yugmind/.test(k)) return "YugMind AI";
+  if(/^yuglife_/.test(k)) return "YugLife OS";
+  return "Other tool";
+}
+function ymBkRecords(v){
+  try{ const p=JSON.parse(v); if(Array.isArray(p)) return p.length; if(p&&typeof p==="object") return Object.keys(p).length; }catch(e){}
+  return String(v||"").length;
+}
+function ymBackupBuild(){
+  const data={}, contents=[], tools={};
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i); if(!k || ymBkSkipped(k)) continue;
+    const v=localStorage.getItem(k); data[k]=v;
+    const tool=ymBkToolOf(k); (tools[tool]=tools[tool]||[]).push(k);
+    contents.push({key:k, tool:tool, records:ymBkRecords(v), bytes:String(v||"").length});
+  }
+  const obj={format:YM_BK_FORMAT, version:YM_BK_VERSION, app:"YugLife OS", app_version:YM_BK_APP_VERSION,
+    created_at:new Date().toISOString(), tool_count:Object.keys(tools).length, tools:tools, contents:contents,
+    vault:{included:false, note:"Vault data never leaves this device, so vault keys are left out of every backup."},
+    data:data};
+  obj.check={vault_keys_in_file:(JSON.stringify(obj).match(/yg_vault/g)||[]).length};
+  return obj;
+}
+function ymBackupNow(){
+  let obj;
+  try{ obj=ymBackupBuild(); }catch(e){ alert(t("Backup could not be built: {m}",{m:e.message})); return; }
+  if(obj.check.vault_keys_in_file>0){ alert(t("Backup stopped: the file would have contained vault data. Nothing was saved.")); return; }
+  if(!obj.contents.length){ alert(t("There is nothing stored on this device yet, so there is nothing to back up.")); return; }
+  const stamp=new Date().toISOString().slice(0,19).replace(/[:T]/g,"-");
+  download("yuglife-os-backup-"+stamp+".json", JSON.stringify(obj,null,1));
+  alert(t("Backup saved: {n} stores from {t} tools. The vault is not in it.",{n:obj.contents.length,t:obj.tool_count}));
+}
+function ymRestorePick(){ const f=document.getElementById("ymRestoreFile"); if(f) f.click(); }
+function ymRestoreRead(ev){
+  const f=ev && ev.target && ev.target.files && ev.target.files[0]; if(ev&&ev.target) ev.target.value="";
+  if(!f) return;
+  const r=new FileReader();
+  r.onload=function(e){
+    let obj=null;
+    try{ obj=JSON.parse(e.target.result); }catch(err){ alert(t("This is not a valid backup file. Nothing was changed.")); return; }
+    if(!obj || obj.format!==YM_BK_FORMAT){
+      try{ const d=C.restoreAll(JSON.stringify(obj)); if(d&&(d.finance||d.duty||d.notes||d.tasks)){ if(d.finance) finance=d.finance; if(d.duty) duty=d.duty; if(d.notes) notes=d.notes; if(d.tasks) tasks=d.tasks; saveAll(); renderDashboard(); alert(t("Old backup restored. Reload the page to see everything.")); return; } }catch(err2){}
+      alert(t("This file is not a YugLife OS backup. Nothing was changed.")); return;
+    }
+    if(Number(obj.version)>YM_BK_VERSION){ alert(t("This backup was made by a newer version of YugLife OS. Update first, then restore.")); return; }
+    const data=obj.data||{}; const keys=Object.keys(data);
+    if(!keys.length){ alert(t("This backup file is empty. Nothing was changed.")); return; }
+    const bad=keys.filter(ymBkSkipped);
+    let blob=""; try{ blob=JSON.stringify(data); }catch(err3){ alert(t("This backup file could not be read. Nothing was changed.")); return; }
+    if(bad.length || /yg_vault/.test(blob)){ alert(t("This file contains vault data, so it was refused. Nothing was changed.")); return; }
+    const lines=(obj.contents||[]).map(function(c){ return "\u2022 "+c.tool+" \u2014 "+c.key+" ("+c.records+")"; }).slice(0,40);
+    const head=t("Backup made {d}",{d:obj.created_at||"?"})+"\n"+t("{n} stores from {t} tools:",{n:keys.length,t:obj.tool_count||keys.length});
+    if(!confirm(head+"\n\n"+lines.join("\n")+"\n\n"+t("Restoring replaces the current data of these tools. Continue?"))) return;
+    let ok=0, fail=0;
+    keys.forEach(function(k){ try{ localStorage.setItem(k,data[k]); ok++; }catch(err4){ fail++; } });
+    if(!ok){ alert(t("Nothing could be restored. Your current data is unchanged.")); return; }
+    alert(t("Restored {n} stores{s}. Reloading now.",{n:ok,s:fail?(" ("+fail+" skipped)"):""}));
+    location.reload();
+  };
+  r.readAsText(f);
+}
+function backupAllUI(){ ymBackupNow(); }
+function restoreAllUI(ev){ ymRestoreRead(ev); }
+
 function restoreAllUI(ev){ readJsonFile(ev, txt=>{ const d = C.restoreAll(txt); if(d.finance) finance=d.finance; if(d.duty) duty=d.duty; if(d.notes) notes=d.notes; if(d.cals) cals=d.cals; if(d.tasks) tasks=d.tasks; if(d.contacts) contacts=d.contacts; if(d.budgets) budgets=d.budgets; if(d.goals) goals=d.goals; if(d.health) health=d.health; if(d.goal!==undefined) goal=d.goal; saveAll(); renderDashboard(); alert(t("Backup restored.")); }); }
 function readJsonFile(ev, cb){ const f = ev.target.files && ev.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = e=>{ try{ const t = e.target.result; const parsed = JSON.parse(t); cb(parsed && parsed.data ? t : parsed); }catch(err){ try{ cb(JSON.parse(e.target.result)); }catch(e2){ alert(t("This file is not valid JSON.")); } } }; r.readAsText(f); }
 function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the data of the built-in apps). Are you sure?")) && confirm(t("Confirm again: delete everything?"))){ ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_health","yuglife_learn","yuglife_home","yuglife_family","yuglife_chat","yuglife_chat_enc","yuglife_ym_notice","yuglife_ym_lang","yuglife_ym_web","yuglife_goal","yuglife_currency","yugmind_gemini_key","yugmind_gemini_model","yugmind_voice_srv_ok"].forEach(k=>localStorage.removeItem(k)); try{ sessionStorage.removeItem("yugmind_gemini_key"); }catch(e){} location.reload(); } }
