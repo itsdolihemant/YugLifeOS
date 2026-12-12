@@ -199,3 +199,12 @@ jobs:
         with:
           name: yuglifeos-device-check-1.3.2
           path: out/
+      - name: Publish the evidence on a public release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out 2>/dev/null || exit 0
+          gh release view verify-1.3.2 >/dev/null 2>&1 || gh release create verify-1.3.2 --title "YugLife OS 1.3.2 device check" --notes "Screenshots and log from the Android emulator for the 1.3.2 candidate." --prerelease
+          for f in *; do gh release upload verify-1.3.2 "$f" --clobber; done
+          gh release view verify-1.3.2 --json assets --jq '.assets[].name'
