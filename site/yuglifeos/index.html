@@ -44,6 +44,7 @@
 #view-assistant .ymf{flex:none;position:sticky;bottom:0;z-index:5;display:flex;gap:8px;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 #view-assistant .ymf input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:22px;padding:11px 15px;font-size:15px;outline:none}
 #view-assistant .ymf button{border:0;background:var(--ym-a);color:#fff;border-radius:22px;padding:0 18px;font-weight:700;font-size:15px;cursor:pointer}
+#view-assistant .ymf .ymattach{background:none;color:var(--ym-a);border:0;border-radius:0;padding:0 8px;font-size:20px;line-height:1;font-weight:400;flex:none}
 @media(max-width:430px){#view-assistant .ymhead{gap:5px;padding:10px 8px}#view-assistant .ymhead h1{font-size:16px;white-space:nowrap}#view-assistant .ymhead small{display:none}#view-assistant .ymhead .ymbk{padding:7px 8px;font-size:12px}#view-assistant .ymhead .ymhbtn{padding:7px 8px;font-size:15px}}
 </style>
 </head>
@@ -69,8 +70,6 @@
     <a href="#" onclick="showView('notifications');return false">🔔 Notifications</a>
     <a href="#" onclick="showView('security');return false">🛡️ Security</a>
     <a href="#" onclick="showView('settings');return false">⚙️ Settings</a>
-    <a href="#" onclick="ymBackupNow();return false">💾 Backup now</a>
-    <a href="#" onclick="ymRestorePick();return false">📥 Restore backup</a>
     <input type="file" id="ymRestoreFile" accept=".json,application/json" hidden onchange="ymRestoreRead(event)">
     <a href="#" onclick="showView('help');return false">❓ Help &amp; Support</a>
     <a href="#" onclick="showView('about');return false">ℹ️ About</a>
@@ -248,18 +247,22 @@
   <section id="view-security" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Security Center</h2>
     <section class="panel"><p class="muted">App lock: use your Vault PIN. Auto-lock: in Vault settings. Privacy dashboard: storage, export and delete are below.</p><div class="flexrow"><button class="primary" onclick="openSubApp('vault.html')">Open Vault</button><button class="ghost" onclick="wipeAll()">Delete all data</button></div><p id="storageInfo2" class="muted"></p></section>
-  </div></section>
-
-  <!-- SETTINGS -->
+  </div></s  <!-- SETTINGS -->
   <section id="view-settings" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Settings</h2>
-    <section class="panel"><h3>🤖 Gemini (optional: PDF/photo reading only)</h3><p class="muted">Create a free key at aistudio.google.com and paste it here. The key stays in your browser's storage (not on any server). Note: this storage is shared with the other YugLife OS tools on this sitee, so a browser extension or any script on this site could read it. The key is never included in this app's export or backup. On a shared phone or PC, choose "this tab only" and press "Remove key" when you are done. The other tools do not read the key (their code was checked). Finance, duty, vault and notes commands are never sent to Gemini; they always run on this device. Only files you choose to explain are sent to Google Gemini when you use a key. General chat uses YugMind AI instead.</p><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><label><input type="checkbox" id="gemSessChk"> Keep the key for this tab only (closing the tab removes it; safer)</label><label>Model <select id="gemModelSel" onchange="pickGemModel(this.value)"><option value="auto">Automatic (recommended)</option><option value="gemini-2.5-flash">gemini-2.5-flash</option><option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option><option value="gemini-flash-latest">gemini-flash-latest</option><option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option><option value="gemini-3-flash-preview">gemini-3-flash-preview</option></select></label><label>Model name (advanced, leave empty for automatic) <input id="gemModelIn" placeholder="auto"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="testGem()">Test</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
-    <section class="panel"><h3>📎 Explain a PDF / photo</h3><p class="muted">After you choose a file, I will ask whether to send it. It goes to Gemini only if you say yes.</p><input id="docFile" type="file" accept="application/pdf,image/*,text/plain"><label>Question (optional) <input id="docQ" placeholder="e.g. what is the total in this?"></label><button class="primary" onclick="analyzeDocPick()">Explain</button><p id="docOut" style="white-space:pre-wrap"></p></section>
-    <section class="panel"><h3>🔔 Notifications &amp; Reminders</h3><p class="muted">Schedules, tasks, money you lent or borrowed and EMIs become real phone notifications. They arrive even when the app is closed and after a phone restart, and they use the language you picked below.</p><div id="remStatus"></div><label><input type="checkbox" id="remEnabled" onchange="YRem.setEnabled(this.checked)"> Reminders on</label><label>Remind me before I have to go out (minutes) <input id="remLead" type="number" min="5" max="240" inputmode="numeric" onchange="YRem.setLead(this.value)"></label><div class="flexrow"><button class="primary" onclick="YRem.requestPerms()">Allow notifications</button><button class="ghost" onclick="YRem.test(10)">Send test notification</button><button class="ghost" onclick="YRem.sync(true)">Refresh reminders</button></div><p class="muted" id="remNext"></p></section>
+    <section class="panel"><div class="setgrid">
+      <button class="setcard" type="button" onclick="openSetCard('backup')"><span class="setico">💾</span><span class="setttl">Backup</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('notifications')"><span class="setico">🔔</span><span class="setttl">Notifications</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('security')"><span class="setico">🛡️</span><span class="setttl">Security</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('about')"><span class="setico">ℹ️</span><span class="setttl">About</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('contact')"><span class="setico">✉️</span><span class="setttl">Contact Us</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('privacy')"><span class="setico">🔒</span><span class="setttl">Privacy Policy</span><span class="setch">›</span></button>
+    </div></section>
+    <section class="panel"><h3>🔑 Gemini key</h3><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
     <section class="panel"><label>Language <select id="setLang" onchange="setLang(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
   </div></section>
 
-  <!-- ASSISTANT -->
+<!-- ASSISTANT -->
   <section id="view-assistant" class="view">
     <header class="ymhead">
       <button class="ymhbtn" type="button" aria-label="Menu" onclick="var m=document.getElementById('ymMenu');if(m){var o=m.style.display==='none';m.style.display=o?'block':'none';if(o){var s=document.getElementById('ymMstat');if(s)s.textContent='';}}">☰</button>
@@ -281,6 +284,8 @@
     <div class="ymchat" id="chatMode" onclick="var m=document.getElementById('ymMenu');if(m)m.style.display='none'">
       <div id="chatBox"></div>
       <form class="ymf" autocomplete="off" onsubmit="sendChat();return false">
+        <input id="ymDocFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif,text/plain" style="display:none" onchange="ymDocPick(this)">
+        <button type="button" class="ymattach" aria-label="Attach a PDF or photo" title="Attach a PDF or photo" onclick="document.getElementById('ymDocFile').click()">📎</button>
         <input id="chatIn" placeholder="Ask YUGMIND AI..." aria-label="Message">
         <button type="submit">Send</button>
       </form>
@@ -313,6 +318,12 @@
 </div>
 
 
+</div>
+<div id="setPop" class="modal" style="display:none" role="dialog" aria-modal="true">
+  <div class="modalcard setpop">
+    <div class="setpophead"><button class="ghost" type="button" onclick="closeSetCard()">← Back</button><h3 id="setPopTitle"></h3></div>
+    <div id="setPopBody" class="setpopbody"></div>
+  </div>
 </div>
 <div id="keyModal" class="modal" style="display:none" role="dialog" aria-modal="true">
   <div class="modalcard">

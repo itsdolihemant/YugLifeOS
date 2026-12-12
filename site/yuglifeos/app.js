@@ -52,7 +52,7 @@ function setSidebar(on){ const sb=document.getElementById("sidebar"); if(!sb) re
 function toggleSidebar(){ setSidebar(!document.getElementById("sidebar").classList.contains("open")); }
 window.addEventListener("popstate", function(){ const sb=document.getElementById("sidebar"); if(sb && sb.classList.contains("open")){ sb.classList.remove("open"); document.body.classList.remove("menu-open"); const ov=document.getElementById("menuOverlay"); if(ov) ov.classList.remove("show"); } });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") setSidebar(false); });
-function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); try{ if(window.YRem) YRem.sync(true); }catch(e){} }
+function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); try{ if(window.YRem) YRem.sync(true); }catch(e){} try{ refreshSetCard(); }catch(e){} }
 function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty();  refreshGemStatus(); updateStorageInfo(); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
 const YM_TOOL_NAMES={"worktime-pro":"WorkTime Pro","yugpdf":"YugPDF","yug-finance-manager":"Yug Finance Manager","roman-devanagari":"Roman-Devanagari","qr-pro":"QR Pro","yugkhata":"YugKhata","finance":"Yug Finance Manager","empty-diary":"Empty Diary","yug-calculator":"Yug Calculator"};
 const YM_TOOL_LOCAL={"../worktime-pro/":"tools/worktime-pro.html","../yug-finance-manager/":"tools/finance/index.html"};
@@ -878,6 +878,24 @@ async function ymDataAnswer(q){
   if(type==="income") return t("Income for {period}: {v} across {n}.",{period:per.label,v:money(total),n:nTxt});
   return t("Spending for {period}: {v} across {n}.",{period:per.label,v:money(total),n:nTxt});
 }
+/* Chat answers: Gemini when a key is set (same voice and language instruction as the file path),
+   the free engine when there is no key, and the free engine again if Gemini fails. No extra UI. */
+async function ymAnswer(text, ctx){
+  const q = String(text||"");
+  const wantsCurrent = ymNeedsCurrent(q);
+  if(gemKey()){
+    try{
+      let r = await gemCall([{text:q}], true);
+      if(!r.ok && /tool|google_search|googleSearch|not supported|Unknown name|Invalid JSON/i.test(String(r.msg||""))) r = await gemCall([{text:q}], false);
+      if(r && r.ok && r.text) return {text:r.text};
+    }catch(e){}
+    if(wantsCurrent) return {text:t("I could not get current information just now. Please try again in a little while.")};
+  }
+  return YM.ask(text, ctx);
+}
+function ymNeedsCurrent(s){
+  return /(price|rate|weather|news|latest|current|live|mausam|khabar|taza|bhav|bhaav|daam|kimat|\u092e\u094c\u0938\u092e|\u0916\u092c\u0930|\u0924\u093e\u091c\u093c\u093e|\u092d\u093e\u0935|\u0926\u093e\u092e|\u0915\u0940\u092e\u0924)/i.test(String(s||""));
+}
 async function askAI(text, again){
   const clean = String(text||"").trim(); if(!clean) return;
   try{ if(window.YMLang) window.YMLang.set(window.YMLang.detect(clean)); }catch(e){}
@@ -923,7 +941,7 @@ async function askAI(text, again){
     if(!ymAiOn()){ ans = t("Cloud AI is off, so I cannot write this right now. Turn it on from the ☰ menu and ask again."); }
     else {
       const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
-      let r; try{ r = await YM.ask(clean); }catch(e){ r = {text:YM.t("err")}; }
+      let r; try{ r = await ymAnswer(clean); }catch(e){ r = {text:YM.t("err")}; }
       chat = chat.filter(x=>x!==tmp);
       if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack"}); saveAll(); renderChat(); return; }
       chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links}); saveAll(); renderChat(); return;
@@ -942,7 +960,7 @@ async function askAI(text, again){
   else if(gemRoutable(p, clean) && !gemSensitive(clean)){
     /* General question: only this one text goes to the cloud engine. No YugLife data is passed. */
     const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
-    let r; try{ r = await YM.ask(clean); }catch(e){ r = {text:YM.t("err")}; }
+    let r; try{ r = await ymAnswer(clean); }catch(e){ r = {text:YM.t("err")}; }
     chat = chat.filter(x=>x!==tmp);
     if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack"}); saveAll(); renderChat(); return; }
     chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links}); saveAll(); renderChat(); return;
@@ -1022,7 +1040,7 @@ function saveGoalUI(){ goal = Number(document.getElementById("goalInput").value)
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
 /* ---- One complete backup: every tool's own store, vault always excluded ---- */
-const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.10.0";
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.11.0";
 const YM_BK_NEVER=[/^yg_vault/, /^yugmind_gemini_key/, /^yugmind_gemini_model/, /^yuglife_fmk$/];
 function ymBkSkipped(k){ return YM_BK_NEVER.some(function(r){ return r.test(String(k||"")); }); }
 function ymBkToolOf(k){
@@ -1112,7 +1130,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
 try{ if(window.YRem) YRem.init(); }catch(e){}
-const APP_VER="2.10.0";
+const APP_VER="2.11.0";
 function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
@@ -1146,7 +1164,7 @@ function gemName(){ try{ return localStorage.getItem("yuglife_uname")||""; }catc
 function gemLearnName(txt){ const m=/(?:my name is|i am called|call me|मेरा नाम|मुझे .{0,12}बुलाओ|mera naam|mera name)\s+([A-Za-z\u0900-\u097F]{2,20})/i.exec(String(txt||"")); if(m){ try{ localStorage.setItem("yuglife_uname", m[1]); }catch(e){} } }
 function gemSystem(){
   const hi = I18N.get()==="hi"; const nm = gemName();
-  const base = "You are YUGMIND AI, a friendly personal assistant inside the YugLife OS app. Talk like a warm, down-to-earth friend, never like a call-centre bot. Keep replies short by default, one to three sentences, and go longer only when the user asks for detail. Answer directly with no preamble. Never say 'How can I assist you today', never say you are an AI or a language model, and avoid stock phrases and stiff formality. Mirror the user's casual tone and energy. When it helps, end with one brief follow-up question, but not in every reply. Use the earlier messages as context. Do not use headings, and avoid long lists unless asked. You cannot see the user's finance, duty, notes or vault data, so never claim to.";
+  const base = "You are YUGMIND AI, a friendly personal assistant inside the YugLife OS app. Talk like a warm, down-to-earth friend, never like a call-centre bot. Keep replies short by default, one to three sentences, and go longer only when the user asks for detail. Answer directly with no preamble. Never say 'How can I assist you today', never say you are an AI or a language model, and avoid stock phrases and stiff formality. Mirror the user's casual tone and energy. When it helps, end with one brief follow-up question, but not in every reply. Use the earlier messages as context. Do not use headings, and avoid long lists unless asked. You cannot see the user's finance, duty, notes or vault data, so never claim to. If someone asks who you are, say you are YugMind AI, the assistant inside their YugLife OS app. If someone asks which model or AI is behind the reply, answer honestly: it comes from Google Gemini when a key is set in the app, and from a free public AI service when it is not. Never claim to be a model you are not.";
   const lang = hi ? " The user chose Hindi. Reply only in natural, everyday Hindi written in Devanagari script, warm and respectful using 'आप', even if the user writes in English or romanized Hindi (Hinglish). Never write Hindi in Latin letters. Brand and app names and common English words may stay in English." : " The user chose English. Reply only in natural, everyday English, even if the user writes in Hindi, Devanagari or romanized Hindi (Hinglish). Never write Hindi in Latin letters.";
   return base + lang + (nm ? " The user's name is "+nm+". Use it naturally now and then, not in every reply." : " If the user tells you their name, remember it and use it naturally.");
 }
@@ -1176,10 +1194,12 @@ async function gemGeneral(clean){
   return res.ok ? res.text : res.msg;
 }
 function saveGemSettings(){
-  const k = (document.getElementById("gemKeyIn").value||"").trim(), m = (document.getElementById("gemModelIn").value||"").trim();
+  const k = (document.getElementById("gemKeyIn").value||"").trim();
   const st = document.getElementById("gemStatus");
-  try{ if(k){ const ses=document.getElementById("gemSessChk").checked; localStorage.removeItem(GEM_KEY_LS); sessionStorage.removeItem(GEM_KEY_LS); (ses?sessionStorage:localStorage).setItem(GEM_KEY_LS,k); } if(m) localStorage.setItem(GEM_MODEL_LS,m); else localStorage.removeItem(GEM_MODEL_LS); }catch(e){ st.textContent=t("Could not save: {m}",{m:e.message}); return; }
-  document.getElementById("gemKeyIn").value=""; refreshGemStatus(k?t("Key saved in this browser."):t("Model saved."));
+  if(!k){ if(st) st.textContent=t("Paste your key first."); return; }
+  try{ sessionStorage.removeItem(GEM_KEY_LS); localStorage.setItem(GEM_KEY_LS,k); localStorage.removeItem(GEM_MODEL_LS); }catch(e){ if(st) st.textContent=t("Could not save: {m}",{m:e.message}); return; }
+  try{ document.getElementById("gemKeyIn").value=""; }catch(e){}
+  refreshGemStatus(t("Key saved in this browser."));
 }
 function openKeyModal(){ const m=document.getElementById("keyModal"); if(m){ m.style.display="flex"; const i=document.getElementById("gemKeyIn2"); if(i) setTimeout(()=>i.focus(),50); } }
 function closeKeyModal(){ const m=document.getElementById("keyModal"); if(m) m.style.display="none"; setText("keyModalMsg",""); }
@@ -1190,23 +1210,113 @@ async function saveKeyModal(){
 }
 function removeGemKey(){ try{ sessionStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_MODEL_LS); }catch(e){} refreshGemStatus(t("Key removed.")); }
 async function testGem(){ const st=document.getElementById("gemStatus"); st.textContent=t("Testing..."); const r = await gemCall([{text:"Reply with one word only: yes"}], false); st.textContent = r.ok ? t("Working (model: {m})",{m:r.model}) : r.msg; }
-function refreshGemStatus(extra){ const st=document.getElementById("gemStatus"); if(!st) return; try{ const sm=localStorage.getItem(GEM_MODEL_LS)||""; const sel=document.getElementById("gemModelSel"), inp=document.getElementById("gemModelIn"); if(inp) inp.value=sm; if(sel) sel.value=[...sel.options].some(x=>x.value===sm)?sm:(sm?"auto":"auto"); }catch(e){} st.textContent = (extra?extra+" ":"") + (gemKey() ? t("Gemini ON ({where}).",{where:(sessionStorage.getItem(GEM_KEY_LS)?t("key kept for this tab only"):t("key saved in this browser"))}) : t("Gemini OFF - no key.")); const mi=document.getElementById("gemModelIn"); if(mi){ try{ mi.value = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){} } }
+function refreshGemStatus(extra){ const st=document.getElementById("gemStatus"); if(!st) return; st.textContent = (extra?extra+" ":"") + (gemKey() ? t("Gemini ON ({where}).",{where:(sessionStorage.getItem(GEM_KEY_LS)?t("key kept for this tab only"):t("key saved in this browser"))}) : t("Gemini OFF - no key.")); }
 // Document / photo analysis: only after explicit consent for that file.
-async function analyzeDocPick(){
-  const f = document.getElementById("docFile").files[0]; const out = document.getElementById("docOut"); if(!f) return;
-  if(!gemKey()){ out.textContent=t("First add your Gemini key in Settings."); return; }
-  if(f.size>GEM_MAX_BYTES){ out.textContent=t("The file is larger than 15 MB. Choose a smaller file."); return; }
-  const okType = /^(application\/pdf|image\/(png|jpeg|webp|heic|heif)|text\/plain)$/.test(f.type); if(!okType){ out.textContent=t("Only PDF, photo (png/jpg/webp) or txt files are supported."); return; }
-  if(!confirm(t("\"{name}\" ({kb} KB) will be sent to Google Gemini (using your own key) so it can read it. Google will process it. Send it? If you press Cancel, nothing is sent.",{name:f.name,kb:Math.round(f.size/1024)}))){ out.textContent=t("Cancelled. The file was not sent anywhere."); document.getElementById("docFile").value=""; return; }
-  const q = (document.getElementById("docQ").value||"").trim() || (I18N.get()==="hi" ? "Explain this document clearly and briefly in Hindi (Devanagari script only): what it is, the key points, and any amounts or dates." : "Explain this document clearly and briefly: what it is, the key points, and any amounts or dates.");
-  out.textContent=t("Reading...");
-  try{
-    const buf = new Uint8Array(await f.arrayBuffer()); let s=""; for(let i=0;i<buf.length;i+=32768) s+=String.fromCharCode.apply(null, buf.subarray(i,i+32768));
-    const r = await gemCall([{inlineData:{mimeType:f.type, data:btoa(s)}},{text:q}], false);
-    out.textContent = r.ok ? r.text : r.msg;
-  }catch(e){ out.textContent=t("Problem reading the file: {m}",{m:e.message}); }
-  document.getElementById("docFile").value="";
+/* ---- Attach a PDF or photo inside the YugMind AI chat. Same rules as before: same types,
+   15 MB limit, same confirm dialog, same Gemini call and system instruction, and the answer
+   stays in the thread. ---- */
+function ymSay(txt){ chat.push({role:"ai",text:txt}); saveAll(); renderChat(); }
+function ymDocPick(input){
+  const f = input && input.files && input.files[0]; if(!f) return;
+  const qEl = document.getElementById("chatIn");
+  const q = (qEl && qEl.value ? qEl.value : "").trim();
+  try{ input.value=""; }catch(e){}
+  if(!gemKey()){ ymSay(t("First add your Gemini key in Settings.")); return; }
+  if(f.size>GEM_MAX_BYTES){ ymSay(t("The file is larger than 15 MB. Choose a smaller file.")); return; }
+  if(!/^(application\/pdf|image\/(png|jpeg|webp|heic|heif)|text\/plain)$/.test(f.type)){ ymSay(t("Only PDF, photo (png/jpg/webp) or txt files are supported.")); return; }
+  if(!confirm(t("\"{name}\" ({kb} KB) will be sent to Google Gemini (using your own key) so it can read it. Google will process it. Send it? If you press Cancel, nothing is sent.",{name:f.name,kb:Math.round(f.size/1024)}))){ ymSay(t("Cancelled. The file was not sent anywhere.")); return; }
+  if(q && qEl) qEl.value="";
+  chat.push({role:"user",text:"\ud83d\udcce "+f.name+(q?(" \u2014 "+q):"")}); saveAll(); renderChat();
+  chat.push({role:"ai",text:t("Reading the file...")}); renderChat();
+  const finish = function(text){ chat = chat.filter(function(m){ return m.text!==t("Reading the file..."); }); chat.push({role:"ai",text:text}); saveAll(); renderChat(); };
+  (async function(){
+    const question = q || (I18N.get()==="hi" ? "Explain this document clearly and briefly in Hindi (Devanagari script only): what it is, the key points, and any amounts or dates." : "Explain this document clearly and briefly: what it is, the key points, and any amounts or dates.");
+    try{
+      const buf = new Uint8Array(await f.arrayBuffer()); let s=""; for(let i=0;i<buf.length;i+=32768) s+=String.fromCharCode.apply(null, buf.subarray(i,i+32768));
+      const r = await gemCall([{inlineData:{mimeType:f.type, data:btoa(s)}},{text:question}], false);
+      finish(r.ok ? r.text : r.msg);
+    }catch(e){ finish(t("Problem reading the file: {m}",{m:e.message})); }
+  })();
 }
+/* ---- Phone back button: the wrapper asks this before it closes the app. ---- */
+window.YugBack = function(){
+  try{
+    const sp = document.getElementById("setPop");
+    if(sp && sp.style.display && sp.style.display!=="none"){ closeSetCard(); return true; }
+    const tp = document.getElementById("ymToolPanel");
+    if(tp && tp.classList.contains("open")){ ymCloseTool(); return true; }
+    const sb = document.getElementById("sidebar");
+    if(sb && sb.classList.contains("open")){ setSidebar(false); return true; }
+    const mn = document.getElementById("ymMenu");
+    if(mn && mn.style.display && mn.style.display!=="none"){ mn.style.display="none"; return true; }
+    const v = document.querySelector(".view.active");
+    const id = v ? v.id.replace("view-","") : "dashboard";
+    if(id !== "dashboard"){ showView("dashboard"); return true; }
+    return false;
+  }catch(e){ return false; }
+};
+
+/* ---- Settings: six cards, each opens its own popup with its own back button ---- */
+let setCardOpen = "";
+function setCardTitle(k){
+  return k==="backup" ? t("Backup") : k==="notifications" ? t("Notifications") : k==="security" ? t("Security")
+    : k==="about" ? t("About") : k==="contact" ? t("Contact Us") : t("Privacy Policy");
+}
+function setCardBody(k){
+  if(k==="backup"){
+    return '<p>'+t("One file with everything on this phone: finance, duty, notes, calendar, tasks, contacts, budgets, goals, health and lists, plus the Finance Manager and WorkTime Pro data. The Vault and the Gemini key are never included.")+'</p>'
+      +'<div class="flexrow"><button class="primary" type="button" onclick="ymBackupNow()">'+t("Backup now")+'</button><button class="ghost" type="button" onclick="ymRestorePick()">'+t("Restore from a file")+'</button></div>'
+      +'<input type="file" id="ymRestoreFile" accept=".json,application/json" hidden onchange="ymRestoreRead(event)">'
+      +'<p class="muted">'+t("Keep the backup file somewhere safe. Restoring replaces what is in the app right now.")+'</p>';
+  }
+  if(k==="notifications"){
+    return '<p class="muted">'+t("Schedules, tasks, money you lent or borrowed and EMIs become real phone notifications. They arrive even when the app is closed and after a phone restart, and they use the language you picked.")+'</p>'
+      +'<div id="remStatus"></div>'
+      +'<label><input type="checkbox" id="remEnabled" onchange="YRem.setEnabled(this.checked)"> '+t("Reminders on")+'</label>'
+      +'<label>'+t("Remind me before I have to go out (minutes)")+' <input id="remLead" type="number" min="5" max="240" inputmode="numeric" onchange="YRem.setLead(this.value)"></label>'
+      +'<div class="flexrow"><button class="primary" type="button" onclick="YRem.requestPerms()">'+t("Allow notifications")+'</button><button class="ghost" type="button" onclick="YRem.test(10)">'+t("Send test notification")+'</button><button class="ghost" type="button" onclick="YRem.sync(true)">'+t("Refresh reminders")+'</button></div>'
+      +'<p class="muted" id="remNext"></p>';
+  }
+  if(k==="security"){
+    return '<p>'+t("YugLife OS has no login of its own. Opening the app does not ask for a password.")+'</p>'
+      +'<p>'+t("Two things inside it are locked. The Vault has its own PIN. The Finance Manager is encrypted with AES-256 behind a 4-digit PIN, with a security answer for recovery.")+'</p>'
+      +'<p>'+t("To change either PIN, open that tool: the Vault from the menu, the Finance Manager from the Finance screen. The PINs are not stored anywhere readable, so if both the PIN and the answer are lost, that data cannot be recovered.")+'</p>'
+      +'<p>'+t("Everything else, like notes, tasks, contacts, calendar and duty, is stored in this app on this phone and is not locked. Anyone holding your unlocked phone can open it. Backups are plain files, so keep them safe.")+'</p>'
+      +'<div class="flexrow"><button class="ghost" type="button" onclick="closeSetCard();openSubApp(\'vault.html\')">'+t("Open the Vault")+'</button></div>';
+  }
+  if(k==="about"){
+    return '<p>'+t("YugLife OS is your own app: one place for the things you keep track of every day.")+'</p>'
+      +'<p>'+t("Everything you type stays on this phone. There is no account, no sign-in, and no server of ours holding your data.")+'</p>'
+      +'<p>'+t("It holds your calendar, tasks, notes, contacts, documents and duty hours, the Vault, the YugMind AI assistant, and the tools built in: Finance Manager, WorkTime Pro, YugKhata, YugPDF, QR Pro, Roman to Devanagari and a calculator.")+'</p>'
+      +'<p>'+t("It is from YugTools, and it is free.")+'</p>'
+      +'<p class="muted">'+t("Version {v}",{v:APP_VER})+'</p>'
+      +'<p>'+t("Made for you, by YugTools.")+'</p>';
+  }
+  if(k==="contact"){
+    return '<p>'+t("Write to me any time at")+' <a href="mailto:itsdolihemant@gmail.com">itsdolihemant@gmail.com</a></p>'
+      +'<div class="flexrow"><a class="ghost" href="mailto:itsdolihemant@gmail.com?subject=YugLife%20OS">'+t("Send an email")+'</a><button class="ghost" type="button" onclick="copyMailAddr()">'+t("Copy email address")+'</button></div>'
+      +'<p class="muted" id="mailCopyMsg"></p>';
+  }
+  return '<p>'+t("Your data stays on this phone. YugLife OS has no account, no login and no tracker, and your notes, tasks, contacts, calendar, duty, finance and Vault are never sent anywhere.")+'</p>'
+    +'<p>'+t("Two things can leave the phone. General questions you type in the YugMind AI chat go to a free public AI service to be answered. A file goes to Google Gemini only when you pick it in the chat and confirm the message that names the file, using your own key, and Google processes it.")+'</p>'
+    +'<p>'+t("Reminder lines, like a name, an amount, a date or a task, are saved in this app on the phone so a notification can still arrive while the app is closed or after a restart. They are not sent anywhere.")+'</p>'
+    +'<p>'+t("Backups are plain files you make and keep yourself. There are no accounts and no trackers.")+'</p>';
+}
+function openSetCard(k){
+  const m=document.getElementById("setPop"), ttl=document.getElementById("setPopTitle"), body=document.getElementById("setPopBody");
+  if(!m||!ttl||!body) return;
+  setCardOpen=k; ttl.textContent=setCardTitle(k); body.innerHTML=setCardBody(k);
+  m.style.display="flex"; body.scrollTop=0;
+  if(k==="notifications"){ try{ if(window.YRem) YRem.render(); }catch(e){} }
+}
+function closeSetCard(){ const m=document.getElementById("setPop"); if(m) m.style.display="none"; setCardOpen=""; }
+function refreshSetCard(){ if(setCardOpen) openSetCard(setCardOpen); }
+function copyMailAddr(){
+  const done=function(ok){ const el=document.getElementById("mailCopyMsg"); if(el) el.textContent = ok ? t("Email address copied.") : t("Copy did not work. The address is above."); };
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText("itsdolihemant@gmail.com").then(function(){done(true);},function(){done(false);}); return; } }catch(e){}
+  done(false);
+}
+
 setTimeout(function(){ refreshGemStatus(); }, 0);
 
 
@@ -1241,7 +1351,6 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ const v=
   check();
 })();
 
-function pickGemModel(v){ const i=document.getElementById("gemModelIn"); if(i) i.value = v==="auto" ? "" : v; }
 
 /* ---- On-device answers from every YugLife tool's data. Nothing here is ever sent to the cloud. ---- */
 function ymChipsHtml(){

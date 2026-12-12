@@ -1,5 +1,5 @@
 // YugLife OS offline cache - version bump triggers refresh
-const CACHE = "yuglifeos-v3.2.0";
+const CACHE = "yuglifeos-v3.3.0";
 const SCOPE = new URL(self.registration.scope).pathname;
 const SHELL = ["./", "index.html", "core.js", "i18n.js", "app.js", "style.css", "manifest.json", "logo.svg", "logo-256.webp", "favicon-32.png", "favicon-16.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "vault.html",
 "tools/empty-diary.html", "tools/worktime-pro.html", "tools/worktimeprox-privacy.html", "tools/yug-calculator.html", "tools/qr-pro.html", "tools/roman-devanagari.html",

@@ -183,3 +183,17 @@ body[data-theme=dark] .row{border-color:var(--line)}
 body[data-theme=dark] a{color:#7fb0ff}
 body[data-theme=dark] .searchbox{background:#1b2431;color:#e6ecf4;border-color:var(--line)}
 body[data-theme=dark] .modalcard{background:#161d27;color:#e6ecf4}
+
+/* Settings cards and their popups (2.11) */
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.setcard{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 12px;font:inherit;color:var(--text);text-align:left;cursor:pointer;width:100%}
+.setico{font-size:19px;line-height:1}
+.setttl{flex:1;font-weight:600;font-size:14px}
+.setch{color:var(--muted);font-size:18px;line-height:1}
+.setpop{max-height:86vh;display:flex;flex-direction:column}
+.setpophead{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.setpophead h3{margin:0;font-size:16px}
+.setpopbody{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.setpopbody p{font-size:13.5px;line-height:1.55}
+.setpopbody .flexrow{margin-top:6px}
+@media(max-width:360px){.setgrid{grid-template-columns:1fr}}

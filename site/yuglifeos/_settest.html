@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><body><pre id="out">running</pre>
+<script>
+var f=document.createElement("iframe"); f.style.width="400px"; f.style.height="760px"; f.src="index.html";
+document.body.appendChild(f);
+f.onload=function(){
+  var w=f.contentWindow, d=w.document, log=function(s){document.getElementById("out").textContent+="\n"+s;};
+  try{
+    w.showView("settings");
+    log("cards: "+d.querySelectorAll(".setcard").length);
+    ["backup","notifications","security","about","contact","privacy"].forEach(function(k){
+      w.openSetCard(k);
+      log(k+" display="+d.getElementById("setPop").style.display+" title="+d.getElementById("setPopTitle").textContent+" bodyLen="+d.getElementById("setPopBody").innerHTML.length);
+      if(k==="notifications") log("   remStatus len: "+d.getElementById("remStatus").innerHTML.length);
+    });
+    log("YugBack closes popup -> "+w.YugBack()+" display="+d.getElementById("setPop").style.display);
+    w.showView("settings"); w.setLang("hi"); w.openSetCard("about");
+    log("HI title: "+d.getElementById("setPopTitle").textContent+" | body: "+d.getElementById("setPopBody").textContent.slice(0,90));
+    w.closeSetCard();
+    log("HI cards: "+Array.from(d.querySelectorAll(".setttl")).map(function(e){return e.textContent}).join(","));
+    w.setLang("en"); w.showView("assistant");
+    log("attach: "+(!!d.querySelector(".ymattach"))+" input: "+(!!d.getElementById("ymDocFile")));
+    log("YugBack chat -> "+w.YugBack()+" active="+(d.querySelector(".view.active")||{}).id);
+    log("YugBack dashboard -> "+w.YugBack());
+    log("ymAnswer exists: "+(typeof w.ymAnswer));
+    log("gemKey empty: '"+w.gemKey()+"'");
+    log("DONE");
+  }catch(e){ log("ERR "+e.message); }
+};
+</script>

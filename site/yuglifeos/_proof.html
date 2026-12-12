@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><body><pre id="out">running</pre>
+<script>
+localStorage.setItem("yuglife_finance", JSON.stringify([{id:"f1",type:"expense",amount:1234,category:"food",date:new Date().toISOString().slice(0,10),note:"SECRET lunch with Ramesh"}]));
+localStorage.setItem("yuglife_notes", JSON.stringify([{id:"n1",text:"VAULTSECRET door code 9911",tags:["x"]}]));
+localStorage.setItem("yuglife_tasks", JSON.stringify([{id:"t1",text:"TASKSECRET call bank",due:"",priority:"high",done:false}]));
+localStorage.setItem("yg_vault_v1", JSON.stringify({pin:"VAULT-PIN-4455"}));
+localStorage.setItem("yugmind_gemini_key", "AIzaFAKEKEY_for_test_only_1234567890");
+var f=document.createElement("iframe"); f.style.width="400px"; f.style.height="700px"; f.src="index.html";
+document.body.appendChild(f);
+f.onload=function(){
+  var w=f.contentWindow, log=function(s){document.getElementById("out").textContent+="\n"+s;};
+  var bodies=[];
+  w.fetch=function(url,opt){
+    var u=String(url);
+    if(u.indexOf("generativelanguage.googleapis.com")>=0){
+      bodies.push({url:u, body:(opt&&opt.body)||""});
+      var payload={candidates:[{content:{parts:[{text:"GEMINI-ANSWER-STUB"}]},groundingMetadata:{webSearchQueries:["q"],groundingChunks:[{web:{uri:"https://example.com",title:"example"}}]}}]};
+      return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve(payload);}});
+    }
+    if(u.indexOf("pollinations")>=0){ return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({choices:[{message:{content:"FREE-ENGINE-STUB"}}]});}}); }
+    return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({});},text:function(){return Promise.resolve("");}});
+  };
+  var qs=["how much did I spend this month?","kitna kharch hua is mahine?","what is the gold price today?","tell me a joke"];
+  var i=0;
+  function step(){
+    if(i>=qs.length){ done(); return; }
+    var q=qs[i++];
+    var before=bodies.length;
+    Promise.resolve(w.askAI(q)).then(function(){ setTimeout(function(){
+      var mine=bodies.slice(before);
+      log("Q: "+q);
+      log("   gemini calls: "+mine.length+" | bodies: "+mine.map(function(b){return b.body.length+"B"}).join(","));
+      if(mine.length) log("   tools in body: "+(/google_search/.test(mine[0].body)));
+      step();
+    },300);}).catch(function(e){ log("Q: "+q+" ERR "+e.message); step(); });
+  }
+  function done(){
+    log("");
+    log("=== captured Gemini bodies ===");
+    bodies.forEach(function(b,n){ log(n+": "+b.body.slice(0,400)); });
+    var all=bodies.map(function(b){return b.body}).join(" ");
+    ["SECRET","VAULTSECRET","TASKSECRET","VAULT-PIN-4455","1234","9911"].forEach(function(s){
+      log("leak check "+s+": "+(all.indexOf(s)>=0?"FOUND (BAD)":"absent"));
+    });
+    log("DONE");
+  }
+  step();
+};
+</script>
