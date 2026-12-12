@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>YugLife OS — Your Life. Your Control.</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<style id="ymskin">
+/* YugMind AI inside YugLife OS: same look as the standalone YugMind AI page */
+#view-assistant{--ym-a:#4f46e5;--ym-a2:#7c3aed;--ym-bot:#e8ebff}
+#view-assistant.active{padding:0;background:var(--bg)}
+#view-assistant .ymhead{flex:none;position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--ym-a),var(--ym-a2));color:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px}
+#view-assistant .ymhead .ymhbtn{color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:8px;padding:7px 10px;font-size:17px;line-height:1;cursor:pointer}
+#view-assistant .ymhead .ymlogo{display:flex;flex:none;padding:0;background:none;text-decoration:none}
+#view-assistant .ymhead .ymlogo img{width:38px;height:38px;border-radius:10px;background:#fff;object-fit:contain;flex:none}
+#view-assistant .ymhead .ymttl{min-width:0}
+#view-assistant .ymhead h1{font-size:18px;margin:0;line-height:1.1;color:#fff}
+#view-assistant .ymhead small{display:block;opacity:.85;font-size:12px}
+#view-assistant .ymhead .sp{flex:1}
+#view-assistant .ymhead .ymbk{white-space:nowrap;color:#fff;background:rgba(255,255,255,.26);border:0;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;cursor:pointer}
+#view-assistant .ymmenu{position:absolute;top:58px;left:8px;z-index:40;width:68%;max-width:290px;max-height:calc(100% - 74px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 10px 10px;box-shadow:0 10px 24px rgba(15,23,42,.18)}
+#view-assistant .ymmenu .mi{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--text)}
+#view-assistant .ymmenu .mi.wrap{justify-content:flex-start;flex-wrap:wrap;gap:8px}
+#view-assistant .ymmenu .mi button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:6px 9px;font-size:12px;font-weight:600;cursor:pointer}
+#view-assistant .ymmenu .mi select{padding:5px 6px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:12px;max-width:100%}
+#view-assistant #ymMstat{margin:8px 0 0;font-weight:600;color:var(--ym-a);font-size:13px}
+#view-assistant .ymmenu .mnote{margin:8px 0 0;font-size:11.5px;line-height:1.45;color:var(--muted)}
+#view-assistant .ymchips{display:flex;flex-wrap:wrap;gap:7px;padding:4px 2px}
+#view-assistant .ymchips .ymchipst{width:100%;margin:0 0 2px;font-size:12.5px;color:var(--muted)}
+#view-assistant .ymchips button{border:1px solid #c7ccf5;background:var(--ym-bot);color:#3730a3;border-radius:999px;padding:7px 12px;font-size:12.5px;cursor:pointer}
+[data-theme=dark] #view-assistant .ymchips button{background:#27334d;border-color:#3b4a6b;color:#c7d2fe}
+#view-assistant .ymchat{display:flex;flex-direction:column;flex:1;min-height:0}
+#view-assistant #chatBox{flex:1;max-height:none;min-height:0;background:var(--bg);border:0;border-radius:0;padding:12px;gap:8px}
+#view-assistant .msg{border-radius:14px;padding:9px 12px;max-width:88%;font-size:14px;line-height:1.45;word-break:break-word;white-space:pre-wrap}
+#view-assistant .msg.user{background:var(--ym-a);color:#fff;border-bottom-right-radius:5px}
+#view-assistant .msg.ai{background:var(--ym-bot);color:#122033;border-bottom-left-radius:5px}
+#view-assistant .msg.ai a{color:#4338ca}
+[data-theme=dark] #view-assistant .msg.ai{background:#27334d;color:#e2e8f0}
+[data-theme=dark] #view-assistant .msg.ai a{color:#a5b4fc}
+#view-assistant .ymf{flex:none;position:sticky;bottom:0;z-index:5;display:flex;gap:8px;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+#view-assistant .ymf input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:22px;padding:11px 15px;font-size:15px;outline:none}
+#view-assistant .ymf button{border:0;background:var(--ym-a);color:#fff;border-radius:22px;padding:0 18px;font-weight:700;font-size:15px;cursor:pointer}
+#view-assistant .ymf .ymattach{background:none;color:var(--ym-a);border:0;border-radius:0;padding:0 8px;font-size:20px;line-height:1;font-weight:400;flex:none}
+@media(max-width:430px){#view-assistant .ymhead{gap:5px;padding:10px 8px}#view-assistant .ymhead h1{font-size:16px;white-space:nowrap}#view-assistant .ymhead small{display:none}#view-assistant .ymhead .ymbk{padding:7px 8px;font-size:12px}#view-assistant .ymhead .ymhbtn{padding:7px 8px;font-size:15px}}
+</style>
+</head>
+<body data-theme="light">
+<div class="layout">
+<div id="menuOverlay" class="menu-overlay" onclick="setSidebar(false)"></div>
+<aside id="sidebar" class="sidebar">
+  <button id="menuClose" class="menuclose" type="button" aria-label="Close menu" onclick="setSidebar(false)">✕</button>
+  <div class="logo"><img class="logo-img" src="logo-256.webp" alt="YugLife OS logo">YugLife OS<small>Your Life. Your Control.</small></div>
+  <nav id="menu">
+    <a href="#" class="active" onclick="showView('dashboard');return false">🏠 Home</a>
+    <a href="#" onclick="showView('calendar');return false">📅 Calendar</a>
+    <a href="#" onclick="showView('tasks');return false">✅ Tasks</a>
+    <a href="#" onclick="showView('finance');return false">💰 Finance</a>
+    <a href="#" onclick="showView('docs');return false">📄 Documents</a>
+    <a href="#" onclick="openSubApp('vault.html');return false">🔒 Vault</a>
+    <a href="#" onclick="openSubApp('tools/worktime-pro.html');return false">⏰ WorkTime Pro</a>
+    <a href="#" onclick="showView('notes');return false">📝 Notes</a>
+    <a href="#" onclick="showView('contacts');return false">👥 Contacts</a>
+    <a href="#" onclick="showView('search');return false">🔎 Search</a>
+    <a href="#" onclick="showView('settings');return false">⚙️ Settings</a>
+    <input type="file" id="ymRestoreFile" accept=".json,application/json" hidden onchange="ymRestoreRead(event)">
+  </nav>
+  <div class="free-pill">Open Source<br>Forever Free ❤️</div>
+  <div class="ver">v2.8.0</div>
+</aside>
+
+<div class="maincol">
+  <div class="topbar">
+    <button id="menuBtn" class="iconbtn" onclick="toggleSidebar()">☰</button>
+    <img class="hlogo" src="logo-256.webp" alt="YugMind AI" width="26" height="26"><b>YugLife OS</b><span class="muted">Your Life. Your Control.</span>
+    <span class="spacer"></span>
+    <select id="langSel" onchange="setLang(this.value)" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option></select>
+    <button id="bellBtn" class="iconbtn" onclick="showView('notifications')" aria-label="Alerts"><span class="ic" aria-hidden="true">🔔</span><span id="bellCount" class="cnt">0</span></button>
+    <button id="themeBtn" class="iconbtn" onclick="toggleThemeBtn()" aria-label="Switch theme"><span class="ic" id="themeIc" aria-hidden="true">🌙</span><span class="tl" id="themeLbl">Dark</span></button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section id="view-dashboard" class="view active">
+    <div class="stats">
+      <div class="stat"><small>🏦 Total Net Worth</small><b id="statNetWorth">—</b><small id="statNetWorthNote">Live from Finance</small></div>
+      <div class="stat"><small>💰 This Month Income</small><b id="statIncome">₹0</b><small>Live from Finance</small></div>
+      <div class="stat"><small>💳 This Month Expenses</small><b id="statExpense">₹0</b><small>Live from Finance</small></div>
+      <div class="stat"><small>✅ Pending Tasks</small><b id="statTasks">0</b><small>Live from Tasks</small></div>
+      <div class="stat"><small>⏰ Duty Hours (month)</small><b id="statDuty">0h</b><small>Live from WorkTime</small></div>
+      <div class="stat aicard" id="aiCard" role="button" tabindex="0" aria-label="YugMind AI" onclick="openAIScreen()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAIScreen()}"><canvas id="aiCanvas" aria-hidden="true"></canvas><span class="aitxt">YugMind AI</span></div>
+    </div>
+    <div id="toolStatus" class="toolstat"></div>
+
+    <div class="section"><h2>🗂️ All Applications</h2>
+      <div class="apps" id="appsGrid">
+        <button class="app" style="background:#16a34a" onclick="openSubApp('tools/finance/index.html')"><b>💰 Yug Finance Manager</b><small>Plan • Save • Grow</small></button>
+        <button class="app" style="background:#2563eb" onclick="openSubApp('vault.html')"><b>🛡️ YugLife Vault</b><small>Secure • Lock • Protect</small></button>
+        <button class="app" style="background:#f59e0b" onclick="openSubApp('tools/worktime-pro.html')"><b>⏰ WorkTime Pro</b><small>Track • Manage • Analyze</small></button>
+        <button class="app" style="background:#8b5cf6" onclick="openSubApp('tools/empty-diary.html')"><b>&#128211; Empty Diary</b><small>Write &#8226; Keep &#8226; Private</small></button>
+        <button class="app" style="background:#0ea5e9" onclick="openSubApp('tools/yug-calculator.html')"><b>&#129518; Yug Calculator</b><small>Fast &#8226; Simple &#8226; Offline</small></button>
+        <button class="app" style="background:#9333ea" onclick="showView('assistant')"><b>🧠 YUGMIND AI</b><small>Chat • Search • Act</small></button>
+        <button class="app" style="background:#a855f7" onclick="openToolsHub()"><b>🧩 YugTools Hub</b><small>All Tools • Utilities</small></button>
+        <button class="app" style="background:#06b6d4" onclick="showView('notes')"><b>📝 YugNotes</b><small>Write • Organize • Find</small></button>
+        <button class="app" style="background:#0ea5e9" onclick="showView('calendar')"><b>📅 YugCalendar</b><small>Plan • Remind • Organize</small></button>
+        <button class="app" style="background:#65a30d" onclick="showView('contacts')"><b>👥 YugContacts</b><small>Save • Manage • Connect</small></button>
+        <button class="app" style="background:#14b8a6" onclick="showView('tasks')"><b>✅ YugTasks</b><small>Plan • Track • Finish</small></button>
+      </div>
+    </div>
+
+    <div class="trio">
+      <section class="panel"><b>Today's Overview</b> <a href="#" onclick="showView('calendar');return false">View Details →</a><div id="todayOverview"><p class="muted">Nothing planned for today.</p></div></section>
+      <section class="panel"><b>Your Goals</b> <a href="#" onclick="showView('finance');return false">View All →</a>
+        <div class="ring" id="goalRing"><span id="goalPct">0%</span></div>
+        <p style="text-align:center">Financial Goal<br><b id="goalText">₹0 / ₹1,00,000</b><br><small class="muted">Local Save</small></p>
+        <p id="goalMsg" style="text-align:center;background:#dcfce7;padding:6px;border-radius:10px">Add data to see your progress.</p>
+      </section>
+    </div>
+
+    <section class="panel"><b>Storage</b><p class="muted">Backup and restore now live in the menu, top left.</p>
+      <p id="storageInfo" class="muted"></p>
+    </section>
+    <div style="display:none"><span id="dashFinance"></span><span id="dashDuty"></span></div>
+  </section>
+
+  <!-- FINANCE -->
+  <section id="view-finance" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button>
+    <h2>Yug Finance</h2>
+    <section class="panel"><div id="toolStatusFin" class="toolstat"></div><label>Month <input id="finMonth" type="month" onchange="renderFinance()"></label><p id="finSummary" class="muted"></p><div id="finCats"></div></section>
+    <section class="panel"><label>Amount <input id="finAmount" type="number" placeholder="500"></label><label>Type <select id="finType"><option value="expense">Expense</option><option value="income">Income</option></select></label><label>Category <select id="finCat"><option value="food">Food</option><option value="travel">Travel</option><option value="bill">Bill</option><option value="salary">Salary</option><option value="recharge">Recharge</option><option value="other">Other</option></select></label><label>Date <input id="finDate" type="date"></label><label>Note <input id="finNote" placeholder="Tea, fuel..."></label><button class="primary" onclick="addFinance()">Add Transaction</button><div class="flexrow"><button class="ghost" onclick="exportFinance()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importFinance(event)"></label></div></section>
+    <section class="panel"><b>Budgets</b><label>Category <input id="budCat" placeholder="food"></label><label>Limit <input id="budLimit" type="number" placeholder="3000"></label><button class="ghost" onclick="addBudget()">Set Budget</button><div id="budList"></div></section>
+    <section class="panel"><b>Goals</b><label>Name <input id="goalName" placeholder="Phone / Bike..."></label><label>Target <input id="goalTarget" type="number" placeholder="100000"></label><label>Current <input id="goalCurrent" type="number" placeholder="10000"></label><button class="ghost" onclick="addGoal()">Add Goal</button><div id="goalList"></div></section>
+    <section class="panel"><div id="finList"></div></section>
+  </div></section>
+
+  <!-- DUTY -->
+  <section id="view-duty" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>WorkTime — Duty Hours</h2>
+    <section class="panel"><label>Month <input id="dutyMonth" type="month" onchange="renderDuty()"></label><p id="dutySummary" class="muted"></p></section>
+    <section class="panel"><label>Date <input id="dutyDate" type="date"></label><label>Hours (e.g. 9) <input id="dutyHours" type="number" step="0.5" placeholder="9"></label><label>Note <input id="dutyNote" placeholder="Morning shift..."></label><button class="primary" onclick="addDuty()">Add Duty</button><p class="muted">Rule: a normal day is 8.5h (8h + 30min lunch). Anything above that is overtime, counted in half-hour steps.</p></section>
+    <section class="panel"><div id="dutyList"></div></section>
+  </div></section>
+
+  <!-- PDF / HUB -->
+  <section id="view-pdf" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugPDF</h2>
+    <section class="panel"><p class="muted">For the full PDF tools, open the built-in YugPDF (merge, split, compress, rotate, reorder and 40+ more tools, working offline).</p><button class="primary" onclick="openSubApp('tools/yugpdf/index.html')">Open YugPDF</button></section>
+  </div></section>
+
+  <!-- NOTES -->
+  <section id="view-notes" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugNotes</h2>
+    <section class="panel"><label>Note <textarea id="noteText" rows="6" class="notebox" placeholder="Write an idea or note..."></textarea></label><label>Tags (comma) <input id="noteTags" placeholder="idea, work"></label><p class="muted" id="noteSaved"></p></section>
+    <section class="panel"><div id="notesList"></div></section>
+  </div></section>
+
+  <!-- CALENDAR -->
+  <section id="view-calendar" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugCalendar</h2>
+    <section class="panel"><div class="calhead"><button class="ghost" type="button" onclick="calMonth(-1)" aria-label="Previous month">‹</button><b id="calMonthLbl"></b><button class="ghost" type="button" onclick="calMonth(1)" aria-label="Next month">›</button></div><div id="calGrid" class="calgrid"></div><p id="calDayInfo" class="muted"></p></section>
+  </div></section>
+
+  <!-- TASKS -->
+  <section id="view-tasks" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTasks</h2>
+    <section class="panel"><label>Task <input id="taskText" placeholder="Write a task..."></label><label>Due <input id="taskDue" type="date"></label><label>Priority <select id="taskPri"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><button class="primary" onclick="addTask()">Add Task</button></section>
+    <section class="panel"><div id="tasksList"></div></section>
+    <section class="panel"><label>Date <input id="calDate" type="date"></label><label>Time (optional) <input id="calTime" type="time"></label><label>Reminder <input id="calText" placeholder="Dentist, bill due..."></label><label><input type="checkbox" id="calOut"> I have to go out or travel (tell me before I leave)</label><button class="primary" onclick="addCal()">Add Reminder</button><p class="muted" id="calMsg"></p><p class="muted">Reminders are real phone notifications: they arrive even when the app is closed and after a phone restart.</p></section>
+    <section class="panel"><div id="calList"></div></section>
+  </div></section>
+
+  <!-- CONTACTS -->
+  <section id="view-contacts" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugContacts</h2>
+    <section class="panel"><label>Name <input id="contactName" placeholder="Name"></label><label>Phone <input id="contactPhone" placeholder="+91..."></label><button class="primary" onclick="addContact()">Add Contact</button><div class="flexrow"><button class="ghost" onclick="exportContacts()">Export JSON</button><label class="ghost">Import <input type="file" accept=".json" onchange="importContacts(event)"></label></div></section>
+    <section class="panel"><div id="contactsList"></div></section>
+  </div></section>
+
+  <!-- HEALTH -->
+  <section id="view-health" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugHealth</h2>
+    <p class="notice">This is a general wellness tracker. It is not medical advice.</p>
+    <section class="panel"><label>Height (cm) <input id="hCm" type="number" placeholder="170"></label><label>Weight (kg) <input id="hKg" type="number" placeholder="65"></label><button class="primary" onclick="calcBmi()">Calculate BMI</button><p id="bmiOut" class="muted"></p></section>
+    <section class="panel"><label>Water (glass) <input id="waterGlass" type="number" placeholder="0"></label><label>Sleep (hours) <input id="sleepH" type="number" step="0.5" placeholder="7"></label><label>Medicine note <input id="medName" placeholder="Medicine name"></label><button class="primary" onclick="saveHealth()">Save</button><div id="healthList"></div></section>
+  </div></section>
+
+  <!-- LEARN -->
+  <section id="view-learn" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugLearn</h2>
+    <section class="panel"><label>Goal / Course <input id="learnText" placeholder="Learn a new skill..."></label><label>Progress % <input id="learnPct" type="number" placeholder="0"></label><button class="primary" onclick="addLearn()">Add</button><div id="learnList"></div></section>
+  </div></section>
+
+  <!-- HOME -->
+  <section id="view-home" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugHome</h2>
+    <section class="panel"><label>Item <input id="homeText" placeholder="Milk, electricity bill..."></label><label>Done <input id="homeDone" type="checkbox"></label><button class="primary" onclick="addHome()">Add</button><div id="homeList"></div></section>
+  </div></section>
+
+  <!-- FAMILY -->
+  <section id="view-family" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugFamily</h2>
+    <p class="notice">Family data stays on this device only. There is no shared server.</p>
+    <section class="panel"><label>Name / Event <input id="famText" placeholder="Birthday, anniversary..."></label><label>Date <input id="famDate" type="date"></label><button class="primary" onclick="addFam()">Add</button><div id="famList"></div></section>
+  </div></section>
+
+  <!-- SCAN -->
+  <section id="view-scan" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugScan</h2>
+    <section class="panel"><p class="muted" id="scanStatus">Camera scanning depends on browser support. To create QR codes, open QR Pro.</p><div class="flexrow"><button class="primary" onclick="scanQR()">📷 Scan QR</button><button class="ghost" onclick="openSubApp('tools/qr-pro.html')">Open QR Pro</button></div><video id="scanVideo" autoplay playsinline style="width:100%;display:none;border-radius:12px"></video><p id="scanOut" class="muted"></p></section>
+  </div></section>
+
+  <!-- TRANSLATE -->
+  <section id="view-translate" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTranslate</h2>
+    <section class="panel"><p class="muted">The Roman ↔ Devanagari converter works offline. Full language translation needs an online service, so this tool only converts between Roman and Devanagari script.</p><button class="primary" onclick="openSubApp('tools/roman-devanagari.html')">Open Roman-Devanagari</button></section>
+  </div></section>
+
+  <!-- DOCS -->
+  <section id="view-docs" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTools Hub / Documents</h2>
+    <section class="panel"><p class="muted">All built-in tools in one place:</p><div id="docsList"></div></section>
+  </div></section>
+
+  <!-- SEARCH -->
+  <section id="view-search" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Universal Search</h2>
+    <section class="panel"><input id="searchQ" class="searchbox" placeholder="Search notes, tasks, contacts, finance..." oninput="runSearch()"><div id="searchOut"></div><p class="muted">Vault data never appears in search (a locked vault is never searched).</p></section>
+  </div></section>
+
+  <!-- NOTIFICATIONS -->
+  <section id="view-notifications" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Notification Center</h2>
+    <section class="panel"><h3>🔔 Upcoming phone reminders</h3><div id="remUpcoming"></div></section>
+    <section class="panel"><div id="notifList"></div></section>
+  </div></section>
+
+  <!-- SECURITY -->
+  <section id="view-security" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Security Center</h2>
+    <section class="panel"><p class="muted">App lock: use your Vault PIN. Auto-lock: in Vault settings. Privacy dashboard: storage, export and delete are below.</p><div class="flexrow"><button class="primary" onclick="openSubApp('vault.html')">Open Vault</button><button class="ghost" onclick="wipeAll()">Delete all data</button></div><p id="storageInfo2" class="muted"></p></section>
+  </div></section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Settings</h2>
+    <section class="panel"><div class="setgrid">
+      <button class="setcard" type="button" onclick="openSetCard('backup')"><span class="setico">💾</span><span class="setttl">Backup</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('notifications')"><span class="setico">🔔</span><span class="setttl">Notifications</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('security')"><span class="setico">🛡️</span><span class="setttl">Security</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('about')"><span class="setico">ℹ️</span><span class="setttl">About</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('contact')"><span class="setico">✉️</span><span class="setttl">Contact Us</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('privacy')"><span class="setico">🔒</span><span class="setttl">Privacy Policy</span><span class="setch">›</span></button>
+      <button class="setcard" type="button" onclick="openSetCard('help')"><span class="setico">❓</span><span class="setttl">Help &amp; Support</span><span class="setch">›</span></button>
+    </div></section>
+    <section class="panel"><h3>🔑 Gemini key</h3><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><div class="flexrow"><button class="primary" type="button" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
+    <section class="panel"><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
+  </div></section>
+
+<!-- ASSISTANT -->
+  <section id="view-assistant" class="view">
+    <header class="ymhead">
+      <button class="ymhbtn" type="button" aria-label="Menu" onclick="var m=document.getElementById('ymMenu');if(m){var o=m.style.display==='none';m.style.display=o?'block':'none';if(o){var s=document.getElementById('ymMstat');if(s)s.textContent='';}}">☰</button>
+      <a class="ymlogo" href="#" aria-label="YugMind AI" onclick="closeAIScreen();return false"><img src="logo-256.webp" alt="YugMind AI"></a>
+      <div class="ymttl"><h1>YugMind AI</h1><small>Your AI assistant</small></div>
+      <span class="sp"></span>
+      <button class="ymbk" type="button" onclick="closeAIScreen()">← YugLife OS</button>
+    </header>
+    <div id="ymMenu" class="ymmenu" style="display:none">
+      <div class="mi"><span>Web search</span><button type="button" id="ymWebTog">🌐 Web search: On</button></div>
+      <div class="mi"><span>Cloud AI</span><button type="button" id="ymAiTog">☁️ Cloud AI: On</button></div>
+      <div class="mi"><span>Dark mode</span><button type="button" id="ymDarkTog">🌙 Off</button></div>
+      <div class="mi"><span>Language</span><select id="ymLang" aria-label="AI reply language"></select></div>
+      <div class="mi wrap"><button type="button" id="ymClear">Clear chat</button></div>
+      <p id="ymMstat" aria-live="polite"></p>
+      <p class="mnote">General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). Exact lookups (like spending this month, duty total, contacts) are answered on this phone. For open analysis questions (like why did my spending go up, or suggest a budget) a compact summary of numbers from your tools - totals, categories, counts - is sent to the same cloud AI so it can explain it. Contact names and numbers, note text, PINs, passwords and Vault are never sent. Turn Cloud AI Off and nothing leaves the phone. Do not type private information.</p>
+      <p class="mnote">Chat history is saved only in this browser on this device (no server), encrypted with AES-256-GCM. The key stays in this browser. This protects the stored data, but anyone using this phone with this page open can still read the chat. Use Clear chat to delete it. Clearing browser data also deletes it.</p>
+    </div>
+    <div class="ymchat" id="chatMode" onclick="var m=document.getElementById('ymMenu');if(m)m.style.display='none'">
+      <div id="chatBox"></div>
+      <form class="ymf" autocomplete="off" onsubmit="sendChat();return false">
+        <input id="ymDocFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif,text/plain" style="display:none" onchange="ymDocPick(this)">
+        <button type="button" class="ymattach" aria-label="Attach a PDF or photo" title="Attach a PDF or photo" onclick="document.getElementById('ymDocFile').click()">📎</button>
+        <input id="chatIn" placeholder="Ask YUGMIND AI..." aria-label="Message">
+        <button type="submit">Send</button>
+      </form>
+      <div class="ymf" id="fmPinRow" style="display:none">
+        <input id="fmPinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="Finance Manager PIN (for this session only)" onkeydown="if(event.key==='Enter')fmUnlock()">
+        <button type="button" onclick="fmUnlock()">Unlock</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section id="view-about" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>About YugLife OS</h2><p class="muted">Version <b id="aboutVer"></b></p>
+    <div class="hero">
+      <div><h1>YugLife OS</h1><div class="tag">Your Life. Your Control.</div><p>Your data (finance, duty, notes, vault) stays on this device, and finance, duty and vault commands are never sent to any AI. No login needed. Only two things can leave your device: the general questions you type in the YugMind AI chat (never your finance, duty, vault or notes data), and files you choose to send to Gemini after you say yes. Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login.</p></div>
+      <div class="live">YUGMIND AI<br>Online<small style="font-size:13px;font-style:normal">Secure | Local First | No Login Required</small></div>
+    </div>
+    <section class="panel"><h3>Privacy at a glance</h3><ul class="plist">
+      <li>Finance, duty, vault and notes data is stored only in this browser or app on this device.</li>
+      <li>Finance, duty, vault and notes commands are processed on the device and are never sent to any AI.</li>
+      <li>General chat questions go to a free cloud AI (Pollinations) and, for news or rates, to web search (Jina Reader, DuckDuckGo). Documents or files go to Gemini only after your explicit consent and your own key.</li>
+      <li>The YugMind AI chat history is stored encrypted (AES-256-GCM) in this browser. An optional Gemini key (for PDF or photo reading only) is stored only in this browser, or only for the tab if you choose.</li>
+      <li>No login, no ads, no tracking. Backups are plain files you keep yourself.</li>
+    </ul></section>
+  </div></section>
+  <section id="view-help" class="view"><div class="view-wrap">
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Help &amp; Support</h2>
+    <section class="panel"><p class="muted">YugLife OS: Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Your data stays on this device (except the general questions you type to YugMind AI, and files you choose to send to Gemini with your own key). Backups are saved as local files. Do not forget your Vault PIN, because it is not stored anywhere.</p></section>
+  </div></section>
+</div>
+
+
+</div>
+<div id="setPop" class="modal" style="display:none" role="dialog" aria-modal="true">
+  <div class="modalcard setpop">
+    <div class="setpophead"><button class="ghost" type="button" onclick="closeSetCard()">← Back</button><h3 id="setPopTitle"></h3></div>
+    <div id="setPopBody" class="setpopbody"></div>
+  </div>
+</div>
+<style id="ymToolCss">
+#ymToolPanel{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;background:#fff}
+#ymToolPanel.open{display:flex}
+#ymToolBar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(120deg,#0b3b6f 0%,#1d6fe0 60%,#2f9e6e 100%);color:#fff;flex:0 0 auto}
+#ymToolBar button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
+#ymToolBar button:active{background:rgba(255,255,255,.32)}
+#ymToolTitle{flex:1;text-align:center;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ymToolFrame{flex:1 1 auto;width:100%;border:0;background:#fff}
+</style>
+<div id="ymToolPanel" aria-hidden="true">
+  <div id="ymToolBar">
+    <button type="button" onclick="ymCloseTool()">&#8592; YugLife OS</button>
+    <span id="ymToolTitle">Tool</span>
+    <button type="button" onclick="ymCloseTool()" aria-label="Close">&#10005;</button>
+  </div>
+  <iframe id="ymToolFrame" title="Tool" referrerpolicy="no-referrer"></iframe>
+</div>
+<script src="core.js"></script>
+<script src="i18n.js"></script>
+<script src="yugmind-cloud.js"></script>
+<script src="panchang.js"></script>
+<script src="reminders.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
