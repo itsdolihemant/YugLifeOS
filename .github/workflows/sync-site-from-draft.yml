@@ -1,0 +1,44 @@
+name: Sync the site from a draft APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      asset_suffix:
+        description: "Asset name ending, for example -yuglifeos-1.3.2.apk"
+        required: true
+        default: "-yuglifeos-1.3.2.apk"
+      message:
+        description: "Commit message"
+        required: true
+        default: "YugLife OS 2.12.3: the live site now matches the 1.3.2 APK"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the web app out of the draft APK and commit it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUFFIX: ${{ inputs.asset_suffix }}
+          MSG: ${{ inputs.message }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.draft) | .assets[] | select(.name | endswith(\"$SUFFIX\")) | .id" | head -1)
+          [[ "$id" =~ ^[0-9]+$ ]] || { echo "no draft asset ending $SUFFIX"; exit 1; }
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > /tmp/app.apk
+          ls -l /tmp/app.apk
+          rm -rf /tmp/x && mkdir -p /tmp/x
+          cd /tmp/x && unzip -q -o /tmp/app.apk 'assets/www/*'
+          cd "$GITHUB_WORKSPACE"
+          rm -rf site/yuglifeos
+          mkdir -p site/yuglifeos
+          cp -r /tmp/x/assets/www/. site/yuglifeos/
+          grep -o 'APP_VER="[0-9.]*"' site/yuglifeos/app.js || true
+          git config user.name "YugLife OS"
+          git config user.email "itsdolihemant@users.noreply.github.com"
+          git add -A site/yuglifeos
+          git commit -m "$MSG" || echo "nothing to commit"
+          git push origin HEAD:main
