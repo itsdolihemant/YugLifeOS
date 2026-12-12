@@ -1,0 +1,33 @@
+name: Import source files
+
+# Copies a tarball of source files into this repository, then redeploys the site.
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "tarball URL with the files to add (paths are relative to the repo root)"
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and commit
+        run: |
+          curl -sSL --fail -o /tmp/src.tar.gz "${{ inputs.source_url }}"
+          tar xzf /tmp/src.tar.gz -C .
+          rm -f /tmp/src.tar.gz
+          git config user.name "YugLife OS"
+          git config user.email "itsdolihemant@users.noreply.github.com"
+          git add -A
+          git commit -m "YugLife OS 2.10.0: real phone notifications and reminders (Android 1.1)" || echo "nothing to commit"
+          git push origin HEAD:main
+      - name: Deploy the site
+        run: gh workflow run deploy.yml --ref main || true
+        env:
+          GH_TOKEN: ${{ github.token }}
