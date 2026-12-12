@@ -1,0 +1,195 @@
+name: Verify 1.3.4 calendar, attach and notifications
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "APK to test: a URL, or draft-<version> to take that version from a draft release"
+        required: true
+        default: "draft-1.3.4"
+      apk_md5:
+        description: "MD5 the downloaded APK must have"
+        required: true
+        default: "319b2c11073e62ff057ed88bb039175f"
+      old_apk_url:
+        description: "Previous build to install first (upgrade test)"
+        required: true
+        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.2/1-yuglifeos-1.2-help.apk"
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download both APKs
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+          APK_MD5: ${{ inputs.apk_md5 }}
+          GH_TOKEN: ${{ github.token }}
+          OLD_APK_URL: ${{ inputs.old_apk_url }}
+        run: |
+          if [[ "$APK_URL" == draft-* ]]; then
+            want="${APK_URL#draft-}"
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.draft) | .assets[] | select(.name | endswith(\"-$want.apk\")) | .id" | head -1)
+            if ! [[ "$id" =~ ^[0-9]+$ ]]; then echo "no draft asset for $want"; exit 1; fi
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > /tmp/app.apk
+          else
+            curl --proto '=https' -fsSL -o /tmp/app.apk "$APK_URL"
+          fi
+          curl --proto '=https' -fsSL -o /tmp/old.apk "$OLD_APK_URL"
+          echo "$APK_MD5  /tmp/app.apk" | md5sum -c -
+          ls -l /tmp/app.apk /tmp/old.apk
+      - name: Write the check script
+        run: |
+          cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          PKG=in.yugtools.yuglifeos
+          mkdir -p out
+          exec > >(tee out/summary.txt) 2>&1
+          fail=0
+          shot(){ adb exec-out screencap -p > "out/$1.png"; }
+          focus(){ adb shell dumpsys window | grep -m1 mCurrentFocus || true; }
+          ui(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml >/tmp/ui.xml 2>/dev/null; }
+          tap_text(){ ui; local xy; xy=$(python3 - "$1" <<'PY'
+          import xml.etree.ElementTree as E, sys, re
+          pat=re.compile(sys.argv[1], re.I)
+          for n in E.parse('/tmp/ui.xml').iter('node'):
+              b=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+              if len(b)!=4: continue
+              if b[2]>b[0] and b[3]>b[1] and any(pat.search(n.get(k,'')) for k in ('text','content-desc')):
+                  print((b[0]+b[2])//2,(b[1]+b[3])//2); break
+          PY
+          ); if [[ -z "$xy" ]]; then echo "NOT FOUND: $1"; return 1; fi; echo "tap $1 at $xy"; read -r x y <<<"$xy"; adb shell input tap "$x" "$y"; sleep 2; }
+          version(){ adb shell dumpsys package "$PKG" | sed -n '/versionCode=/{p;q;}'; }
+          startview(){ adb shell am start -W -n "$PKG/.SplashActivity" --es yugtest_view "$1" >/dev/null; sleep 9; }
+          startkey(){ adb shell am start -W -n "$PKG/.SplashActivity" --es yugtest_view "$1" --ez yugtest_seedkey true >/dev/null; sleep 9; }
+          settime(){ adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0; adb shell cmd alarm set-timezone UTC >/dev/null 2>&1; adb shell su 0 date "$1" >/dev/null 2>&1 || adb shell date "$1" >/dev/null 2>&1; sleep 2; adb shell date '+device=%F %T'; }
+          closed(){ adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am kill "$PKG"; sleep 2; echo "pid after close: $(adb shell pidof "$PKG" | tr -d '\r')"; }
+          await_greeting(){ local key="$1" title="$2" d="out/$1-notifications.txt"; for i in $(seq 1 75); do adb shell dumpsys notification --noredact > "$d"; if grep -F "android.title=String ($title)" "$d" >/dev/null; then adb shell date '+observed=%F %T'; grep -F -B 10 -A 4 "android.title=String ($title)" "$d" > "out/$key-record.txt"; adb shell cmd statusbar expand-notifications; sleep 2; shot "$key"; adb shell cmd statusbar collapse; sleep 1; echo "PASS: $title posted"; return 0; fi; sleep 4; done; echo "FAIL: $title not observed"; adb shell cmd statusbar expand-notifications; sleep 2; shot "$key-failed"; adb shell cmd statusbar collapse; return 1; }
+          
+          echo '=== upgrade in place from 1.2 to this build ==='
+          md5sum /tmp/app.apk
+          adb install -t /tmp/old.apk; echo "before: $(version)"; version | grep -q 'versionCode=5 ' || fail=1
+          adb install -r -t /tmp/app.apk; echo "after: $(version)"; version | grep -q 'versionCode=9 ' || fail=1
+          echo 'PASS: installed over the old build with adb install -r, no uninstall'
+          adb shell wm size 360x760; adb shell wm density 160; sleep 3
+          adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+          adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
+          
+          echo '=== calendar month view and a tapped date ==='
+          startview calendar; sleep 2
+          shot 1-calendar-month
+          adb shell input tap 308 399; sleep 2
+          shot 2-calendar-day-tapped
+          adb shell input tap 50 283; sleep 2
+          shot 3-calendar-second-date
+          
+          echo '=== attach a PDF with no storage permission granted ==='
+          adb shell pm revoke "$PKG" android.permission.READ_MEDIA_IMAGES >/dev/null 2>&1 || true
+          adb shell pm revoke "$PKG" android.permission.READ_MEDIA_VISUAL_USER_SELECTED >/dev/null 2>&1 || true
+          python3 - <<'PY'
+          pdf = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
+                 b"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+                 b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
+                 b"4 0 obj<</Length 78>>stream\nBT /F1 12 Tf 20 120 Td (YugLife OS attach test) Tj ET\nendstream endobj\n"
+                 b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n"
+                 b"trailer<</Root 1 0 R>>\n%%EOF\n")
+          open('/tmp/attach-test.pdf','wb').write(pdf)
+          PY
+          adb push /tmp/attach-test.pdf /sdcard/Download/attach-test.pdf >/dev/null 2>&1
+          adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/attach-test.pdf >/dev/null 2>&1
+          sleep 2
+          startkey assistant
+          shot 4-chat-before
+          adb shell input tap 22 700; sleep 4
+          echo "after paperclip: $(focus)"
+          shot 5-picker
+          tap_text 'attach-test' || true
+          sleep 3
+          echo "after picking: $(focus)"
+          if focus | grep -qi documentsui; then tap_text 'Open' || true; sleep 3; echo "after Open: $(focus)"; fi
+          shot 6-after-pdf-pick
+          sleep 6
+          shot 7-chat-after-pdf
+          
+          echo '=== drawer and settings ==='
+          startview dashboard
+          adb shell input tap 27 44; sleep 3
+          shot 8-drawer
+          adb shell input tap 120 437; sleep 3
+          shot 9-settings
+          
+          echo '=== 06:00 greeting, app opened before the target and then closed ==='
+          closed
+          settime 121205572026.00
+          startview dashboard
+          adb shell dumpsys alarm > out/morning-alarms.txt; echo "app alarms before close: $(grep -c 'in.yugtools.yuglifeos.REMIND' out/morning-alarms.txt)"
+          closed
+          await_greeting morning 'Good Morning' || fail=1
+          
+          echo '=== 21:00 greeting ==='
+          closed
+          settime 121220572026.00
+          startview dashboard
+          closed
+          await_greeting night 'Good Night' || fail=1
+          
+          echo '=== festival greeting on 20 December 2026 ==='
+          closed
+          settime 122006572026.00
+          startview dashboard
+          closed
+          await_greeting festival 'Happy Gita Jayanti' || fail=1
+          
+          echo '=== greeting after a reboot ==='
+          closed
+          settime 122105572026.00
+          startview dashboard
+          closed
+          adb reboot; adb wait-for-device
+          for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
+          adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+          sleep 45
+          adb shell date '+after reboot=%F %T'; adb shell dumpsys alarm > out/reboot-alarms.txt; echo "app alarms after reboot: $(grep -c 'in.yugtools.yuglifeos.REMIND' out/reboot-alarms.txt)"
+          await_greeting reboot-morning 'Good Morning' || fail=1
+          
+          echo "result: $fail (0 means every required check passed)"
+          ls -l out
+          exit "$fail"
+          EOS
+          bash -n "$GITHUB_WORKSPACE/checks.sh"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the 1.3 checks on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$GITHUB_WORKSPACE/checks.sh" /tmp/app.apk /tmp/old.apk
+      - name: Save emulator screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yuglifeos-device-check-1.3.4
+          path: out/
+      - name: Publish the evidence on a public release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out 2>/dev/null || exit 0
+          gh release view verify-1.3.4 >/dev/null 2>&1 || gh release create verify-1.3.4 --title "YugLife OS 1.3.2 device check" --notes "Screenshots and log from the Android emulator for the 1.3.2 candidate." --prerelease
+          for f in *; do gh release upload verify-1.3.4 "$f" --clobber; done
+          gh release view verify-1.3.4 --json assets --jq '.assets[].name'
