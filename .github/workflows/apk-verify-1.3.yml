@@ -6,14 +6,14 @@ on:
       apk_url:
         description: "APK to test (release asset URL)"
         required: true
-        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.3/1-yuglifeos-1.3.apk"
+        default: "draft-1.3.1"
       old_apk_url:
         description: "Previous build to install first (upgrade test)"
         required: true
         default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.2/1-yuglifeos-1.2-help.apk"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   emulator:
@@ -24,11 +24,18 @@ jobs:
       - name: Download both APKs
         env:
           APK_URL: ${{ inputs.apk_url }}
+          GH_TOKEN: ${{ github.token }}
           OLD_APK_URL: ${{ inputs.old_apk_url }}
         run: |
-          curl --proto '=https' -fsSL -o /tmp/app.apk "$APK_URL"
+          if [[ "$APK_URL" == "draft-1.3.1" ]]; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.draft and .name == "YugLife OS 1.3.1 Android test candidate (draft)") | .assets[] | select(.name == "1-yuglifeos-1.3.1.apk") | .id' | head -1)
+            [[ "$id" =~ ^[0-9]+$ ]]
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > /tmp/app.apk
+          else
+            curl --proto '=https' -fsSL -o /tmp/app.apk "$APK_URL"
+          fi
           curl --proto '=https' -fsSL -o /tmp/old.apk "$OLD_APK_URL"
-          echo 'ca1f6703b7298866129e4becea71ad7a  /tmp/app.apk' | md5sum -c -
+          echo '64de5c129359797aaac034af17150cd7  /tmp/app.apk' | md5sum -c -
       - name: Write the check script
         run: |
           cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
@@ -71,7 +78,7 @@ jobs:
           closed(){
             adb shell input keyevent KEYCODE_HOME; sleep 2
             adb shell am kill "$PKG"; sleep 2
-            local f; f=$(focus); echo "$f"; [[ "$f" != *"$PKG"* ]]
+            local f; f=$(focus); echo "$f"; adb shell pidof "$PKG" || true; [[ "$f" != *"$PKG"* ]]
           }
           alarms(){ adb shell dumpsys alarm > "out/$1-alarms.txt"; grep -i -m 12 'in.yugtools.yuglifeos' "out/$1-alarms.txt" || true; }
           await_greeting(){
@@ -92,8 +99,8 @@ jobs:
           
           echo '=== Upgrade in place ==='; md5sum /tmp/app.apk
           adb install -t /tmp/old.apk; before=$(version); echo "$before"; [[ "$before" == *'versionCode=5 '* ]]
-          adb install -r -t /tmp/app.apk; after=$(version); echo "$after"; [[ "$after" == *'versionCode=6 '* ]]
-          echo 'PASS: upgraded 5 to 6 with adb install -r; no uninstall'
+          adb install -r -t /tmp/app.apk; after=$(version); echo "$after"; [[ "$after" == *'versionCode=7 '* ]]
+          echo 'PASS: upgraded 5 to 7 with adb install -r; no uninstall'
           adb shell wm size 360x760; adb shell wm density 160
           adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
           adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
@@ -169,5 +176,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: yuglifeos-device-check-1.3
+          name: yuglifeos-device-check-1.3.1
           path: out/
