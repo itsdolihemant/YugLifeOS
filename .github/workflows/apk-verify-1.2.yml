@@ -6,11 +6,11 @@ on:
       apk_url:
         description: "APK to test (release asset URL)"
         required: true
-        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.2/9-yuglifeos-1.2.apk"
+        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.2/1-yuglifeos-1.2-help.apk"
       release_tag:
         description: "Release tag in this repo to attach the screenshots to"
         required: false
-        default: "verify-1.2-attach"
+        default: "verify-1.2-help2"
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
         run: |
           cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
           #!/usr/bin/env bash
-          # 1.2 device checks: back-button cases, then attach a photo in the YugMind AI chat.
+          # 1.2 device checks: open Settings (found by its text in the drawer), back-button cases, attach a photo in the chat.
           set -u
           APK="${1:-/tmp/app.apk}"
           PKG=in.yugtools.yuglifeos
@@ -46,9 +46,9 @@ jobs:
           say install
           adb install -r -t "$APK" 2>&1 | tail -2 | tee -a "$SUM"
 
-          say fix the screen size so the taps are predictable
-          adb shell wm size 320x640 | tee -a "$SUM"
-          adb shell wm density 160 | tee -a "$SUM"
+          say screen size
+          adb shell wm size 320x640 >/dev/null 2>&1
+          adb shell wm density 160 >/dev/null 2>&1
           sleep 4
 
           say test photo
@@ -56,16 +56,38 @@ jobs:
           import base64
           open('/tmp/yugtest.png','wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))
           PY
-          adb push /tmp/yugtest.png /sdcard/Download/yugtest.png 2>&1 | tail -1 | tee -a "$SUM"
+          adb push /tmp/yugtest.png /sdcard/Download/yugtest.png >/dev/null 2>&1
           adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/yugtest.png >/dev/null 2>&1
           sleep 2
 
-          say BACK FROM SETTINGS
+          say SETTINGS, FOUND BY ITS TEXT IN THE DRAWER
           startapp
           shot 1-dashboard
-          adb shell input tap 27 54; sleep 1
-          adb shell input tap 120 610; sleep 3
+          adb shell input tap 27 54; sleep 2
+          SET_Y=$(python3 - "$APK" <<'PY'
+          import sys, zipfile, re
+          try:
+              z = zipfile.ZipFile(sys.argv[1])
+              html = z.read('assets/www/index.html').decode('utf-8', 'ignore')
+          except Exception:
+              print(''); raise SystemExit
+          nav = re.search(r'<nav id="menu">(.*?)</nav>', html, re.S)
+          items = re.findall(r'<a[^>]*>(.*?)</a>', nav.group(1) if nav else '', re.S)
+          labels = [re.sub(r'<[^>]+>', '', i).strip() for i in items]
+          idx = next((i for i, l in enumerate(labels) if 'Settings' in l), None)
+          open('/tmp/drawer.txt','w',encoding='utf-8').write(' | '.join(labels))
+          if idx is None:
+              print(''); raise SystemExit
+          print(117 + round(32.2 * idx))
+          PY
+          )
+          note "drawer items from the app: $(cat /tmp/drawer.txt 2>/dev/null)"
+          note "Settings found by text at y=${SET_Y:-none}"
+          if [ -n "${SET_Y:-}" ]; then adb shell input tap 120 "$SET_Y"; fi
+          sleep 3
           shot 2-settings
+
+          say BACK FROM SETTINGS
           adb shell input keyevent KEYCODE_BACK; sleep 2
           shot 3-back-from-settings
           note "pid after back from Settings: $(adb shell pidof "$PKG" | tr -d '\r')"
@@ -143,8 +165,6 @@ jobs:
             shot 7-after-pick
             focus
             note "pid after pick: $(adb shell pidof "$PKG" | tr -d '\r')"
-            adb shell input keyevent KEYCODE_BACK; sleep 2
-            shot 8-after-dismiss
           fi
 
           say done
