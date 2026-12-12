@@ -1,0 +1,141 @@
+name: Verify 1.3 calendar and notifications
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "APK to test (release asset URL)"
+        required: true
+        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.3/yuglifeos-1.3.apk"
+      old_apk_url:
+        description: "Previous build to install first (upgrade test)"
+        required: true
+        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.2/1-yuglifeos-1.2-help.apk"
+      release_tag:
+        description: "Release tag in this repo to attach the screenshots to"
+        required: false
+        default: "verify-1.3"
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download both APKs
+        run: |
+          curl -sSL --fail -o /tmp/app.apk "${{ inputs.apk_url }}"
+          curl -sSL --fail -o /tmp/old.apk "${{ inputs.old_apk_url }}"
+          ls -l /tmp/app.apk /tmp/old.apk
+      - name: Write the check script
+        run: |
+          cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
+          #!/usr/bin/env bash
+          # YugLife OS 1.3 device checks: upgrade install, month view, and the app's own notifications with the app closed.
+          set -u
+          APK="${1:-/tmp/app.apk}"
+          OLD="${2:-/tmp/old.apk}"
+          PKG=in.yugtools.yuglifeos
+          mkdir -p out
+          SUM=out/summary.txt
+          : > "$SUM"
+          say(){ echo "" | tee -a "$SUM"; echo "===== $* =====" | tee -a "$SUM"; }
+          note(){ echo "$*" | tee -a "$SUM"; }
+          shot(){ adb exec-out screencap -p > "out/$1"; note "screenshot $1"; }
+          focus(){ adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | sed 's/^ *//' | tee -a "$SUM"; }
+          startapp(){ adb shell am force-stop "$PKG" >/dev/null 2>&1; adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1; sleep 11; }
+          settime(){ adb shell su 0 date "$1" >/dev/null 2>&1 || adb shell date "$1" >/dev/null 2>&1; note "device time set to $1"; sleep 3; }
+          notif(){ adb shell dumpsys notification --noredact 2>/dev/null | grep -i "yuglifeos\|Good Morning\|Good Night\|Happy" | head -12; }
+
+          say "install the previous build first"
+          adb install -r -t "$OLD" 2>&1 | tail -2 | tee -a "$SUM"
+          adb shell dumpsys package "$PKG" 2>/dev/null | grep -m1 versionCode | tee -a "$SUM"
+
+          say "install 1.3 over it: an upgrade, not a clean install"
+          adb install -r -t "$APK" 2>&1 | tail -2 | tee -a "$SUM"
+          adb shell dumpsys package "$PKG" 2>/dev/null | grep -m1 versionCode | tee -a "$SUM"
+
+          say "screen size"
+          adb shell wm size 320x640 >/dev/null 2>&1
+          adb shell wm density 160 >/dev/null 2>&1
+          sleep 4
+
+          say "dashboard and settings"
+          startapp
+          shot 1-dashboard
+          adb shell input tap 27 54; sleep 2
+          adb shell input tap 120 503; sleep 3
+          shot 2-settings
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+
+          say "calendar month view"
+          adb shell input tap 27 54; sleep 2
+          adb shell input tap 120 214; sleep 3
+          shot 3-calendar
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+
+          say "6 AM greeting with the app closed"
+          settime 121205582026.40
+          startapp
+          note "app opened once so it schedules its own alarms"
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+          note "app force-stopped, waiting for 06:00"
+          sleep 130
+          note "notifications:"
+          notif
+          shot 4-six-am
+
+          say "9 PM greeting with the app closed"
+          settime 121220582026.40
+          startapp
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+          note "app force-stopped, waiting for 21:00"
+          sleep 130
+          note "notifications:"
+          notif
+          shot 5-nine-pm
+
+          say "festival greeting on Gita Jayanti, 20 Dec 2026"
+          settime 122006582026.40
+          startapp
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+          note "app force-stopped, waiting for 07:00 on the festival day"
+          sleep 140
+          note "notifications:"
+          notif
+          shot 6-festival
+
+          say done
+          ls -l out | tee -a "$SUM"
+
+          EOS
+          chmod +x "$GITHUB_WORKSPACE/checks.sh"
+          bash -n "$GITHUB_WORKSPACE/checks.sh" && echo script-ok
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the 1.3 checks on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$GITHUB_WORKSPACE/checks.sh" /tmp/app.apk /tmp/old.apk
+      - name: Publish the screenshots on a release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          cd out 2>/dev/null || exit 0
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "1.3 device checks $TAG" --notes "Screenshots and summary from the emulator run."
+          for f in *; do gh release upload "$TAG" "$f" --clobber; done
+          gh release view "$TAG" --json assets --jq '.assets[].name'
