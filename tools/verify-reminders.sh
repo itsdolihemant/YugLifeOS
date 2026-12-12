@@ -26,8 +26,9 @@ sleep 2
 
 say "TEST 1: reminder 2 minutes out, then close the app"
 T0=$(date +%s)
-adb shell am start -n "$PKG/.SplashActivity" --ei yugtest_seconds 120 >/dev/null
-sleep 12
+adb shell am start -n "$PKG/.SplashActivity" --ei yugtest_seconds 150 >/dev/null
+sleep 30
+for i in $(seq 1 10); do adb shell dumpsys alarm | grep -qi yuglifeos && break; sleep 3; done
 adb shell input keyevent KEYCODE_HOME
 sleep 3
 adb shell am kill "$PKG" >/dev/null 2>&1 || true
@@ -45,8 +46,9 @@ sleep 1
 
 say "TEST 2: reminder 4 minutes out, then reboot the phone"
 T1=$(date +%s)
-adb shell am start -n "$PKG/.SplashActivity" --ei yugtest_seconds 240 >/dev/null
-sleep 12
+adb shell am start -n "$PKG/.SplashActivity" --ei yugtest_seconds 300 >/dev/null
+sleep 30
+for i in $(seq 1 10); do adb shell dumpsys alarm | grep -qi yuglifeos && break; sleep 3; done
 echo "pending alarms before reboot:"; adb shell dumpsys alarm | grep -i yuglifeos | head -6
 adb reboot
 adb wait-for-device
