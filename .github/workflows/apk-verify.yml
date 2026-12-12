@@ -46,7 +46,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: reminder-screenshots
-          path: out/*.png
+          path: out/*
           if-no-files-found: warn
       - name: Publish the screenshots on a release
         if: always() && inputs.release_tag != ''
@@ -55,8 +55,8 @@ jobs:
         run: |
           TAG="${{ inputs.release_tag }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/*.png --clobber
+            gh release upload "$TAG" out/* --clobber
           else
-            gh release create "$TAG" out/*.png --title "YugLife OS 1.1 reminder verification" \
+            gh release create "$TAG" out/* --title "YugLife OS 1.1 reminder verification" \
               --notes "Screenshots from the emulator run: a notification with the app closed, and one after a reboot."
           fi
