@@ -10,7 +10,7 @@ on:
       release_tag:
         description: "Release tag in this repo to attach the screenshots to"
         required: false
-        default: "verify-1.2-help3"
+        default: "verify-1.2-help4"
 
 permissions:
   contents: write
@@ -60,9 +60,20 @@ jobs:
           adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/yugtest.png >/dev/null 2>&1
           sleep 2
 
+          wait_app(){
+            for i in $(seq 1 30); do
+              f=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)
+              case "$f" in *in.yugtools.yuglifeos*) sleep 5; return 0;; esac
+              sleep 2
+            done
+            return 1
+          }
           say SETTINGS, FOUND BY ITS TEXT IN THE DRAWER
-          startapp
-          shot 1-dashboard
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+          adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
+          wait_app && note "app in the foreground" || note "app never came to the foreground"
+          sleep 6
+          adb exec-out screencap -p > out/1-dashboard
           DASH_MD5=$(md5sum out/1-dashboard | cut -d" " -f1)
           note "dashboard md5 $DASH_MD5"
           SET_Y=$(python3 - "$APK" <<'PY'
@@ -83,29 +94,29 @@ jobs:
           PY
           )
           note "drawer items from the app: $(cat /tmp/drawer.txt 2>/dev/null)"
-          note "Settings found by its text at y=${SET_Y:-none}"
-          try_settings(){
-            local y="$1"
+          note "Settings entry sits at y=${SET_Y:-none} by its text"
+          GOT=0
+          for y in "${SET_Y:-0}" 486 502 518 534 470 550 466; do
+            [ "$y" = "0" ] && continue
             adb shell am force-stop "$PKG" >/dev/null 2>&1
-            adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1; sleep 11
+            adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1
+            if ! wait_app; then note "y=$y skipped, app not in front"; continue; fi
+            sleep 6
             adb shell input tap 27 54; sleep 2
+            adb exec-out screencap -p > /tmp/drawer.png
+            D_MD5=$(md5sum /tmp/drawer.png | cut -d" " -f1)
             adb shell input tap 120 "$y"; sleep 3
             adb exec-out screencap -p > "/tmp/try-$y.png"
-            local m; m=$(md5sum "/tmp/try-$y.png" | cut -d" " -f1)
-            note "tap y=$y screenshot md5 $m"
-            [ "$m" != "$DASH_MD5" ] && return 0 || return 1
-          }
-          GOT=0
-          if [ -n "${SET_Y:-}" ]; then
-            if try_settings "$SET_Y"; then GOT=1; note "Settings opened at y=$SET_Y"; cp "/tmp/try-$SET_Y.png" out/2-settings; else note "y=$SET_Y stayed on the dashboard, trying nearby"; fi
-          fi
-          if [ "$GOT" = "0" ]; then
-            for y in 486 502 518 534 470 550; do
-              if try_settings "$y"; then GOT=1; note "Settings opened at y=$y"; cp "/tmp/try-$y.png" out/2-settings; break; fi
-            done
-          fi
+            M=$(md5sum "/tmp/try-$y.png" | cut -d" " -f1)
+            F=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus)
+            note "y=$y drawer-md5=$D_MD5 after-md5=$M focus=$F"
+            case "$F" in *in.yugtools.yuglifeos*)
+               if [ "$M" != "$DASH_MD5" ] && [ "$M" != "$D_MD5" ]; then cp "/tmp/try-$y.png" out/2-settings; GOT=1; note "screen changed at y=$y, captured"; break; fi;;
+            *) note "left the app at y=$y";;
+            esac
+          done
           note "settings screen found: $GOT"
-          shot 2-settings
+          if [ "$GOT" = "0" ]; then adb exec-out screencap -p > out/2-settings; fi
 
           say BACK FROM SETTINGS
           adb shell input keyevent KEYCODE_BACK; sleep 2
