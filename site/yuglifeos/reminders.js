@@ -99,14 +99,14 @@ function build(){
     var hasTime = !!ev.time;
     var at = parseAt(ev.date, hasTime ? ev.time : "09:00");
     if (hasTime) {
-      if (ev.out) {
-        var lead = Number(ev.lead) > 0 ? Number(ev.lead) : c.lead;
-        var ready = at - lead * 60000;
+      {
+        var ready = at - 30 * 60000;
         if (ready > now + MIN_AHEAD) {
           out.push({
             id: "cal:" + ev.id + ":ready", at: ready,
-            title: t("Get ready to go out"),
-            body: t("{what} at {time}. You have to leave soon.", { what: ev.text, time: timeLabel(ev.time) }),
+            title: ev.out ? t("Get ready to go out") : t("Reminder"),
+            body: ev.out ? t("{what} at {time}. You have to leave soon.", { what: ev.text, time: timeLabel(ev.time) })
+                         : t("{what} at {time}.", { what: ev.text, time: timeLabel(ev.time) }),
             repeat: { kind: "none" }
           });
         }
@@ -216,6 +216,35 @@ function build(){
       if (r && /^(lend|borrow):/.test(String(r.id || ""))) out.push(r);
     });
   }
+
+  /* 4. the app's own daily greetings and festival greetings */
+  function nextAt(hh, mm){
+    var d = new Date();
+    d.setHours(hh, mm, 0, 0);
+    if (d.getTime() <= now + MIN_AHEAD) d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+  out.push({ id: "daily:morning", at: nextAt(6, 0), title: t("Good Morning"),
+             body: t("A new day. Open YugLife OS to see what is ahead."), repeat: { kind: "daily" } });
+  out.push({ id: "daily:night", at: nextAt(21, 0), title: t("Good Night"),
+             body: t("Sleep well. Your reminders will still arrive."), repeat: { kind: "daily" } });
+  try {
+    var pan = (window.YPANCHANG && window.YPANCHANG.days) ? window.YPANCHANG.days : null;
+    if (pan) {
+      var horizon = now + 180 * 86400000;
+      Object.keys(pan).forEach(function(iso){
+        var at = parseAt(iso, "07:00");
+        if (at <= now + MIN_AHEAD || at > horizon) return;
+        var days = (pan[iso] || []).filter(function(e){ return e && (e.kind === "festival" || e.kind === "observance"); });
+        if (!days.length) return;
+        var hi = typeof I18N !== "undefined" && I18N.get && I18N.get() === "hi";
+        var nm = days.map(function(e){ return hi ? e.hi : e.en; }).join(", ");
+        var title = days.length === 1 && days[0].greeting ? t(days[0].greeting) : t("Happy {f}", { f: nm });
+        out.push({ id: "fest:" + iso, at: at, title: title,
+                   body: t("Today is {f}. Best wishes from YugLife OS.", { f: nm }), repeat: { kind: "none" } });
+      });
+    }
+  } catch(e) {}
 
   var seen = {}, merged = [];
   out.forEach(function(r){ if (r && r.id && Number(r.at) > 0) { seen[r.id] = merged.length; merged[seen[r.id]] = r; } });

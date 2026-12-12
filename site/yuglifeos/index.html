@@ -56,8 +56,6 @@
   <div class="logo"><img class="logo-img" src="logo-256.webp" alt="YugLife OS logo">YugLife OS<small>Your Life. Your Control.</small></div>
   <nav id="menu">
     <a href="#" class="active" onclick="showView('dashboard');return false">🏠 Home</a>
-    <a href="#" onclick="showView('dashboard');return false">🗂️ All Apps</a>
-    <a href="#" onclick="showView('dashboard');return false">📊 My Dashboard</a>
     <a href="#" onclick="showView('calendar');return false">📅 Calendar</a>
     <a href="#" onclick="showView('tasks');return false">✅ Tasks</a>
     <a href="#" onclick="showView('finance');return false">💰 Finance</a>
@@ -80,8 +78,8 @@
     <img class="hlogo" src="logo-256.webp" alt="YugMind AI" width="26" height="26"><b>YugLife OS</b><span class="muted">Your Life. Your Control.</span>
     <span class="spacer"></span>
     <select id="langSel" onchange="setLang(this.value)" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option></select>
-    <button id="bellBtn" class="iconbtn" onclick="showView('notifications')" aria-label="Alerts">🔔 <span id="bellCount">0</span></button>
-    <button id="themeBtn" class="iconbtn" onclick="toggleThemeBtn()" aria-label="Switch theme">🌙 Dark</button>
+    <button id="bellBtn" class="iconbtn" onclick="showView('notifications')" aria-label="Alerts"><span class="ic" aria-hidden="true">🔔</span><span id="bellCount" class="cnt">0</span></button>
+    <button id="themeBtn" class="iconbtn" onclick="toggleThemeBtn()" aria-label="Switch theme"><span class="ic" id="themeIc" aria-hidden="true">🌙</span><span class="tl" id="themeLbl">Dark</span></button>
   </div>
 
   <!-- DASHBOARD -->
@@ -103,9 +101,8 @@
         <button class="app" style="background:#f59e0b" onclick="openSubApp('tools/worktime-pro.html')"><b>⏰ WorkTime Pro</b><small>Track • Manage • Analyze</small></button>
         <button class="app" style="background:#8b5cf6" onclick="openSubApp('tools/empty-diary.html')"><b>&#128211; Empty Diary</b><small>Write &#8226; Keep &#8226; Private</small></button>
         <button class="app" style="background:#0ea5e9" onclick="openSubApp('tools/yug-calculator.html')"><b>&#129518; Yug Calculator</b><small>Fast &#8226; Simple &#8226; Offline</small></button>
-        <button class="app" style="background:#c81e2a" onclick="openSubApp('tools/yugkhata/index.html')"><b>&#128214; YugKhata</b><small>Khata &#8226; Udhaar &#8226; Bill</small></button>
         <button class="app" style="background:#9333ea" onclick="showView('assistant')"><b>🧠 YUGMIND AI</b><small>Chat • Search • Act</small></button>
-        <button class="app" style="background:#a855f7" onclick="showView('docs')"><b>🧩 YugLife Hub</b><small>All Tools • Utilities</small></button>
+        <button class="app" style="background:#a855f7" onclick="openToolsHub()"><b>🧩 YugTools Hub</b><small>All Tools • Utilities</small></button>
         <button class="app" style="background:#06b6d4" onclick="showView('notes')"><b>📝 YugNotes</b><small>Write • Organize • Find</small></button>
         <button class="app" style="background:#0ea5e9" onclick="showView('calendar')"><b>📅 YugCalendar</b><small>Plan • Remind • Organize</small></button>
         <button class="app" style="background:#65a30d" onclick="showView('contacts')"><b>👥 YugContacts</b><small>Save • Manage • Connect</small></button>
@@ -156,15 +153,14 @@
   <!-- NOTES -->
   <section id="view-notes" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugNotes</h2>
-    <section class="panel"><label>Note <input id="noteText" placeholder="Write an idea or note..."></label><label>Tags (comma) <input id="noteTags" placeholder="idea, work"></label><button class="primary" onclick="addNote()">Save Note</button></section>
+    <section class="panel"><label>Note <textarea id="noteText" rows="6" class="notebox" placeholder="Write an idea or note..."></textarea></label><label>Tags (comma) <input id="noteTags" placeholder="idea, work"></label><p class="muted" id="noteSaved"></p></section>
     <section class="panel"><div id="notesList"></div></section>
   </div></section>
 
   <!-- CALENDAR -->
   <section id="view-calendar" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugCalendar</h2>
-    <section class="panel"><label>Date <input id="calDate" type="date"></label><label>Time (optional) <input id="calTime" type="time"></label><label>Reminder <input id="calText" placeholder="Dentist, bill due..."></label><label><input type="checkbox" id="calOut"> I have to go out or travel (tell me before I leave)</label><label>Remind me before (minutes) <input id="calLead" type="number" min="5" max="240" placeholder="30" inputmode="numeric"></label><button class="primary" onclick="addCal()">Add Reminder</button><p class="muted" id="calMsg"></p><p class="muted">Reminders are real phone notifications: they arrive even when the app is closed and after a phone restart.</p></section>
-    <section class="panel"><div id="calList"></div></section>
+    <section class="panel"><div class="calhead"><button class="ghost" type="button" onclick="calMonth(-1)" aria-label="Previous month">‹</button><b id="calMonthLbl"></b><button class="ghost" type="button" onclick="calMonth(1)" aria-label="Next month">›</button></div><div id="calGrid" class="calgrid"></div><p id="calDayInfo" class="muted"></p></section>
   </div></section>
 
   <!-- TASKS -->
@@ -172,6 +168,8 @@
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTasks</h2>
     <section class="panel"><label>Task <input id="taskText" placeholder="Write a task..."></label><label>Due <input id="taskDue" type="date"></label><label>Priority <select id="taskPri"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><button class="primary" onclick="addTask()">Add Task</button></section>
     <section class="panel"><div id="tasksList"></div></section>
+    <section class="panel"><label>Date <input id="calDate" type="date"></label><label>Time (optional) <input id="calTime" type="time"></label><label>Reminder <input id="calText" placeholder="Dentist, bill due..."></label><label><input type="checkbox" id="calOut"> I have to go out or travel (tell me before I leave)</label><button class="primary" onclick="addCal()">Add Reminder</button><p class="muted" id="calMsg"></p><p class="muted">Reminders are real phone notifications: they arrive even when the app is closed and after a phone restart.</p></section>
+    <section class="panel"><div id="calList"></div></section>
   </div></section>
 
   <!-- CONTACTS -->
@@ -222,7 +220,7 @@
 
   <!-- DOCS -->
   <section id="view-docs" class="view"><div class="view-wrap">
-    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugLife Hub / Documents</h2>
+    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTools Hub / Documents</h2>
     <section class="panel"><p class="muted">All built-in tools in one place:</p><div id="docsList"></div></section>
   </div></section>
 
@@ -257,8 +255,8 @@
       <button class="setcard" type="button" onclick="openSetCard('privacy')"><span class="setico">🔒</span><span class="setttl">Privacy Policy</span><span class="setch">›</span></button>
       <button class="setcard" type="button" onclick="openSetCard('help')"><span class="setico">❓</span><span class="setttl">Help &amp; Support</span><span class="setch">›</span></button>
     </div></section>
-    <section class="panel"><h3>🔑 Gemini key</h3><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
-    <section class="panel"><label>Language <select id="setLang" onchange="setLang(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
+    <section class="panel"><h3>🔑 Gemini key</h3><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><div class="flexrow"><button class="primary" type="button" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
+    <section class="panel"><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
   </div></section>
 
 <!-- ASSISTANT -->
@@ -344,7 +342,8 @@
 <script src="core.js"></script>
 <script src="i18n.js"></script>
 <script src="yugmind-cloud.js"></script>
-<script src="app.js"></script>
+<script src="panchang.js"></script>
 <script src="reminders.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

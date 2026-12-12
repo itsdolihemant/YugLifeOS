@@ -83,6 +83,7 @@ function ymOpenTool(path,title){ const p=document.getElementById("ymToolPanel"),
 }
 function openSubApp(path){ if(/vault\.html/.test(path)){ window.location.href=path; return; } ymOpenTool(path); }
 function showView(id){
+  try{ if(activeViewId() === "notes" && id !== "notes") noteSaveDraft(true); }catch(e){}
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const el = document.getElementById("view-" + id); if(el) el.classList.add("active");
   setSidebar(false); window.scrollTo(0,0); document.body.classList.toggle("on-assistant", id==="assistant");
@@ -181,21 +182,103 @@ function addDuty(){
 }
 // Notes / Calendar / Tasks / Contacts
 function renderNotes(){ const el=document.getElementById("notesList"); if(el) el.innerHTML = notes.slice().reverse().map(n=>"<div class='row'><span>"+esc(n.text)+"</span><span class='tagchip'>"+esc((n.tags||[]).join(", "))+"</span></div>").join("") || "<p class='muted'>"+esc(t("No notes yet."))+"</p>"; }
+let noteDraftId = null, noteLastSaved = "";
+function noteSaveDraft(force){
+  const el = document.getElementById("noteText"); if(!el) return;
+  const txt = String(el.value || "").trim();
+  const tagEl = document.getElementById("noteTags");
+  const tags = String(tagEl && tagEl.value || "").split(",").map(function(x){ return x.trim(); }).filter(Boolean);
+  const msg = document.getElementById("noteSaved");
+  if(!txt){
+    if(noteDraftId){ notes = notes.filter(function(n){ return n.id !== noteDraftId; }); noteDraftId = null; noteLastSaved = ""; saveAll(); renderNotes(); if(msg) msg.textContent = t("Draft cleared."); }
+    return;
+  }
+  const sig = txt + "|" + tags.join(",");
+  if(!force && sig === noteLastSaved) return;
+  if(noteDraftId){
+    const n = notes.find(function(x){ return x.id === noteDraftId; });
+    if(n){ n.text = txt; n.tags = tags; } else { noteDraftId = null; }
+  }
+  if(!noteDraftId){ const n = {id:uid(), text:txt, tags:tags}; notes.push(n); noteDraftId = n.id; }
+  noteLastSaved = sig; saveAll(); renderNotes();
+  if(msg) msg.textContent = t("Saved automatically.");
+}
+setInterval(function(){ try{ if(activeViewId() === "notes") noteSaveDraft(false); }catch(e){} }, 10000);
+document.addEventListener("visibilitychange", function(){ try{ if(document.visibilityState === "hidden") noteSaveDraft(true); }catch(e){} });
 function addNote(){ try{ const n=C.validateNote({id:uid(),text:document.getElementById("noteText").value,tags:String(document.getElementById("noteTags").value||"").split(",").map(s=>s.trim()).filter(Boolean)}); notes.push(n); saveAll(); renderNotes(); }catch(e){ alert(t(e.message)); } }
-function renderCalendar(){ const el=document.getElementById("calList"); if(!el) return; const rows = cals.slice().sort((a,b)=>String(String(a.date)+(a.time||"")).localeCompare(String(String(b.date)+(b.time||"")))).map(c=>"<div class='row'><span>"+esc(c.date)+(c.time?" "+esc(c.time):"")+"</span><span>"+esc(c.text)+(c.out?" \u00b7 "+esc(t("Going out")):"")+"</span><button class='ghost' onclick="+(String.fromCharCode(39))+"delCal(&quot;"+esc(c.id)+"&quot;)"+(String.fromCharCode(39))+">"+esc(t("Delete"))+"</button></div>").join(""); el.innerHTML = rows || "<p class='muted'>"+esc(t("No events yet."))+"</p>"; }
+/* ---- YugCalendar month view: festivals and Purnima/Amavasya from panchang.js ---- */
+let calView = null;
+const CAL_MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const CAL_WD = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function calPanchangDay(iso){ try{ return (window.YPANCHANG && YPANCHANG.days && YPANCHANG.days[iso]) || []; }catch(e){ return []; } }
+function calEntryName(e){ return (I18N.get()==="hi" ? e.hi : e.en); }
+function ensureCalView(){ if(!calView){ const d=new Date(); calView={y:d.getFullYear(), m:d.getMonth()}; } }
+function calMonth(delta){
+  ensureCalView();
+  calView.m += delta;
+  if(calView.m > 11){ calView.m = 0; calView.y++; }
+  if(calView.m < 0){ calView.m = 11; calView.y--; }
+  renderCalGrid();
+}
+function renderCalGrid(){
+  const grid = document.getElementById("calGrid"), lbl = document.getElementById("calMonthLbl");
+  if(!grid) return;
+  ensureCalView();
+  if(lbl) lbl.textContent = t(CAL_MONTHS[calView.m]) + " " + calView.y;
+  const first = new Date(calView.y, calView.m, 1);
+  const startDow = (first.getDay() + 6) % 7;
+  const daysInMonth = new Date(calView.y, calView.m + 1, 0).getDate();
+  const today = todayISO();
+  let html = CAL_WD.map(function(w){ return "<div class='calwd'>" + esc(t(w)) + "</div>"; }).join("");
+  for(let i=0;i<startDow;i++) html += "<div class='calcell empty'></div>";
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = calView.y + "-" + String(calView.m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+    const fest = calPanchangDay(iso).map(calEntryName);
+    const hasEv = cals.some(function(c){ return c.date === iso; });
+    const cls = "calcell" + (iso === today ? " today" : "") + (fest.length ? " fest" : "") + (hasEv ? " hasev" : "");
+    const dots = (fest.length ? "<span class='cdot fest'></span>" : "") + (hasEv ? "<span class='cdot ev'></span>" : "");
+    const lbl = iso + (fest.length ? " " + fest.join(", ") : "") + (hasEv ? " " + t("Has a reminder") : "");
+    html += "<button type='button' class='" + cls + "' onclick=\"calPick('" + iso + "')\" aria-label='" + esc(lbl) + "'><span class='cdn'>" + d + "</span>" + (dots ? "<span class='dots'>" + dots + "</span>" : "") + "</button>";
+  }
+  grid.innerHTML = html;
+  const info = document.getElementById("calDayInfo");
+  if(info) { const prefix = calView.y + "-" + String(calView.m+1).padStart(2,"0"); const selected = info.dataset.calDay || today; calPick(selected.slice(0,7) === prefix ? selected : prefix + "-01"); }
+}
+function calPick(iso){
+  const box = document.getElementById("calDayInfo"); if(!box || !iso) return;
+  const fest = calPanchangDay(iso).map(calEntryName);
+  const evs = cals.filter(function(c){ return c.date === iso; }).map(function(c){ return c.text + (c.time ? " " + c.time : ""); });
+  const d = new Date(iso + "T00:00:00");
+  let head = iso;
+  try{ head = d.toLocaleDateString(I18N.get()==="hi" ? "hi-IN" : "en-IN", {weekday:"long", day:"numeric", month:"long", year:"numeric"}); }catch(e){}
+  const parts = [];
+  box.dataset.calDay = iso;
+  if(fest.length) parts.push(fest.join(", "));
+  if(evs.length) parts.push(evs.join("; "));
+  box.textContent = head + " \u2014 " + (parts.length ? parts.join(" \u2014 ") : t("Nothing marked on this day."));
+}
+function renderCalendar(){ const el=document.getElementById("calList"); if(!el) return; const rows = cals.slice().sort((a,b)=>String(String(a.date)+(a.time||"")).localeCompare(String(String(b.date)+(b.time||"")))).map(c=>"<div class='row'><span>"+esc(c.date)+(c.time?" "+esc(c.time):"")+"</span><span>"+esc(c.text)+(c.out?" \u00b7 "+esc(t("Going out")):"")+"</span><button class='ghost' onclick="+(String.fromCharCode(39))+"delCal(&quot;"+esc(c.id)+"&quot;)"+(String.fromCharCode(39))+">"+esc(t("Delete"))+"</button></div>").join(""); el.innerHTML = rows || "<p class='muted'>"+esc(t("No events yet."))+"</p>";
+  try{ renderCalGrid(); }catch(e){} }
+const CAL_LEAD = 30;
+function calLeadMigrate(){
+  try{
+    if(localStorage.getItem("yuglife_lead30") === "1") return;
+    let changed = false;
+    cals.forEach(function(c){ if(c && c.lead !== CAL_LEAD){ c.lead = CAL_LEAD; changed = true; } });
+    if(changed){ saveAll(); try{ if(window.YRem) YRem.sync(true); }catch(e){} }
+    localStorage.setItem("yuglife_lead30","1");
+  }catch(e){}
+}
 function delCal(id){ cals = cals.filter(c=>c.id!==id); saveAll(); renderCalendar(); renderDashboard(); try{ if(window.YRem) YRem.sync(true); }catch(e){} }
 function addCal(){ try{
   const timeEl = document.getElementById("calTime");
   const outEl = document.getElementById("calOut");
-  const leadEl = document.getElementById("calLead");
   const time = timeEl ? (timeEl.value || "") : "";
   const out = !!(outEl && outEl.checked);
-  let lead = Number(leadEl && leadEl.value) || 0;
-  if (lead && (lead < 5 || lead > 240)) throw new Error("Remind me before must be between 5 and 240 minutes.");
   if (out && !time) throw new Error("Set a time so I can remind you before you leave.");
   const c=C.validateEvent({id:uid(),date:document.getElementById("calDate").value,text:document.getElementById("calText").value});
-  c.time = time; if(out) c.out = true; if(lead) c.lead = lead;
-  cals.push(c); saveAll(); renderCalendar(); renderDashboard();
+  c.time = time; if(out) c.out = true; c.lead = CAL_LEAD;
+  cals.push(c); saveAll(); renderCalendar(); renderCalGrid(); renderDashboard();
   const msg = document.getElementById("calMsg"); if(msg) msg.textContent = t("Reminder saved. It will notify you even if the app is closed.");
   try{ if(window.YRem) YRem.sync(true); }catch(e){}
 }catch(e){ alert(t(e.message)); } }
@@ -1008,7 +1091,7 @@ function ymDarkToggle(){
   saveAll(); ymMenuPaint();
 }
 /* One place that applies and persists the theme, used by the header button, the AI menu and Settings. */
-function themeLabel(){ const b=document.getElementById("themeBtn"); if(b) b.textContent = (document.body.dataset.theme==="dark" ? "\u2600\uFE0F Light" : "\u{1F319} Dark"); }
+function themeLabel(){ const ic=document.getElementById("themeIc"), lb=document.getElementById("themeLbl"); if(ic) ic.textContent = (document.body.dataset.theme==="dark" ? "\u2600\uFE0F" : "\u{1F319}"); if(lb) lb.textContent = (document.body.dataset.theme==="dark" ? "Light" : "Dark"); }
 function applyTheme(th){
   theme = (th==="dark") ? "dark" : "light";
   document.body.dataset.theme = theme;
@@ -1059,7 +1142,7 @@ function saveGoalUI(){ saveAll(); renderDashboard(); alert(t("Settings saved."))
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
 /* ---- One complete backup: every tool's own store, vault always excluded ---- */
-const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.11.5";
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.12.3";
 const YM_BK_NEVER=[/^yg_vault/, /^yugmind_gemini_key/, /^yugmind_gemini_model/, /^yuglife_fmk$/];
 function ymBkSkipped(k){ return YM_BK_NEVER.some(function(r){ return r.test(String(k||"")); }); }
 function ymBkToolOf(k){
@@ -1148,8 +1231,9 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
     try{ localStorage.removeItem("yuglife_chat"); }catch(e){} if(a!==null) YM.saveChat(chat); renderChat(); }).catch(function(){ try{ localStorage.removeItem("yuglife_chat"); }catch(e){} });
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
+calLeadMigrate();
 try{ if(window.YRem) YRem.init(); }catch(e){}
-const APP_VER="2.11.5";
+const APP_VER="2.12.3";
 function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
@@ -1213,11 +1297,11 @@ async function gemGeneral(clean){
   return res.ok ? res.text : res.msg;
 }
 function saveGemSettings(){
-  const k = (document.getElementById("gemKeyIn").value||"").trim();
+  const el = document.getElementById("gemKeyIn");
+  const k = (el && el.value || "").trim();
   const st = document.getElementById("gemStatus");
-  if(!k){ if(st) st.textContent=t("Paste your key first."); return; }
+  if(!k){ if(gemKey()){ refreshGemStatus(t("Your key is already saved.")); return; } if(st) st.textContent=t("Paste your key first."); return; }
   try{ sessionStorage.removeItem(GEM_KEY_LS); localStorage.setItem(GEM_KEY_LS,k); localStorage.removeItem(GEM_MODEL_LS); }catch(e){ if(st) st.textContent=t("Could not save: {m}",{m:e.message}); return; }
-  try{ document.getElementById("gemKeyIn").value=""; }catch(e){}
   refreshGemStatus(t("Key saved in this browser."));
 }
 function removeGemKey(){ try{ sessionStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_MODEL_LS); }catch(e){} refreshGemStatus(t("Key removed.")); }
@@ -1339,6 +1423,11 @@ setTimeout(function(){ refreshGemStatus(); }, 0);
 
 // ---------- YugMind AI card + full-screen chat ----------
 let aiOpenedByCard = false;
+function openToolsHub(){
+  /* The app hands any non-app link to the phone's own browser (MainActivity.shouldOverrideUrlLoading). */
+  try{ location.href = "https://github.com/itsdolihemant/YugTools"; }
+  catch(e){ try{ window.open("https://github.com/itsdolihemant/YugTools","_blank"); }catch(x){} }
+}
 function openAIScreen(){ showView("assistant"); try{ history.pushState({ai:1}, ""); aiOpenedByCard = true; }catch(e){} setTimeout(function(){ const i=document.getElementById("chatIn"); if(i && window.innerWidth>700) i.focus(); }, 80); }
 function closeAIScreen(){ if(aiOpenedByCard){ aiOpenedByCard = false; try{ history.back(); return; }catch(e){} } showView("dashboard"); }
 window.addEventListener("popstate", function(){ aiOpenedByCard = false; const v=document.getElementById("view-assistant"); if(v && v.classList.contains("active")) showView("dashboard"); });
