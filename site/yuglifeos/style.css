@@ -221,3 +221,13 @@ body[data-theme=dark] .modalcard{background:#161d27;color:#e6ecf4}
 .calcell.today{outline:2px solid var(--accent)}
 .calcell.fest{background:#f5f3ff}
 .notebox{min-height:130px;resize:vertical;line-height:1.4}
+
+/* which engine answered, one small word under a reply */
+.msgeng{font-size:10px;line-height:1.2;color:var(--muted);margin-top:3px;opacity:.9}
+
+
+/* a picked file waits above the composer until Send */
+.ymstage{display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:6px 8px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;font-size:12px;color:#1e293b}
+.ymstage span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ymstage button{background:none;border:0;color:#475569;font-size:14px;line-height:1;padding:2px 4px;cursor:pointer}
+body[data-theme=dark] .ymstage{background:#1e2a44;border-color:#31406a;color:#e6ecf4}

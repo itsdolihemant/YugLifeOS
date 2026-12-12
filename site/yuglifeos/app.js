@@ -502,7 +502,8 @@ function quickSetReminder(){ showView("calendar"); document.getElementById("calT
 function quickOpenMore(){ showView("docs"); }
 
 // Assistant (local rule-based)
-function msgHtml(m){ var lk=""; if(Array.isArray(m.links)&&m.links.length){ lk="<br>"+m.links.filter(function(x){return x&&/^https?:\/\//i.test(x.url);}).map(function(x){ return "<a href='"+esc(x.url)+"' target='_blank' rel='noopener'>"+esc(x.host||x.url)+"</a>"; }).join(", "); } return "<div class='msg "+(m.role==="user"?"user":"ai")+"'>"+esc(m.text)+lk+(m.action==="ymack"?"<br><button class='primary keybtn' onclick='ymAck()'>"+esc(YM.t("fuok"))+"</button>":"")+"</div>"; }
+function msgHtml(m){ var lk=""; if(Array.isArray(m.links)&&m.links.length){ lk="<br>"+m.links.filter(function(x){return x&&/^https?:\/\//i.test(x.url);}).map(function(x){ return "<a href='"+esc(x.url)+"' target='_blank' rel='noopener'>"+esc(x.host||x.url)+"</a>"; }).join(", "); } var eg = (m.role!=="user" && m.engine) ? "<div class='msgeng'>"+esc(m.engine==="gemini"?t("Gemini"):(m.engine==="free"?t("Free AI"):t("Offline")))+"</div>" : "";
+  return "<div class='msg "+(m.role==="user"?"user":"ai")+"'>"+esc(m.text)+lk+eg+(m.action==="ymack"?"<br><button class='primary keybtn' onclick='ymAck()'>"+esc(YM.t("fuok"))+"</button>":"")+"</div>"; }
 function ymAck(){ YM.ack(); chat=chat.filter(function(x){return x.action!=="ymack";}); saveAll(); renderChat(); var p=pendingChatText; pendingChatText=""; if(p) askAI(p,true); }
 function renderChat(){
   const box = document.getElementById("chatBox"); if(!box) return;
@@ -989,11 +990,13 @@ async function ymAnswer(text, ctx){
     try{
       let r = await gemCall([{text:q}], true);
       if(!r.ok && /tool|google_search|googleSearch|not supported|Unknown name|Invalid JSON/i.test(String(r.msg||""))) r = await gemCall([{text:q}], false);
-      if(r && r.ok && r.text) return {text:r.text};
+      if(r && r.ok && r.text) return {text:r.text, engine:"gemini"};
     }catch(e){}
-    if(wantsCurrent) return {text:t("I could not get current information just now. Please try again in a little while.")};
+    if(wantsCurrent) return {text:t("I could not get current information just now. Please try again in a little while."), engine:"offline"};
   }
-  return YM.ask(text, ctx);
+  const lo = await YM.ask(text, ctx);
+  /* YM.ask is the free cloud AI, not the offline engine: label it as what it is. */
+  return Object.assign({}, lo || {}, {engine:"free"});
 }
 function ymNeedsCurrent(s){
   return /(price|rate|weather|news|latest|current|live|mausam|khabar|taza|bhav|bhaav|daam|kimat|\u092e\u094c\u0938\u092e|\u0916\u092c\u0930|\u0924\u093e\u091c\u093c\u093e|\u092d\u093e\u0935|\u0926\u093e\u092e|\u0915\u0940\u092e\u0924)/i.test(String(s||""));
@@ -1010,7 +1013,7 @@ async function askAI(text, again){
   const p = C.parseAssistant(clean); let ans;
   let ymAns=null; try{ ymAns=await ymDataAnswer(clean); }catch(e){ ymAns=null; }
   const toolAns = ymToolAnswer(clean);
-  if(toolAns !== null){ chat.push({role:"ai",text:toolAns}); saveAll(); renderChat(); return; }
+  if(toolAns !== null){ chat.push({role:"ai",text:toolAns,engine:"offline"}); saveAll(); renderChat(); return; }
   if(canWrite && p.intent==="finance_add" && p.amount && (p.type==="expense"||p.type==="income")){
     const dISO = p.date || todayISO();
     const tx = { type:p.type, amount:p.amount, category:p.category, date:dISO, note:(p.note||clean).slice(0,80) };
@@ -1045,8 +1048,8 @@ async function askAI(text, again){
       const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
       let r; try{ r = await ymAnswer(clean); }catch(e){ r = {text:YM.t("err")}; }
       chat = chat.filter(x=>x!==tmp);
-      if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack"}); saveAll(); renderChat(); return; }
-      chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links}); saveAll(); renderChat(); return;
+      if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack",engine:(r&&r.engine)||"offline"}); saveAll(); renderChat(); return; }
+      chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links,engine:(r&&r.engine)||"offline"}); saveAll(); renderChat(); return;
     }
   }
   else if(ymAns !== null){ ans = ymAns; }
@@ -1055,8 +1058,8 @@ async function askAI(text, again){
     const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
     let r; try{ r = await YM.ask(clean, ymAnalysisContext()); }catch(e){ r = {text:YM.t("err")}; }
     chat = chat.filter(x=>x!==tmp);
-    if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack"}); saveAll(); renderChat(); return; }
-    chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links}); saveAll(); renderChat(); return;
+    if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack",engine:(r&&r.engine)||"offline"}); saveAll(); renderChat(); return; }
+    chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links,engine:(r&&r.engine)||"offline"}); saveAll(); renderChat(); return;
   }
   else if(gemRoutable(p, clean) && !gemSensitive(clean) && !ymAiOn()){ ans = t("Cloud AI is off. Turn it on from the ☰ menu to ask general questions. Your YugLife data answers still work here."); }
   else if(gemRoutable(p, clean) && !gemSensitive(clean)){
@@ -1064,22 +1067,35 @@ async function askAI(text, again){
     const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
     let r; try{ r = await ymAnswer(clean); }catch(e){ r = {text:YM.t("err")}; }
     chat = chat.filter(x=>x!==tmp);
-    if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack"}); saveAll(); renderChat(); return; }
-    chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links}); saveAll(); renderChat(); return;
+    if(r && r.ack){ pendingChatText = clean; chat.push({role:"ai",text:r.text,action:"ymack",engine:(r&&r.engine)||"offline"}); saveAll(); renderChat(); return; }
+    chat.push({role:"ai",text:(r&&r.text)||YM.t("err"),links:r&&r.links,engine:(r&&r.engine)||"offline"}); saveAll(); renderChat(); return;
   }
   else if(p.intent==="unknown" && gemSensitive(clean)){ ans = t("That sounds personal, so I'm keeping it on this device and not sending it to the cloud AI. Try 'spending this month', 'duty total', 'add 500 tea expense' or 'pending tasks'."); }
   else { ans = C.answerFromData(p, allFinanceTx(), allDuty(), {tasks,notes,events:cals,budgets,goals,t:t}); if(fmLocked() && /^finance_/.test(p.intent)){ ans += " " + t("(Finance Manager is locked. Enter the PIN and I will include it in the totals.)"); showFmPinRow(); } }
-  chat.push({role:"ai",text:ans}); saveAll(); renderChat(); renderDashboard();
+  chat.push({role:"ai",text:ans,engine:"offline"}); saveAll(); renderChat(); renderDashboard();
 }
 let pendingChatText = "";
 function gemRoutable(p, clean){ if(ymDataQuestion(String(clean||""))) return true; const i = p.intent; if(i==="unknown"||i==="help_tool"||i==="idea_help"||i==="pdf_help") return true; if(i==="note_add") return !/^\s*(note|add note|remember|नोट|याद|लिखो|yaad|likho)/i.test(clean); return false; }
-function sendChat(){ const v=document.getElementById("chatIn").value; document.getElementById("chatIn").value=""; askAI(v); }
+function sendChat(){
+  if(ymStaged){ ymSendWithFile(); return; }
+  const v=document.getElementById("chatIn").value;
+  document.getElementById("chatIn").value="";
+  const clean=String(v||"").trim();
+  if(clean && ymDocCtx){
+    chat.push({role:"user",text:clean}); saveAll(); renderChat();
+    ymFollowUp(clean).then(function(ok){ if(!ok){ askAI(clean, true); } });
+    return;
+  }
+  askAI(v);
+}
 /* ---- YugMind AI menu (same options as the standalone page): web/cloud toggles, theme, backup, clear chat ---- */
 const YM_BK_ITER=120000, YM_BK_SECRET="YugMind-AI/backup/v1/7f3c9e21-built-in-key";
 function ymWebOn(){ try{ return localStorage.getItem("yuglife_ym_web")!=="off"; }catch(e){ return true; } }
 function ymAiOn(){ try{ return localStorage.getItem("yugmind-ai")!=="off"; }catch(e){ return true; } }
 function ymStat(m){ const e=document.getElementById("ymMstat"); if(e) e.textContent=m||""; }
+
 function ymMenuPaint(){
+  try{ const sel=document.getElementById("ymLang"); if(sel && I18N.get()) sel.value=I18N.get(); }catch(e){}
   const w=document.getElementById("ymWebTog"); if(w) w.textContent="\u{1F310} Web search: "+(ymWebOn()?"On":"Off");
   const g=document.getElementById("ymAiTog"); if(g) g.textContent="\u2601\uFE0F Cloud AI: "+(ymAiOn()?"On":"Off");
   const d=document.getElementById("ymDarkTog"); if(d) d.textContent="\u{1F319} "+(document.body.dataset.theme==="dark"?"On":"Off");
@@ -1142,7 +1158,7 @@ function saveGoalUI(){ saveAll(); renderDashboard(); alert(t("Settings saved."))
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
 /* ---- One complete backup: every tool's own store, vault always excluded ---- */
-const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.12.3";
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.13.1";
 const YM_BK_NEVER=[/^yg_vault/, /^yugmind_gemini_key/, /^yugmind_gemini_model/, /^yuglife_fmk$/];
 function ymBkSkipped(k){ return YM_BK_NEVER.some(function(r){ return r.test(String(k||"")); }); }
 function ymBkToolOf(k){
@@ -1233,7 +1249,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
 calLeadMigrate();
 try{ if(window.YRem) YRem.init(); }catch(e){}
-const APP_VER="2.12.3";
+const APP_VER="2.13.1";
 function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
@@ -1268,7 +1284,7 @@ function gemLearnName(txt){ const m=/(?:my name is|i am called|call me|मेर
 function gemSystem(){
   const hi = I18N.get()==="hi"; const nm = gemName();
   const base = "You are YUGMIND AI, a friendly personal assistant inside the YugLife OS app. Talk like a warm, down-to-earth friend, never like a call-centre bot. Keep replies short by default, one to three sentences, and go longer only when the user asks for detail. Answer directly with no preamble. Never say 'How can I assist you today', never call yourself just a generic AI or a language model, and avoid stock phrases and stiff formality. Mirror the user's casual tone and energy. When it helps, end with one brief follow-up question, but not in every reply. Use the earlier messages as context. Do not use headings, and avoid long lists unless asked. You cannot see the user's finance, duty, notes or vault data, so never claim to. If someone asks who you are, say you are YugMind AI, the assistant inside their YugLife OS app. If someone asks which model or AI is behind the reply, answer honestly: it comes from Google Gemini when a key is set in the app, and from a free public AI service when it is not. Never claim to be a model you are not.";
-  const lang = hi ? " The user chose Hindi. Reply only in natural, everyday Hindi written in Devanagari script, warm and respectful using 'आप', even if the user writes in English or romanized Hindi (Hinglish). Never write Hindi in Latin letters. Brand and app names and common English words may stay in English." : " The user chose English. Reply only in natural, everyday English, even if the user writes in Hindi, Devanagari or romanized Hindi (Hinglish). Never write Hindi in Latin letters.";
+  const lang = hi ? " The user chose Hindi. Reply only in natural, everyday Hindi written in Devanagari script, warm and respectful using 'आप', even if the user writes in English or romanized Hindi (Hinglish). Never write Hindi in Latin letters. Brand and app names and common English words may stay in English." : " The user chose English. Reply only in natural, everyday English, even if the user writes in Hindi, Devanagari or romanized Hindi (Hinglish). Never write Hindi in Latin letters. If the user explicitly asks for another language in their message, answer in that language for that reply.";
   return base + lang + (nm ? " The user's name is "+nm+". Use it naturally now and then, not in every reply." : " If the user tells you their name, remember it and use it naturally.");
 }
 async function gemCall(parts, useSearch, history){
@@ -1312,27 +1328,88 @@ function refreshGemStatus(extra){ const st=document.getElementById("gemStatus");
    15 MB limit, same confirm dialog, same Gemini call and system instruction, and the answer
    stays in the thread. ---- */
 function ymSay(txt){ chat.push({role:"ai",text:txt}); saveAll(); renderChat(); }
+let ymStaged = null;
+let ymDocCtx = null;
+function ymStagedRender(){
+  const box=document.getElementById("ymStage"), nm=document.getElementById("ymStageName");
+  if(!box) return;
+  if(ymStaged && ymStaged.file){ if(nm) nm.textContent="\u{1F4CE} "+ymStaged.file.name; box.style.display="flex"; }
+  else box.style.display="none";
+}
+function ymStagedClear(){ ymStaged=null; ymStagedRender(); const i=document.getElementById("ymDocFile"); if(i){ try{ i.value=""; }catch(e){} } }
+function ymKindOf(f){
+  const name=String(f.name||""), type=String(f.type||"");
+  const ext=(name.split(".").pop()||"").toLowerCase();
+  if(type==="application/pdf" || ext==="pdf") return "pdf";
+  if(/^image\//.test(type) || ["jpg","jpeg","png","webp","heic","heif"].indexOf(ext)>=0) return "image";
+  if(/^text\//.test(type) || ["txt","csv","md","json"].indexOf(ext)>=0) return "text";
+  return "";
+}
+/* Picking a file only stages it: the question is typed, then Send sends both. */
 function ymDocPick(input){
   const f = input && input.files && input.files[0]; if(!f) return;
-  const qEl = document.getElementById("chatIn");
-  const q = (qEl && qEl.value ? qEl.value : "").trim();
-  try{ input.value=""; }catch(e){}
-  if(!gemKey()){ ymSay(t("First add your Gemini key in Settings.")); return; }
-  if(f.size>GEM_MAX_BYTES){ ymSay(t("The file is larger than 15 MB. Choose a smaller file.")); return; }
-  if(!/^(application\/pdf|image\/(png|jpeg|webp|heic|heif)|text\/plain)$/.test(f.type)){ ymSay(t("Only PDF, photo (png/jpg/webp) or txt files are supported.")); return; }
-  if(!confirm(t("\"{name}\" ({kb} KB) will be sent to Google Gemini (using your own key) so it can read it. Google will process it. Send it? If you press Cancel, nothing is sent.",{name:f.name,kb:Math.round(f.size/1024)}))){ ymSay(t("Cancelled. The file was not sent anywhere.")); return; }
-  if(q && qEl) qEl.value="";
-  chat.push({role:"user",text:"\ud83d\udcce "+f.name+(q?(" \u2014 "+q):"")}); saveAll(); renderChat();
-  chat.push({role:"ai",text:t("Reading the file...")}); renderChat();
-  const finish = function(text){ chat = chat.filter(function(m){ return m.text!==t("Reading the file..."); }); chat.push({role:"ai",text:text}); saveAll(); renderChat(); };
-  (async function(){
-    const question = q || (I18N.get()==="hi" ? "Explain this document clearly and briefly in Hindi (Devanagari script only): what it is, the key points, and any amounts or dates." : "Explain this document clearly and briefly: what it is, the key points, and any amounts or dates.");
-    try{
-      const buf = new Uint8Array(await f.arrayBuffer()); let s=""; for(let i=0;i<buf.length;i+=32768) s+=String.fromCharCode.apply(null, buf.subarray(i,i+32768));
-      const r = await gemCall([{inlineData:{mimeType:f.type, data:btoa(s)}},{text:question}], false);
-      finish(r.ok ? r.text : r.msg);
-    }catch(e){ finish(t("Problem reading the file: {m}",{m:e.message})); }
+  const kind = ymKindOf(f);
+  if(!kind){ ymSay(t("This file type cannot be read here yet. Send a PDF, a photo or a text file.")); try{ input.value=""; }catch(e){} return; }
+  if(f.size>GEM_MAX_BYTES){ ymSay(t("The file is larger than 15 MB. Choose a smaller file.")); try{ input.value=""; }catch(e){} return; }
+  ymStaged = { file:f, kind:kind };
+  ymStagedRender();
+}
+function ymPartsFor(file, kind){
+  return (async function(){
+    if(kind === "text"){ const txt = await file.text(); return [{text:(txt||"").slice(0,20000)}]; }
+    const buf = new Uint8Array(await file.arrayBuffer()); let b="";
+    for(let i=0;i<buf.length;i+=32768) b+=String.fromCharCode.apply(null, buf.subarray(i,i+32768));
+    const mime = kind==="pdf" ? "application/pdf" : (file.type || "image/jpeg");
+    return [{inlineData:{mimeType:mime, data:btoa(b)}}];
   })();
+}
+function ymGuide(askHindi){
+  return askHindi
+    ? "\u0907\u0938 \u092b\u093c\u093e\u0907\u0932 \u0915\u094b \u092a\u0922\u093c\u0915\u0930 \u0938\u092e\u091d\u093e\u0907\u092f\u0947, \u0928\u0915\u093c\u0932 \u0928 \u0915\u0930\u0947\u0902\u0964 \u092a\u0939\u0932\u0947 \u090f\u0915-\u0926\u094b \u0935\u093e\u0915\u094d\u092f \u092e\u0947\u0902 \u092c\u0924\u093e\u092f\u0947\u0902 \u092f\u0939 \u0926\u0938\u094d\u0924\u093e\u0935\u0947\u091c\u093c \u0915\u094d\u092f\u093e \u0939\u0948\u0964 \u092b\u093f\u0930 \u0915\u0947\u0935\u0932 \u0915\u093e\u092e \u0915\u0940 \u0915\u0941\u091b \u091c\u093c\u0930\u0942\u0930\u0940 \u092c\u093e\u0924\u0947\u0902 \u0905\u092a\u0928\u0947 \u0938\u0930\u0932 \u0936\u092c\u094d\u0926\u094b\u0902 \u092e\u0947\u0902\u0964 \u0905\u0902\u0924 \u092e\u0947\u0902 \u092c\u0924\u093e\u092f\u0947\u0902 \u0907\u0938\u0915\u093e \u0906\u092a\u0915\u0947 \u0932\u093f\u090f \u0915\u094d\u092f\u093e \u092e\u0924\u0932\u092c \u0939\u0948 \u0914\u0930 \u0906\u0917\u0947 \u0915\u094d\u092f\u093e \u0915\u0930\u0928\u093e \u0939\u0948\u0964 \u0926\u0938\u094d\u0924\u093e\u0935\u0947\u091c\u093c \u0915\u0940 \u0932\u093e\u0907\u0928 \u0926\u0930 \u0932\u093e\u0907\u0928 \u0928 \u0932\u093f\u0916\u0947\u0902\u0964 \u0905\u0917\u0930 \u092b\u093c\u093e\u0907\u0932 \u092e\u0947\u0902 \u0915\u0941\u091b \u0916\u093e\u0938 \u0928\u0939\u0940\u0902 \u0939\u0948 \u0924\u094b \u0938\u094d\u092a\u0937\u094d\u091f \u0930\u0942\u092a \u0938\u0947 \u0915\u0939 \u0926\u0947\u0902\u0964"
+    : "Read this file and explain it to me. Do not copy it. First, one or two sentences on what the document is. Then only the few points that actually matter, in your own plain words, not the document's wording. Then what it means for me and what I should do next, if anything. Never paste or paraphrase it line by line. If the file has almost no content, say that plainly instead of padding.";
+}
+function ymWantsHindi(txt){ return /hindi\s*(me|mein)|in hindi|\u0939\u093f\u0902\u0926\u0940/i.test(String(txt||"")); }
+function ymHistory(){
+  const out=[]; const recent=chat.filter(function(m){ return m && m.text && !m.tmp && m.role; }).slice(-6);
+  recent.forEach(function(m){ out.push({role:(m.role==="user"?"user":"model"), parts:[{text:String(m.text).slice(0,2000)}]}); });
+  return out;
+}
+async function ymSendWithFile(){
+  const st=ymStaged; if(!st) return;
+  const qEl=document.getElementById("chatIn");
+  const q=(qEl && qEl.value ? qEl.value : "").trim();
+  if(q && qEl) qEl.value="";
+  if(!gemKey()){ ymSay(t("First add your Gemini key in Settings.")); return; }
+  const hiReply = I18N.get()==="hi" || ymWantsHindi(q);
+  if(!confirm(t("\"{name}\" ({kb} KB) will be sent to Google Gemini (using your own key) so it can read it. Google will process it. Send it? If you press Cancel, nothing is sent.",{name:st.file.name,kb:Math.round(st.file.size/1024)}))){ ymSay(t("Cancelled. The file was not sent anywhere.")); return; }
+  ymStaged=null; ymStagedRender();
+  chat.push({role:"user",text:"\u{1F4CE} "+st.file.name+(q?(" \u2014 "+q):"")}); saveAll(); renderChat();
+  const tmp={role:"ai",text:t("Reading the file..."),tmp:1}; chat.push(tmp); renderChat();
+  try{
+    const fileParts = await ymPartsFor(st.file, st.kind);
+    const text = ymGuide(hiReply) + (q ? (" The user's question about it: " + q) : "");
+    const r = await gemCall(fileParts.concat([{text:text}]), false, ymHistory());
+    chat = chat.filter(function(m){ return m!==tmp; });
+    chat.push({role:"ai",text:(r.ok?r.text:r.msg),engine:(r.ok?"gemini":"offline")});
+    if(r.ok){ ymDocCtx = { name:st.file.name, kind:st.kind, parts:fileParts }; }
+    saveAll(); renderChat();
+  }catch(e){
+    chat = chat.filter(function(m){ return m!==tmp; });
+    chat.push({role:"ai",text:t("Problem reading the file: {m}",{m:e.message}),engine:"offline"}); saveAll(); renderChat();
+  }
+}
+/* A short follow-up keeps the file and the thread instead of starting over. */
+async function ymFollowUp(clean){
+  if(!ymDocCtx) return false;
+  const tmp={role:"ai",text:t("Thinking..."),tmp:1}; chat.push(tmp); renderChat();
+  try{
+    const hiReply = I18N.get()==="hi" || ymWantsHindi(clean);
+    const note = hiReply ? " (\u091c\u0935\u093e\u092c \u0939\u093f\u0902\u0926\u0940 \u092e\u0947\u0902 \u0926\u0947\u0902, \u0915\u0947\u0935\u0932 \u0926\u0947\u0935\u0928\u093e\u0917\u0930\u0940 \u092e\u0947\u0902\u0964)" : "";
+    const r = await gemCall(ymDocCtx.parts.concat([{text:clean + note}]), false, ymHistory());
+    chat = chat.filter(function(m){ return m!==tmp; });
+    if(r && r.ok && r.text){ chat.push({role:"ai",text:r.text,engine:"gemini"}); saveAll(); renderChat(); return true; }
+    renderChat(); return false;
+  }catch(e){ chat = chat.filter(function(m){ return m!==tmp; }); renderChat(); return false; }
 }
 /* ---- Phone back button: the wrapper asks this before it closes the app. ---- */
 window.YugBack = function(){
@@ -1398,10 +1475,10 @@ function setCardBody(k){
       +'<div class="flexrow"><a class="ghost" href="mailto:itsdolihemant@gmail.com?subject=YugLife%20OS">'+t("Send an email")+'</a><button class="ghost" type="button" onclick="copyMailAddr()">'+t("Copy email address")+'</button></div>'
       +'<p class="muted" id="mailCopyMsg"></p>';
   }
-  return '<p>'+t("Your data stays on this phone. YugLife OS has no account, no login and no tracker, and your notes, tasks, contacts, calendar, duty, finance and Vault are never sent anywhere.")+'</p>'
-    +'<p>'+t("Two things can leave the phone. General questions you type in the YugMind AI chat go to a free public AI service to be answered. A file goes to Google Gemini only when you pick it in the chat and confirm the message that names the file, using your own key, and Google processes it.")+'</p>'
-    +'<p>'+t("Reminder lines, like a name, an amount, a date or a task, are saved in this app on the phone so a notification can still arrive while the app is closed or after a restart. They are not sent anywhere.")+'</p>'
-    +'<p>'+t("Backups are plain files you make and keep yourself. There are no accounts and no trackers.")+'</p>';
+  return '<p>'+t("Your notes, tasks, contacts, calendar, duty, finance and Vault stay on this phone.")+'</p>'
+    +'<p>'+t("Two things leave it: general questions you type in the YugMind AI chat, and a file you pick and confirm there, which goes to Google Gemini with your own key.")+'</p>'
+    +'<p>'+t("Reminders are saved on the phone so notifications still arrive when the app is closed.")+'</p>'
+    +'<p>'+t("Backups are plain files you keep yourself. There are no accounts and no trackers.")+'</p>';
 }
 function openSetCard(k){
   const m=document.getElementById("setPop"), ttl=document.getElementById("setPopTitle"), body=document.getElementById("setPopBody");
@@ -1425,8 +1502,8 @@ setTimeout(function(){ refreshGemStatus(); }, 0);
 let aiOpenedByCard = false;
 function openToolsHub(){
   /* The app hands any non-app link to the phone's own browser (MainActivity.shouldOverrideUrlLoading). */
-  try{ location.href = "https://github.com/itsdolihemant/YugTools"; }
-  catch(e){ try{ window.open("https://github.com/itsdolihemant/YugTools","_blank"); }catch(x){} }
+  try{ location.href = "https://itsdolihemant.github.io/YugTools/"; }
+  catch(e){ try{ window.open("https://itsdolihemant.github.io/YugTools/","_blank"); }catch(x){} }
 }
 function openAIScreen(){ showView("assistant"); try{ history.pushState({ai:1}, ""); aiOpenedByCard = true; }catch(e){} setTimeout(function(){ const i=document.getElementById("chatIn"); if(i && window.innerWidth>700) i.focus(); }, 80); }
 function closeAIScreen(){ if(aiOpenedByCard){ aiOpenedByCard = false; try{ history.back(); return; }catch(e){} } showView("dashboard"); }

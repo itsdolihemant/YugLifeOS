@@ -111,7 +111,6 @@
     </div>
 
     <div class="trio">
-      <section class="panel"><b>Today's Overview</b> <a href="#" onclick="showView('calendar');return false">View Details →</a><div id="todayOverview"><p class="muted">Nothing planned for today.</p></div></section>
       <section class="panel"><b>Your Goals</b> <a href="#" onclick="showView('finance');return false">View All →</a>
         <div class="ring" id="goalRing"><span id="goalPct">0%</span></div>
         <p style="text-align:center">Financial Goal<br><b id="goalText">₹0 / ₹1,00,000</b><br><small class="muted">Local Save</small></p>
@@ -275,14 +274,13 @@
       <div class="mi"><span>Language</span><select id="ymLang" aria-label="AI reply language"></select></div>
       <div class="mi wrap"><button type="button" id="ymClear">Clear chat</button></div>
       <p id="ymMstat" aria-live="polite"></p>
-      <p class="mnote">General questions are sent to a free cloud AI (Pollinations). News and rate questions also go through web search (Jina Reader and DuckDuckGo). Exact lookups (like spending this month, duty total, contacts) are answered on this phone. For open analysis questions (like why did my spending go up, or suggest a budget) a compact summary of numbers from your tools - totals, categories, counts - is sent to the same cloud AI so it can explain it. Contact names and numbers, note text, PINs, passwords and Vault are never sent. Turn Cloud AI Off and nothing leaves the phone. Do not type private information.</p>
-      <p class="mnote">Chat history is saved only in this browser on this device (no server), encrypted with AES-256-GCM. The key stays in this browser. This protects the stored data, but anyone using this phone with this page open can still read the chat. Use Clear chat to delete it. Clearing browser data also deletes it.</p>
     </div>
     <div class="ymchat" id="chatMode" onclick="var m=document.getElementById('ymMenu');if(m)m.style.display='none'">
       <div id="chatBox"></div>
+      <div id="ymStage" class="ymstage" style="display:none"><span id="ymStageName"></span><button type="button" aria-label="Remove the file" onclick="ymStagedClear()">&#10005;</button></div>
       <form class="ymf" autocomplete="off" onsubmit="sendChat();return false">
-        <input id="ymDocFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif,text/plain" style="display:none" onchange="ymDocPick(this)">
-        <button type="button" class="ymattach" aria-label="Attach a PDF or photo" title="Attach a PDF or photo" onclick="document.getElementById('ymDocFile').click()">📎</button>
+        <input id="ymDocFile" type="file" accept="*/*" style="display:none" onchange="ymDocPick(this)">
+        <button type="button" class="ymattach" aria-label="Attach a file" title="Attach a file" onclick="document.getElementById('ymDocFile').click()">📎</button>
         <input id="chatIn" placeholder="Ask YUGMIND AI..." aria-label="Message">
         <button type="submit">Send</button>
       </form>
