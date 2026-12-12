@@ -42,6 +42,7 @@ function saveAll(){
   try{ YM.saveChat(chat.slice(-50)); }catch(e){} LS.set("yuglife_goal", goal);
   LS.set("yuglife_currency", currency); LS.set("yuglife_theme", theme);
   updateStorageInfo();
+  try{ if(window.YRem) YRem.syncSoon(); }catch(e){}
 }
 function updateStorageInfo(){
   try{ let size = 0; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); size += (k||"").length + (localStorage.getItem(k)||"").length; }
@@ -51,7 +52,7 @@ function setSidebar(on){ const sb=document.getElementById("sidebar"); if(!sb) re
 function toggleSidebar(){ setSidebar(!document.getElementById("sidebar").classList.contains("open")); }
 window.addEventListener("popstate", function(){ const sb=document.getElementById("sidebar"); if(sb && sb.classList.contains("open")){ sb.classList.remove("open"); document.body.classList.remove("menu-open"); const ov=document.getElementById("menuOverlay"); if(ov) ov.classList.remove("show"); } });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") setSidebar(false); });
-function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); }
+function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); try{ if(window.YRem) YRem.sync(true); }catch(e){} }
 function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty();  refreshGemStatus(); updateStorageInfo(); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
 const YM_TOOL_NAMES={"worktime-pro":"WorkTime Pro","yugpdf":"YugPDF","yug-finance-manager":"Yug Finance Manager","roman-devanagari":"Roman-Devanagari","qr-pro":"QR Pro","yugkhata":"YugKhata","finance":"Yug Finance Manager","empty-diary":"Empty Diary","yug-calculator":"Yug Calculator"};
 const YM_TOOL_LOCAL={"../worktime-pro/":"tools/worktime-pro.html","../yug-finance-manager/":"tools/finance/index.html"};
@@ -158,8 +159,23 @@ function addDuty(){
 // Notes / Calendar / Tasks / Contacts
 function renderNotes(){ const el=document.getElementById("notesList"); if(el) el.innerHTML = notes.slice().reverse().map(n=>"<div class='row'><span>"+esc(n.text)+"</span><span class='tagchip'>"+esc((n.tags||[]).join(", "))+"</span></div>").join("") || "<p class='muted'>"+esc(t("No notes yet."))+"</p>"; }
 function addNote(){ try{ const n=C.validateNote({id:uid(),text:document.getElementById("noteText").value,tags:String(document.getElementById("noteTags").value||"").split(",").map(s=>s.trim()).filter(Boolean)}); notes.push(n); saveAll(); renderNotes(); }catch(e){ alert(t(e.message)); } }
-function renderCalendar(){ const el=document.getElementById("calList"); if(el) el.innerHTML = cals.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(c=>"<div class='row'><span>"+esc(c.date)+"</span><span>"+esc(c.text)+"</span></div>").join("") || "<p class='muted'>"+esc(t("No events yet."))+"</p>"; }
-function addCal(){ try{ const c=C.validateEvent({id:uid(),date:document.getElementById("calDate").value,text:document.getElementById("calText").value}); cals.push(c); saveAll(); renderCalendar(); renderDashboard(); }catch(e){ alert(t(e.message)); } }
+function renderCalendar(){ const el=document.getElementById("calList"); if(!el) return; const rows = cals.slice().sort((a,b)=>String(String(a.date)+(a.time||"")).localeCompare(String(String(b.date)+(b.time||"")))).map(c=>"<div class='row'><span>"+esc(c.date)+(c.time?" "+esc(c.time):"")+"</span><span>"+esc(c.text)+(c.out?" \u00b7 "+esc(t("Going out")):"")+"</span><button class='ghost' onclick="+(String.fromCharCode(39))+"delCal(&quot;"+esc(c.id)+"&quot;)"+(String.fromCharCode(39))+">"+esc(t("Delete"))+"</button></div>").join(""); el.innerHTML = rows || "<p class='muted'>"+esc(t("No events yet."))+"</p>"; }
+function delCal(id){ cals = cals.filter(c=>c.id!==id); saveAll(); renderCalendar(); renderDashboard(); try{ if(window.YRem) YRem.sync(true); }catch(e){} }
+function addCal(){ try{
+  const timeEl = document.getElementById("calTime");
+  const outEl = document.getElementById("calOut");
+  const leadEl = document.getElementById("calLead");
+  const time = timeEl ? (timeEl.value || "") : "";
+  const out = !!(outEl && outEl.checked);
+  let lead = Number(leadEl && leadEl.value) || 0;
+  if (lead && (lead < 5 || lead > 240)) throw new Error("Remind me before must be between 5 and 240 minutes.");
+  if (out && !time) throw new Error("Set a time so I can remind you before you leave.");
+  const c=C.validateEvent({id:uid(),date:document.getElementById("calDate").value,text:document.getElementById("calText").value});
+  c.time = time; if(out) c.out = true; if(lead) c.lead = lead;
+  cals.push(c); saveAll(); renderCalendar(); renderDashboard();
+  const msg = document.getElementById("calMsg"); if(msg) msg.textContent = t("Reminder saved. It will notify you even if the app is closed.");
+  try{ if(window.YRem) YRem.sync(true); }catch(e){}
+}catch(e){ alert(t(e.message)); } }
 function renderTasks(){ const el=document.getElementById("tasksList"); if(el) el.innerHTML = tasks.slice().reverse().map(t=>"<div class='row'><input type='checkbox' "+(t.done?"checked":"")+" onchange='toggleTask(\""+t.id+"\")'><span>"+esc(t.text)+"</span><span class='tagchip'>"+esc(t.priority)+"</span><span class='muted'>"+esc(t.due||"")+"</span></div>").join("") || "<p class='muted'>"+esc(t("No tasks yet."))+"</p>"; }
 function toggleTask(id){ tasks = tasks.map(t=>t.id===id?Object.assign({},t,{done:!t.done}):t); saveAll(); renderTasks(); renderDashboard(); }
 function addTask(){ try{ const nt=C.validateTask({id:uid(),text:document.getElementById("taskText").value,due:document.getElementById("taskDue").value||"",priority:document.getElementById("taskPri").value}); tasks.push(nt); saveAll(); renderTasks(); renderDashboard(); }catch(e){ alert(t(e.message)); } }
@@ -205,6 +221,7 @@ function runSearch(){
 function renderNotifs(){
   const list = C.buildNotifications({ tasks, events: cals, meds: health.map(h=>({name:h.med,reminderDay:h.date})) }, { today: todayISO(), t: t });
   const el = document.getElementById("notifList"); if(el) el.innerHTML = list.map(n=>"<div class='row'><span class='tagchip'>"+esc(t(n.type))+"</span><span>"+esc(n.text)+"</span><span class='muted'>"+esc(n.date)+"</span></div>").join("") || "<p class='muted'>"+esc(t("No notifications right now."))+"</p>";
+  try{ if(window.YRem) YRem.render(); }catch(e){}
 }
 // Scan
 async function scanQR(){
@@ -257,6 +274,8 @@ async function fmRefreshCache(){
       const raw = localStorage.getItem(FM_ENC_KEY);
       if(raw){ const p = JSON.parse(raw); if(p && p.ciphertext) fmPayload = p; }
       const data = await fmReadData(); fmCachedTxs = C.adaptFinanceDb(data).txs; fmState.err = "";
+      window.__yremFinData = data;
+      try{ if(window.YRem) YRem.syncSoon(); }catch(e){}
     }catch(e){ fmDEK = null; fmPayload = null; fmCachedTxs = []; try{ sessionStorage.removeItem("yuglife_fmk"); }catch(x){} fmState.err = "relock"; }
   } else fmCachedTxs = [];
 }
@@ -270,7 +289,7 @@ async function fmRestore(){
     await fmRefreshCache();
   }catch(e){ fmDEK = null; try{ sessionStorage.removeItem("yuglife_fmk"); }catch(x){} }
 }
-function fmLock(){ fmDEK = null; fmPayload = null; fmCachedTxs = []; try{ sessionStorage.removeItem("yuglife_fmk"); }catch(e){} syncTools(false); }
+function fmLock(){ fmDEK = null; fmPayload = null; fmCachedTxs = []; window.__yremFinData = null; try{ sessionStorage.removeItem("yuglife_fmk"); }catch(e){} syncTools(false); try{ if(window.YRem) YRem.syncSoon(); }catch(e){} }
 function activeViewId(){ const v = document.querySelector(".view.active"); return v ? v.id.replace("view-","") : "dashboard"; }
 async function syncTools(reread){
   try{ if(reread!==false) await fmRefreshCache(); }catch(e){}
@@ -1003,7 +1022,7 @@ function saveGoalUI(){ goal = Number(document.getElementById("goalInput").value)
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
 /* ---- One complete backup: every tool's own store, vault always excluded ---- */
-const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.9.0";
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.10.0";
 const YM_BK_NEVER=[/^yg_vault/, /^yugmind_gemini_key/, /^yugmind_gemini_model/, /^yuglife_fmk$/];
 function ymBkSkipped(k){ return YM_BK_NEVER.some(function(r){ return r.test(String(k||"")); }); }
 function ymBkToolOf(k){
@@ -1092,7 +1111,8 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
     try{ localStorage.removeItem("yuglife_chat"); }catch(e){} if(a!==null) YM.saveChat(chat); renderChat(); }).catch(function(){ try{ localStorage.removeItem("yuglife_chat"); }catch(e){} });
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
-const APP_VER="2.9.0";
+try{ if(window.YRem) YRem.init(); }catch(e){}
+const APP_VER="2.10.0";
 function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{

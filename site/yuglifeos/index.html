@@ -168,7 +168,7 @@
   <!-- CALENDAR -->
   <section id="view-calendar" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugCalendar</h2>
-    <section class="panel"><label>Date <input id="calDate" type="date"></label><label>Reminder <input id="calText" placeholder="Dentist, bill due..."></label><button class="primary" onclick="addCal()">Add Reminder</button></section>
+    <section class="panel"><label>Date <input id="calDate" type="date"></label><label>Time (optional) <input id="calTime" type="time"></label><label>Reminder <input id="calText" placeholder="Dentist, bill due..."></label><label><input type="checkbox" id="calOut"> I have to go out or travel (tell me before I leave)</label><label>Remind me before (minutes) <input id="calLead" type="number" min="5" max="240" placeholder="30" inputmode="numeric"></label><button class="primary" onclick="addCal()">Add Reminder</button><p class="muted" id="calMsg"></p><p class="muted">Reminders are real phone notifications: they arrive even when the app is closed and after a phone restart.</p></section>
     <section class="panel"><div id="calList"></div></section>
   </div></section>
 
@@ -240,6 +240,7 @@
   <!-- NOTIFICATIONS -->
   <section id="view-notifications" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Notification Center</h2>
+    <section class="panel"><h3>🔔 Upcoming phone reminders</h3><div id="remUpcoming"></div></section>
     <section class="panel"><div id="notifList"></div></section>
   </div></section>
 
@@ -254,6 +255,7 @@
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Settings</h2>
     <section class="panel"><h3>🤖 Gemini (optional: PDF/photo reading only)</h3><p class="muted">Create a free key at aistudio.google.com and paste it here. The key stays in your browser's storage (not on any server). Note: this storage is shared with the other YugLife OS tools on this sitee, so a browser extension or any script on this site could read it. The key is never included in this app's export or backup. On a shared phone or PC, choose "this tab only" and press "Remove key" when you are done. The other tools do not read the key (their code was checked). Finance, duty, vault and notes commands are never sent to Gemini; they always run on this device. Only files you choose to explain are sent to Google Gemini when you use a key. General chat uses YugMind AI instead.</p><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><label><input type="checkbox" id="gemSessChk"> Keep the key for this tab only (closing the tab removes it; safer)</label><label>Model <select id="gemModelSel" onchange="pickGemModel(this.value)"><option value="auto">Automatic (recommended)</option><option value="gemini-2.5-flash">gemini-2.5-flash</option><option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option><option value="gemini-flash-latest">gemini-flash-latest</option><option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option><option value="gemini-3-flash-preview">gemini-3-flash-preview</option></select></label><label>Model name (advanced, leave empty for automatic) <input id="gemModelIn" placeholder="auto"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="testGem()">Test</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
     <section class="panel"><h3>📎 Explain a PDF / photo</h3><p class="muted">After you choose a file, I will ask whether to send it. It goes to Gemini only if you say yes.</p><input id="docFile" type="file" accept="application/pdf,image/*,text/plain"><label>Question (optional) <input id="docQ" placeholder="e.g. what is the total in this?"></label><button class="primary" onclick="analyzeDocPick()">Explain</button><p id="docOut" style="white-space:pre-wrap"></p></section>
+    <section class="panel"><h3>🔔 Notifications &amp; Reminders</h3><p class="muted">Schedules, tasks, money you lent or borrowed and EMIs become real phone notifications. They arrive even when the app is closed and after a phone restart, and they use the language you picked below.</p><div id="remStatus"></div><label><input type="checkbox" id="remEnabled" onchange="YRem.setEnabled(this.checked)"> Reminders on</label><label>Remind me before I have to go out (minutes) <input id="remLead" type="number" min="5" max="240" inputmode="numeric" onchange="YRem.setLead(this.value)"></label><div class="flexrow"><button class="primary" onclick="YRem.requestPerms()">Allow notifications</button><button class="ghost" onclick="YRem.test(10)">Send test notification</button><button class="ghost" onclick="YRem.sync(true)">Refresh reminders</button></div><p class="muted" id="remNext"></p></section>
     <section class="panel"><label>Language <select id="setLang" onchange="setLang(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
   </div></section>
 
@@ -343,5 +345,6 @@
 <script src="i18n.js"></script>
 <script src="yugmind-cloud.js"></script>
 <script src="app.js"></script>
+<script src="reminders.js"></script>
 </body>
 </html>
