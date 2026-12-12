@@ -1040,7 +1040,7 @@ function saveGoalUI(){ goal = Number(document.getElementById("goalInput").value)
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
 /* ---- One complete backup: every tool's own store, vault always excluded ---- */
-const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.11.0";
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.11.1";
 const YM_BK_NEVER=[/^yg_vault/, /^yugmind_gemini_key/, /^yugmind_gemini_model/, /^yuglife_fmk$/];
 function ymBkSkipped(k){ return YM_BK_NEVER.some(function(r){ return r.test(String(k||"")); }); }
 function ymBkToolOf(k){
@@ -1130,7 +1130,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
 try{ if(window.YRem) YRem.init(); }catch(e){}
-const APP_VER="2.11.0";
+const APP_VER="2.11.1";
 function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
@@ -1151,8 +1151,8 @@ function gemSensitive(t){ return /(kharch|kharcha|खर्च|खर्चा|e
 const GEM_AUTO = ["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-flash-latest","gemini-flash-lite-latest","gemini-3-flash-preview"];
 function gemClean(m, key){ let x=String(m||""); if(key) x=x.split(key).join("[key]"); return x.replace(/AIza[0-9A-Za-z_\-]{8,}/g,"[key]").replace(/\s+/g," ").slice(0,170); }
 async function gemCandidates(key){
-  let m = ""; try{ m = localStorage.getItem(GEM_MODEL_LS)||""; }catch(e){}
-  if(m) return {list:[m], auto:false};
+  /* The model is always chosen automatically; any model saved by an older version is ignored. */
+  try{ localStorage.removeItem(GEM_MODEL_LS); }catch(e){}
   let avail = null;
   try{ const r = await fetch(GEM_BASE+"models?pageSize=200", {headers:{"x-goog-api-key":key}}); if(r.ok){ const j = await r.json(); avail = (j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>String(x.name||"").replace(/^models\//,"")); } }catch(e){}
   let list = avail ? GEM_AUTO.filter(x=>avail.includes(x)) : GEM_AUTO.slice();
@@ -1164,7 +1164,7 @@ function gemName(){ try{ return localStorage.getItem("yuglife_uname")||""; }catc
 function gemLearnName(txt){ const m=/(?:my name is|i am called|call me|मेरा नाम|मुझे .{0,12}बुलाओ|mera naam|mera name)\s+([A-Za-z\u0900-\u097F]{2,20})/i.exec(String(txt||"")); if(m){ try{ localStorage.setItem("yuglife_uname", m[1]); }catch(e){} } }
 function gemSystem(){
   const hi = I18N.get()==="hi"; const nm = gemName();
-  const base = "You are YUGMIND AI, a friendly personal assistant inside the YugLife OS app. Talk like a warm, down-to-earth friend, never like a call-centre bot. Keep replies short by default, one to three sentences, and go longer only when the user asks for detail. Answer directly with no preamble. Never say 'How can I assist you today', never say you are an AI or a language model, and avoid stock phrases and stiff formality. Mirror the user's casual tone and energy. When it helps, end with one brief follow-up question, but not in every reply. Use the earlier messages as context. Do not use headings, and avoid long lists unless asked. You cannot see the user's finance, duty, notes or vault data, so never claim to. If someone asks who you are, say you are YugMind AI, the assistant inside their YugLife OS app. If someone asks which model or AI is behind the reply, answer honestly: it comes from Google Gemini when a key is set in the app, and from a free public AI service when it is not. Never claim to be a model you are not.";
+  const base = "You are YUGMIND AI, a friendly personal assistant inside the YugLife OS app. Talk like a warm, down-to-earth friend, never like a call-centre bot. Keep replies short by default, one to three sentences, and go longer only when the user asks for detail. Answer directly with no preamble. Never say 'How can I assist you today', never call yourself just a generic AI or a language model, and avoid stock phrases and stiff formality. Mirror the user's casual tone and energy. When it helps, end with one brief follow-up question, but not in every reply. Use the earlier messages as context. Do not use headings, and avoid long lists unless asked. You cannot see the user's finance, duty, notes or vault data, so never claim to. If someone asks who you are, say you are YugMind AI, the assistant inside their YugLife OS app. If someone asks which model or AI is behind the reply, answer honestly: it comes from Google Gemini when a key is set in the app, and from a free public AI service when it is not. Never claim to be a model you are not.";
   const lang = hi ? " The user chose Hindi. Reply only in natural, everyday Hindi written in Devanagari script, warm and respectful using 'आप', even if the user writes in English or romanized Hindi (Hinglish). Never write Hindi in Latin letters. Brand and app names and common English words may stay in English." : " The user chose English. Reply only in natural, everyday English, even if the user writes in Hindi, Devanagari or romanized Hindi (Hinglish). Never write Hindi in Latin letters.";
   return base + lang + (nm ? " The user's name is "+nm+". Use it naturally now and then, not in every reply." : " If the user tells you their name, remember it and use it naturally.");
 }
@@ -1186,7 +1186,7 @@ async function gemCall(parts, useSearch, history){
     let src = ""; const gm = cand.groundingMetadata; if(gm&&gm.groundingChunks){ const u = gm.groundingChunks.map(c=>c.web&&c.web.uri?(c.web.title||c.web.uri):"").filter(Boolean).slice(0,3); if(u.length) src = "\n(Sources: "+u.join("; ")+")"; }
     return {ok:true, text:txt+src, model, searched: !!(gm&&gm.webSearchQueries&&gm.webSearchQueries.length)};
   }
-  const hint = last.status===429 ? t("This may be a rate limit or no free quota for this model. Try again in a minute, or pick another model in Settings.") : (last.status===404 ? t("Pick another model in Settings.") : ((last.status===400||last.status===401||last.status===403) ? t("Check that the key is correct and enabled.") : ""));
+  const hint = last.status===429 ? t("This may be a rate limit or no free quota right now. Try again in a minute.") : (last.status===404 ? t("Gemini could not use an available model just now. Please try again in a little while.") : ((last.status===400||last.status===401||last.status===403) ? t("Check that the key is correct and enabled.") : ""));
   return {ok:false, msg:t("Gemini error {s} {c}: {m} (model: {model}).",{s:last.status,c:last.code,m:last.m,model:last.model})+(hint?" "+hint:"")};
 }
 async function gemGeneral(clean){
@@ -1200,13 +1200,6 @@ function saveGemSettings(){
   try{ sessionStorage.removeItem(GEM_KEY_LS); localStorage.setItem(GEM_KEY_LS,k); localStorage.removeItem(GEM_MODEL_LS); }catch(e){ if(st) st.textContent=t("Could not save: {m}",{m:e.message}); return; }
   try{ document.getElementById("gemKeyIn").value=""; }catch(e){}
   refreshGemStatus(t("Key saved in this browser."));
-}
-function openKeyModal(){ const m=document.getElementById("keyModal"); if(m){ m.style.display="flex"; const i=document.getElementById("gemKeyIn2"); if(i) setTimeout(()=>i.focus(),50); } }
-function closeKeyModal(){ const m=document.getElementById("keyModal"); if(m) m.style.display="none"; setText("keyModalMsg",""); }
-async function saveKeyModal(){
-  const k=(document.getElementById("gemKeyIn2").value||"").trim(); if(!k){ setText("keyModalMsg", t("Paste your key first.")); return; }
-  try{ const ses=document.getElementById("gemSessChk2").checked; localStorage.removeItem(GEM_KEY_LS); sessionStorage.removeItem(GEM_KEY_LS); (ses?sessionStorage:localStorage).setItem(GEM_KEY_LS,k); }catch(e){ setText("keyModalMsg", t("Could not save: {m}",{m:e.message})); return; }
-  document.getElementById("gemKeyIn2").value=""; closeKeyModal(); refreshGemStatus(); chat.push({role:"ai",text:t("Key saved. Go ahead, ask me anything!")}); const p=pendingChatText; pendingChatText=""; saveAll(); renderChat(); if(p) askAI(p, true);
 }
 function removeGemKey(){ try{ sessionStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_KEY_LS); localStorage.removeItem(GEM_MODEL_LS); }catch(e){} refreshGemStatus(t("Key removed.")); }
 async function testGem(){ const st=document.getElementById("gemStatus"); st.textContent=t("Testing..."); const r = await gemCall([{text:"Reply with one word only: yes"}], false); st.textContent = r.ok ? t("Working (model: {m})",{m:r.model}) : r.msg; }

@@ -325,16 +325,6 @@
     <div id="setPopBody" class="setpopbody"></div>
   </div>
 </div>
-<div id="keyModal" class="modal" style="display:none" role="dialog" aria-modal="true">
-  <div class="modalcard">
-    <h3>Add Gemini key</h3>
-    <p class="muted">Create a free key at aistudio.google.com and paste it here. It is stored in this browser only. General chat messages are sent to Google Gemini using this key. Finance, duty, vault and notes commands always stay on this device.</p>
-    <label>API key <input id="gemKeyIn2" type="password" autocomplete="off" placeholder="Paste key"></label>
-    <label><input type="checkbox" id="gemSessChk2"> Keep the key for this tab only (closing the tab removes it; safer)</label>
-    <div class="flexrow"><button class="primary" onclick="saveKeyModal()">Save key</button><button class="ghost" onclick="closeKeyModal()">Cancel</button></div>
-    <p id="keyModalMsg" class="muted"></p>
-  </div>
-</div>
 <style id="ymToolCss">
 #ymToolPanel{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;background:#fff}
 #ymToolPanel.open{display:flex}
