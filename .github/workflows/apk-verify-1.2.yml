@@ -10,7 +10,7 @@ on:
       release_tag:
         description: "Release tag in this repo to attach the screenshots to"
         required: false
-        default: "verify-1.2-help2"
+        default: "verify-1.2-help3"
 
 permissions:
   contents: write
@@ -63,7 +63,8 @@ jobs:
           say SETTINGS, FOUND BY ITS TEXT IN THE DRAWER
           startapp
           shot 1-dashboard
-          adb shell input tap 27 54; sleep 2
+          DASH_MD5=$(md5sum out/1-dashboard | cut -d" " -f1)
+          note "dashboard md5 $DASH_MD5"
           SET_Y=$(python3 - "$APK" <<'PY'
           import sys, zipfile, re
           try:
@@ -82,9 +83,28 @@ jobs:
           PY
           )
           note "drawer items from the app: $(cat /tmp/drawer.txt 2>/dev/null)"
-          note "Settings found by text at y=${SET_Y:-none}"
-          if [ -n "${SET_Y:-}" ]; then adb shell input tap 120 "$SET_Y"; fi
-          sleep 3
+          note "Settings found by its text at y=${SET_Y:-none}"
+          try_settings(){
+            local y="$1"
+            adb shell am force-stop "$PKG" >/dev/null 2>&1
+            adb shell am start -n "$PKG/.SplashActivity" >/dev/null 2>&1; sleep 11
+            adb shell input tap 27 54; sleep 2
+            adb shell input tap 120 "$y"; sleep 3
+            adb exec-out screencap -p > "/tmp/try-$y.png"
+            local m; m=$(md5sum "/tmp/try-$y.png" | cut -d" " -f1)
+            note "tap y=$y screenshot md5 $m"
+            [ "$m" != "$DASH_MD5" ] && return 0 || return 1
+          }
+          GOT=0
+          if [ -n "${SET_Y:-}" ]; then
+            if try_settings "$SET_Y"; then GOT=1; note "Settings opened at y=$SET_Y"; cp "/tmp/try-$SET_Y.png" out/2-settings; else note "y=$SET_Y stayed on the dashboard, trying nearby"; fi
+          fi
+          if [ "$GOT" = "0" ]; then
+            for y in 486 502 518 534 470 550; do
+              if try_settings "$y"; then GOT=1; note "Settings opened at y=$y"; cp "/tmp/try-$y.png" out/2-settings; break; fi
+            done
+          fi
+          note "settings screen found: $GOT"
           shot 2-settings
 
           say BACK FROM SETTINGS
