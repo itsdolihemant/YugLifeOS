@@ -1,0 +1,177 @@
+name: Verify 1.2 chat attach and back button
+
+# Installs a YugLife OS APK on an Android 14 emulator and checks the 1.2 changes:
+# a photo attached inside the YugMind AI chat, the six Settings cards, and the back button.
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "APK to test (release asset URL)"
+        required: true
+        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.2/yuglifeos-1.2.apk"
+      release_tag:
+        description: "Release tag in this repo to attach the screenshots to"
+        required: false
+        default: "verify-1.2"
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the APK under test
+        run: |
+          curl -sSL --fail -o "$RUNNER_TEMP/app.apk" "${{ inputs.apk_url }}"
+          ls -l "$RUNNER_TEMP/app.apk"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the 1.2 checks on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -gpu swiftshader_indirect
+          script: |
+            #!/usr/bin/env bash
+            # Checks the two 1.2 changes on an emulator: attach a photo in the chat, and the phone back button.
+            APK="${1:-$RUNNER_TEMP/app.apk}"
+            PKG=in.yugtools.yuglifeos
+            mkdir -p out
+            SUM=out/summary.txt
+            : > "$SUM"
+            say(){ echo "" | tee -a "$SUM"; echo "===== $* =====" | tee -a "$SUM"; }
+            note(){ echo "$*" | tee -a "$SUM"; }
+            shot(){ adb exec-out screencap -p > "out/$1"; note "screenshot $1"; }
+            focus(){ adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | sed 's/^ *//' | tee -a "$SUM"; }
+            pidof_app(){ adb shell pidof "$PKG" 2>/dev/null | tr -d '\r'; }
+
+            tapText(){
+              local needle="$1"
+              for n in 1 2 3 4 5; do
+                adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+                adb shell cat /sdcard/ui.xml 2>/dev/null > /tmp/ui.xml
+                local xy
+                xy=$(python3 - "$needle" <<'PY'
+            import re,sys
+            needle=sys.argv[1].lower()
+            try: xml=open('/tmp/ui.xml',encoding='utf-8',errors='replace').read()
+            except Exception: print(''); raise SystemExit
+            for m in re.finditer(r'<node[^>]*>', xml):
+                tag=m.group(0)
+                t=re.search(r'text="([^"]*)"',tag); d=re.search(r'content-desc="([^"]*)"',tag)
+                b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',tag)
+                if not b: continue
+                label=((t.group(1) if t else '')+' '+(d.group(1) if d else '')).strip()
+                if needle in label.lower():
+                    x1,y1,x2,y2=map(int,b.groups())
+                    if x2>x1 and y2>y1:
+                        print(f"{(x1+x2)//2} {(y1+y2)//2}"); raise SystemExit
+            print('')
+            PY
+            )
+                if [ -n "$xy" ]; then note "tap \"$needle\" at $xy"; adb shell input tap $xy; sleep 2; return 0; fi
+                sleep 2
+              done
+              note "COULD NOT FIND \"$needle\" on screen"
+              adb shell cat /sdcard/ui.xml 2>/dev/null | head -c 1200 >> "$SUM"
+              return 1
+            }
+            back(){ note "-- pressing BACK"; adb shell input keyevent KEYCODE_BACK; sleep 2; }
+
+            say "install"
+            adb install -r "$APK" >> "$SUM" 2>&1 || { note "INSTALL FAILED"; exit 1; }
+            adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >> "$SUM" 2>&1
+
+            say "test photo on the phone"
+            python3 - <<'PY'
+            import base64
+            png=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+            open('/tmp/yugtest.png','wb').write(png)
+            PY
+            adb push /tmp/yugtest.png /sdcard/Pictures/yugtest.png >> "$SUM" 2>&1
+            adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/yugtest.png >> "$SUM" 2>&1
+
+            say "BACK ON THE DASHBOARD MUST CLOSE THE APP"
+            adb shell am start -n "$PKG/.SplashActivity" >> "$SUM" 2>&1
+            sleep 12
+            shot 1-dashboard.png
+            back; back
+            sleep 2
+            note "process after back at dashboard: $(pidof_app || echo GONE)"
+            focus
+
+            say "BACK FROM SETTINGS"
+            adb shell am start -n "$PKG/.SplashActivity" >> "$SUM" 2>&1
+            sleep 12
+            tapText "☰"
+            sleep 1
+            tapText "Settings"
+            sleep 2
+            shot 2-settings.png
+            back
+            shot 3-back-from-settings.png
+            note "process after back from Settings: $(pidof_app || echo GONE)"
+
+            say "BACK FROM THE CHAT"
+            tapText "☰"
+            sleep 1
+            tapText "YugMind AI"
+            sleep 2
+            shot 4-chat.png
+            back
+            shot 5-back-from-chat.png
+            note "process after back from chat: $(pidof_app || echo GONE)"
+
+            say "BACK FROM A TOOL"
+            tapText "☰"
+            sleep 1
+            tapText "Calendar"
+            sleep 2
+            shot 6-calendar.png
+            back
+            shot 7-back-from-calendar.png
+            note "process after back from calendar: $(pidof_app || echo GONE)"
+
+            say "ATTACH WITH NO KEY"
+            tapText "☰"
+            sleep 1
+            tapText "YugMind AI"
+            sleep 2
+            tapText "Attach a PDF or photo"
+            sleep 3
+            shot 8-file-picker.png
+            tapText "yugtest"
+            sleep 3
+            shot 9-attach-no-key.png
+
+            say "done"
+            ls -l out/ >> "$SUM" 2>&1
+            cat "$SUM"
+      - name: Keep the screenshots as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-1-2
+          path: out/*
+          if-no-files-found: warn
+      - name: Publish the screenshots on a release
+        if: always() && inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --title "YugLife OS 1.2 verification" \
+              --notes "Screenshots from the emulator run: the chat attach flow, the six Settings cards, and the back button."
+          fi
