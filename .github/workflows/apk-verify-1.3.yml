@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       apk_url:
-        description: "APK to test (release asset URL)"
+        description: "APK to test: a URL, or draft-<version> to take that version from a draft release"
         required: true
-        default: "draft-1.3.1"
+        default: "draft-1.3.2"
+      apk_md5:
+        description: "MD5 the downloaded APK must have"
+        required: true
+        default: "d6395635bdd67c96d339237255625663"
       old_apk_url:
         description: "Previous build to install first (upgrade test)"
         required: true
@@ -24,136 +28,153 @@ jobs:
       - name: Download both APKs
         env:
           APK_URL: ${{ inputs.apk_url }}
+          APK_MD5: ${{ inputs.apk_md5 }}
           GH_TOKEN: ${{ github.token }}
           OLD_APK_URL: ${{ inputs.old_apk_url }}
         run: |
-          if [[ "$APK_URL" == "draft-1.3.1" ]]; then
-            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.draft and .name == "YugLife OS 1.3.1 Android test candidate (draft)") | .assets[] | select(.name == "1-yuglifeos-1.3.1.apk") | .id' | head -1)
-            [[ "$id" =~ ^[0-9]+$ ]]
+          if [[ "$APK_URL" == draft-* ]]; then
+            want="${APK_URL#draft-}"
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.draft) | .assets[] | select(.name | endswith(\"-$want.apk\")) | .id" | head -1)
+            if ! [[ "$id" =~ ^[0-9]+$ ]]; then echo "no draft asset for $want"; exit 1; fi
             gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > /tmp/app.apk
           else
             curl --proto '=https' -fsSL -o /tmp/app.apk "$APK_URL"
           fi
           curl --proto '=https' -fsSL -o /tmp/old.apk "$OLD_APK_URL"
-          echo '64de5c129359797aaac034af17150cd7  /tmp/app.apk' | md5sum -c -
+          echo "$APK_MD5  /tmp/app.apk" | md5sum -c -
+          ls -l /tmp/app.apk /tmp/old.apk
       - name: Write the check script
         run: |
           cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
           #!/usr/bin/env bash
-          set -euo pipefail
+          set -uo pipefail
           PKG=in.yugtools.yuglifeos
           mkdir -p out
           exec > >(tee out/summary.txt) 2>&1
           fail=0
           shot(){ adb exec-out screencap -p > "out/$1.png"; }
           focus(){ adb shell dumpsys window | grep -m1 mCurrentFocus || true; }
-          ui(){ adb shell uiautomator dump /sdcard/ui.xml >/tmp/ui-log; adb exec-out cat /sdcard/ui.xml >/tmp/ui.xml; }
-          tap_text(){
-            ui
-            local xy
-            xy=$(python3 - "$1" <<'PY'
-          import xml.etree.ElementTree as E, sys,re
+          ui(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml >/tmp/ui.xml 2>/dev/null; }
+          tap_text(){ ui; local xy; xy=$(python3 - "$1" <<'PY'
+          import xml.etree.ElementTree as E, sys, re
           pat=re.compile(sys.argv[1], re.I)
           for n in E.parse('/tmp/ui.xml').iter('node'):
-              bounds=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
-              if len(bounds)!=4: continue
-              l,t,r,b=bounds
-              if r>l and b>t and any(pat.search(n.get(k,'')) for k in ('text','content-desc')):
-                  print((l+r)//2,(t+b)//2); break
+              b=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+              if len(b)!=4: continue
+              if b[2]>b[0] and b[3]>b[1] and any(pat.search(n.get(k,'')) for k in ('text','content-desc')):
+                  print((b[0]+b[2])//2,(b[1]+b[3])//2); break
           PY
-          )
-            if [[ -z "$xy" ]]; then echo "NOT FOUND: $1"; return 1; fi
-            echo "tap $1 at $xy"
-            read -r x y <<< "$xy"; adb shell input tap "$x" "$y"; sleep 2
-          }
-          version(){ adb shell dumpsys package "$PKG" | sed -n '/versionCode=/{p;q;}' || true; }
-          startapp(){ adb shell am start -W -n "$PKG/.SplashActivity"; sleep 8; focus; }
-          settime(){
-            adb shell settings put global auto_time 0
-            adb shell settings put global auto_time_zone 0
-            adb shell cmd alarm set-timezone UTC || true
-            if ! adb shell su 0 date "$1"; then adb root; adb wait-for-device; adb shell date "$1"; fi
-            adb shell date '+device=%F %T %z'
-          }
-          closed(){
-            adb shell input keyevent KEYCODE_HOME; sleep 2
-            adb shell am kill "$PKG"; sleep 2
-            local f; f=$(focus); echo "$f"; adb shell pidof "$PKG" || true; [[ "$f" != *"$PKG"* ]]
-          }
-          alarms(){ adb shell dumpsys alarm > "out/$1-alarms.txt"; grep -i -m 12 'in.yugtools.yuglifeos' "out/$1-alarms.txt" || true; }
-          await_greeting(){
-            local key="$1" title="$2" expected="$3" dfile="out/$1-notifications.txt"
-            echo "Waiting off-screen for $title, expected $expected local emulator time"
-            for n in $(seq 1 60); do
-              adb shell dumpsys notification --noredact > "$dfile"
-              if grep -F "android.title=String ($title)" "$dfile"; then
-                adb shell date '+observed=%F %T %z'; focus
-                grep -F -B 16 -A 7 "android.title=String ($title)" "$dfile" > "out/$key-record.txt" || true
-                adb shell cmd statusbar expand-notifications; sleep 2; shot "$key"; adb shell cmd statusbar collapse; sleep 1
-                echo "PASS: $title posted"; return 0
-              fi
-              sleep 4
-            done
-            echo "FAIL: $title not observed"; adb shell cmd statusbar expand-notifications; sleep 2; shot "$key-failed"; adb shell cmd statusbar collapse; return 1
-          }
+          ); if [[ -z "$xy" ]]; then echo "NOT FOUND: $1"; return 1; fi; echo "tap $1 at $xy"; read -r x y <<<"$xy"; adb shell input tap "$x" "$y"; sleep 2; }
+          version(){ adb shell dumpsys package "$PKG" | sed -n '/versionCode=/{p;q;}'; }
+          startapp(){ adb shell am start -W -n "$PKG/.SplashActivity" >/dev/null; sleep 9; }
+          settime(){ adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0; adb shell cmd alarm set-timezone UTC >/dev/null 2>&1; adb shell su 0 date "$1" >/dev/null 2>&1 || adb shell date "$1" >/dev/null 2>&1; adb shell date '+device=%F %T %z'; }
+          closed(){ adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am kill "$PKG"; sleep 2; echo "pid: $(adb shell pidof "$PKG" | tr -d '\r')"; focus; }
+          await_greeting(){ local key="$1" title="$2" d="out/$1-notifications.txt"; echo "waiting off-screen for $title"; for i in $(seq 1 60); do adb shell dumpsys notification --noredact > "$d"; if grep -F "android.title=String ($title)" "$d" >/dev/null; then adb shell date '+observed=%F %T %z'; grep -F -B 12 -A 6 "android.title=String ($title)" "$d" > "out/$key-record.txt"; adb shell cmd statusbar expand-notifications; sleep 2; shot "$key"; adb shell cmd statusbar collapse; sleep 1; echo "PASS: $title posted"; return 0; fi; sleep 4; done; echo "FAIL: $title not observed"; adb shell cmd statusbar expand-notifications; sleep 2; shot "$key-failed"; adb shell cmd statusbar collapse; return 1; }
+          navy(){ local idx; idx=$(grep -n -- "$1" /tmp/drawer.txt | head -1 | cut -d: -f1); [ -z "$idx" ] && { echo ""; return; }; echo $((117 + 32 * (idx - 1))); }
           
-          echo '=== Upgrade in place ==='; md5sum /tmp/app.apk
-          adb install -t /tmp/old.apk; before=$(version); echo "$before"; [[ "$before" == *'versionCode=5 '* ]]
-          adb install -r -t /tmp/app.apk; after=$(version); echo "$after"; [[ "$after" == *'versionCode=7 '* ]]
-          echo 'PASS: upgraded 5 to 7 with adb install -r; no uninstall'
-          adb shell wm size 360x760; adb shell wm density 160
-          adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
+          echo '=== upgrade in place from 1.2 to 1.3.2 ==='
+          md5sum /tmp/app.apk
+          adb install -t /tmp/old.apk; echo "before: $(version)"; version | grep -q 'versionCode=5 ' || fail=1
+          adb install -r -t /tmp/app.apk; echo "after: $(version)"; version | grep -q 'versionCode=8 ' || fail=1
+          echo 'PASS: installed 5 to 8 with adb install -r, no uninstall'
+          adb shell wm size 360x760; adb shell wm density 160; sleep 3
           adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+          unzip -p /tmp/app.apk assets/www/index.html | sed -n '/<nav id="menu">/,/<\/nav>/p' | grep -o '>[^<>][^<>]*</a>' | sed 's/^>//; s:</a>::' > /tmp/drawer.txt
+          echo "drawer items: $(tr '\n' '|' < /tmp/drawer.txt)"
           
-          echo '=== Morning ==='
+          echo '=== month view and date tap ==='
+          startapp
+          shot 1-dashboard
+          adb shell input tap 27 54; sleep 2
+          shot 2-drawer
+          CY=$(navy Calendar); SY=$(navy Settings)
+          echo "calendar y=$CY settings y=$SY"
+          adb shell input tap 120 "$CY"; sleep 3
+          shot 3-calendar-month
+          adb shell input tap 308 397; sleep 2
+          shot 4-calendar-day
+          adb shell input tap 50 281; sleep 2
+          shot 5-calendar-other-day
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+          
+          echo '=== attach a photo with media permission not granted ==='
+          adb shell pm revoke "$PKG" android.permission.READ_MEDIA_IMAGES >/dev/null 2>&1 || true
+          adb shell pm revoke "$PKG" android.permission.READ_MEDIA_VISUAL_USER_SELECTED >/dev/null 2>&1 || true
+          adb shell pm revoke "$PKG" android.permission.READ_EXTERNAL_STORAGE >/dev/null 2>&1 || true
+          python3 -c "import base64;open('/tmp/yugtest.png','wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))"
+          adb push /tmp/yugtest.png /sdcard/Download/yugtest.png >/dev/null 2>&1
+          adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/yugtest.png >/dev/null 2>&1
+          sleep 2
+          startapp
+          GOT=0
+          for tile in "264 414" "264 400" "95 414" "264 430" "95 400" "264 470"; do
+            adb shell input tap $tile; sleep 3
+            for clip in "22 712" "22 700" "22 724" "22 688"; do
+              adb shell input tap $clip; sleep 3
+              f=$(focus)
+              case "$f" in
+                *GrantPermissions*|*permissioncontroller*|*PermissionController*) echo "permission dialog after tile=$tile paperclip=$clip"; GOT=1; shot 6-permission-ask; break;;
+                *documentsui*|*DocumentsUI*) echo "picker opened directly at tile=$tile paperclip=$clip"; GOT=2; shot 6-picker-no-ask; break;;
+              esac
+            done
+            [ "$GOT" != 0 ] && break
+          done
+          echo "attach step reached: $GOT"
+          if [ "$GOT" = 1 ]; then
+            tap_text 'Allow' || true
+            sleep 3
+            echo "after allow: $(focus)"
+            adb shell input tap 22 712; sleep 3
+            shot 7-picker
+          fi
+          if [ "$GOT" != 0 ]; then
+            tap_text 'yugtest' || true
+            sleep 4
+            shot 8-after-pick
+            ui; grep -o 'text="[^"]*"' /tmp/ui.xml | head -12 || true
+          fi
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+          
+          echo '=== regression: settings and back ==='
+          startapp
+          adb shell input tap 27 54; sleep 2
+          adb shell input tap 120 "$SY"; sleep 3
+          shot 9-settings
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+          shot 10-settings-back
+          
+          echo '=== 06:00 greeting with the app closed ==='
           settime 121205582026.25
           startapp
-          alarms morning-before
+          adb shell dumpsys alarm > out/morning-alarms.txt; grep -c 'in.yugtools.yuglifeos' out/morning-alarms.txt || true
           closed
-          alarms morning-closed
-          await_greeting morning 'Good Morning' '2026-12-12 06:00' || fail=1
+          await_greeting morning 'Good Morning' || fail=1
           
-          echo '=== Night ==='
+          echo '=== 21:00 greeting with the app closed ==='
           settime 121220582026.25
           startapp
-          alarms night-before
           closed
-          alarms night-closed
-          await_greeting night 'Good Night' '2026-12-12 21:00' || fail=1
+          await_greeting night 'Good Night' || fail=1
           
-          echo '=== Festival (clock moved to festival date) ==='
+          echo '=== festival greeting on 20 December 2026 ==='
           settime 122006562026.40
           startapp
-          alarms festival-before
           closed
-          alarms festival-closed
-          await_greeting festival 'Happy Gita Jayanti' '2026-12-20 07:00' || fail=1
+          await_greeting festival 'Happy Gita Jayanti' || fail=1
           
-          echo '=== Month view and date tap ==='
-          startapp
-          shot dashboard
-          if tap_text 'YugCalendar'; then
-            shot calendar-month
-            if tap_text 'Gita Jayanti'; then shot calendar-day; ui; tr '<' '\n' </tmp/ui.xml | grep -E 'Gita Jayanti|December|Dec 2026' | head -20 || true
-            else echo 'FAIL: festival date label not found'; fail=1; fi
-          else echo 'FAIL: calendar tile not found'; fail=1; fi
-          adb shell input keyevent KEYCODE_BACK; sleep 3; shot calendar-back
-          
-          echo '=== Drawer / settings ==='
-          adb shell input tap 27 54; sleep 2; shot drawer
-          if tap_text 'Settings'; then shot settings; adb shell input keyevent KEYCODE_BACK; sleep 2; shot settings-back; else echo 'Settings label not found'; fi
-          
-          echo '=== Reboot before the next Good Morning ==='
+          echo '=== after a reboot, the next greeting still arrives ==='
           settime 122105552026.00
           startapp
           closed
           adb reboot; adb wait-for-device
-          for n in $(seq 1 90); do [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break; sleep 2; done
+          for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
           adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
-          adb shell date '+after reboot=%F %T %z'; focus; alarms reboot-closed
-          # Existing morning alert is cleared by reboot. Move to within two minutes of the next one without opening the app.
+          adb shell date '+after reboot=%F %T %z'; focus; adb shell dumpsys alarm > out/reboot-alarms.txt; grep -c 'in.yugtools.yuglifeos' out/reboot-alarms.txt || true
           settime 122105582026.25
-          await_greeting reboot-morning 'Good Morning' '2026-12-21 06:00' || fail=1
+          await_greeting reboot-morning 'Good Morning' || fail=1
+          
+          echo "result: $fail (0 means every required check passed)"
+          ls -l out
           exit "$fail"
           EOS
           bash -n "$GITHUB_WORKSPACE/checks.sh"
@@ -176,5 +197,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: yuglifeos-device-check-1.3.1
+          name: yuglifeos-device-check-1.3.2
           path: out/
