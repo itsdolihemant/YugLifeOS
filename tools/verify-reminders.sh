@@ -1,75 +1,79 @@
 #!/usr/bin/env bash
-# Proves that a reminder really arrives on a phone: app closed, and after a reboot.
-# Usage: verify-reminders.sh /path/to/app.apk
-set -uo pipefail
+# Proves that a reminder really arrives on a phone: with the app closed, and again after a reboot.
+# Everything it learns goes into out/summary.txt next to the screenshots.
 APK="${1:-$RUNNER_TEMP/app.apk}"
 PKG=in.yugtools.yuglifeos
 mkdir -p out
-say() { echo; echo "===== $* ====="; }
-notif_dump() { adb shell dumpsys notification --noredact | grep -A8 "$PKG" | head -40; }
+SUM=out/summary.txt
+: > "$SUM"
+say() { echo "" | tee -a "$SUM"; echo "===== $* =====" | tee -a "$SUM"; }
+run() { echo "\$ $*" >> "$SUM"; "$@" >> "$SUM" 2>&1; echo "(exit $?)" >> "$SUM"; }
+alarms() { echo "-- alarms:" >> "$SUM"; adb shell dumpsys alarm 2>&1 | grep -i -A3 yuglifeos | head -20 >> "$SUM" 2>&1; }
+notifs() { echo "-- notifications:" >> "$SUM"; adb shell dumpsys notification --noredact 2>&1 | grep -i -B2 -A12 yuglifeos | head -50 >> "$SUM" 2>&1; }
+shots() { adb exec-out screencap -p > "out/$1"; }
 
-say "install $APK"
-adb install -r "$APK" || { echo "INSTALL FAILED"; exit 1; }
-adb shell pm list packages | grep yuglifeos || true
+say "install"
+adb install -r "$APK" >> "$SUM" 2>&1 || { echo "INSTALL FAILED" | tee -a "$SUM"; exit 1; }
 
-say "first launch without the notification permission (the prompt Hemant will see)"
-adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-adb shell am start -n "$PKG/.SplashActivity" >/dev/null
-sleep 14
-adb exec-out screencap -p > out/1-first-launch-permission-prompt.png
-adb shell dumpsys window | grep -i mCurrentFocus | head -2 || true
+say "first launch without the notification permission"
+adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS >> "$SUM" 2>&1
+adb shell am start -n "$PKG/.SplashActivity" >> "$SUM" 2>&1
+sleep 15
+shots 1-first-launch-permission-prompt.png
 
-say "grant the permission the way Hemant will tap Allow"
-adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
-adb shell am force-stop "$PKG"
+say "allow notifications"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >> "$SUM" 2>&1
+adb shell am force-stop "$PKG" >> "$SUM" 2>&1
 sleep 2
 
-say "TEST 1: reminder 2 minutes out, then close the app"
+say "TEST 1: reminder 2.5 minutes out, then close the app"
 T0=$(date +%s)
-adb shell am start -n "$PKG/.SplashActivity" --ei yugtest_seconds 150 >/dev/null
+adb shell am start -n "$PKG/.SplashActivity" --ei yugtest_seconds 150 >> "$SUM" 2>&1
 sleep 30
-for i in $(seq 1 10); do adb shell dumpsys alarm | grep -qi yuglifeos && break; sleep 3; done
-adb shell input keyevent KEYCODE_HOME
+alarms
+echo "-- process after launch: $(adb shell pidof "$PKG" 2>&1)" >> "$SUM"
+adb shell input keyevent KEYCODE_HOME >> "$SUM" 2>&1
 sleep 3
-adb shell am kill "$PKG" >/dev/null 2>&1 || true
-sleep 2
-echo "app process: $(adb shell pidof "$PKG" || echo 'NOT RUNNING')"
-echo "pending alarms:"; adb shell dumpsys alarm | grep -i yuglifeos | head -6
-WAIT=$(( T0 + 150 - $(date +%s) )); [ "$WAIT" -gt 0 ] && sleep "$WAIT"
-say "TEST 1 result (app was closed the whole time)"
-notif_dump
-adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+adb shell am kill "$PKG" >> "$SUM" 2>&1
+sleep 3
+echo "-- process after kill: $(adb shell pidof "$PKG" 2>&1 || echo NOT-RUNNING)" >> "$SUM"
+alarms
+W=$(( T0 + 175 - $(date +%s) )); [ "$W" -gt 0 ] && sleep "$W"
+say "TEST 1 result at $(date -u +%H:%M:%S)Z"
+notifs
+echo "-- logcat:" >> "$SUM"
+adb logcat -d 2>&1 | grep -iE "yuglifeos|Reminder" | tail -20 >> "$SUM" 2>&1
+shots 2a-app-closed-before-expand.png
+adb shell cmd statusbar expand-notifications >> "$SUM" 2>&1
 sleep 4
-adb exec-out screencap -p > out/2-fired-app-closed.png
-adb shell cmd statusbar collapse >/dev/null 2>&1 || true
-sleep 1
+shots 2b-fired-app-closed.png
+adb shell cmd statusbar collapse >> "$SUM" 2>&1
 
-say "TEST 2: reminder 4 minutes out, then reboot the phone"
+say "TEST 2: reminder 5 minutes out, then reboot"
 T1=$(date +%s)
-adb shell am start -n "$PKG/.SplashActivity" --ei yugtest_seconds 300 >/dev/null
+adb shell am start -n "$PKG/.SplashActivity" --ei yugtest_seconds 300 >> "$SUM" 2>&1
 sleep 30
-for i in $(seq 1 10); do adb shell dumpsys alarm | grep -qi yuglifeos && break; sleep 3; done
-echo "pending alarms before reboot:"; adb shell dumpsys alarm | grep -i yuglifeos | head -6
-adb reboot
-adb wait-for-device
+alarms
+adb reboot >> "$SUM" 2>&1
+adb wait-for-device >> "$SUM" 2>&1
 for i in $(seq 1 60); do
   B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
   [ "$B" = "1" ] && break
   sleep 5
 done
-echo "boot completed after $(( $(date +%s) - T1 ))s"
-sleep 25
-say "after reboot, alarms restored by the boot receiver"
-adb shell dumpsys alarm | grep -i yuglifeos | head -8
-adb shell input keyevent 82 >/dev/null 2>&1 || true
-WAIT=$(( T1 + 300 - $(date +%s) )); [ "$WAIT" -gt 0 ] && sleep "$WAIT"
-say "TEST 2 result (fired after a phone restart)"
-notif_dump
-adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+echo "-- boot completed after $(( $(date +%s) - T1 ))s" >> "$SUM"
+sleep 20
+say "alarms restored after reboot"
+alarms
+adb shell input keyevent 82 >> "$SUM" 2>&1
+W=$(( T1 + 330 - $(date +%s) )); [ "$W" -gt 0 ] && sleep "$W"
+say "TEST 2 result at $(date -u +%H:%M:%S)Z"
+notifs
+adb shell cmd statusbar expand-notifications >> "$SUM" 2>&1
 sleep 4
-adb exec-out screencap -p > out/3-fired-after-reboot.png
-adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+shots 3-fired-after-reboot.png
+adb shell cmd statusbar collapse >> "$SUM" 2>&1
 
-say "logcat (app only)"
-adb logcat -d | grep -iE "yuglifeos|ReminderReceiver|AndroidRuntime" | tail -40 || true
-ls -l out/
+say "done"
+ls -l out/ >> "$SUM" 2>&1
+cat "$SUM"
