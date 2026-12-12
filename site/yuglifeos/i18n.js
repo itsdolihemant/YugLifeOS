@@ -1,6 +1,8 @@
 /* YugLife OS language support: English (default) and Hindi (Devanagari). */
 (function(){
 var HI = {
+"For anything you are stuck on, open Contact Us and write to me.": "जहाँ भी आप अटकें, Contact Us खोलकर मुझे लिखें।",
+"YugLife OS: Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Your data stays on this device (except the general questions you type to YugMind AI, and files you choose to send to Gemini with your own key). Backups are saved as local files. Do not forget your Vault PIN, because it is not stored anywhere.": "YugLife OS: हमेशा मुफ़्त • ओपन सोर्स • ऑफ़लाइन पहले • निजता पहले • लॉगिन अनिवार्य नहीं। आपका डेटा इसी डिवाइस पर रहता है (YugMind AI को लिखे सामान्य सवाल और वे फ़ाइलें छोड़कर जिन्हें आप अपनी Gemini key से भेजना चुनते हैं)। बैकअप लोकल फ़ाइलों के रूप में सहेजे जाते हैं। अपना वॉल्ट PIN न भूलें, क्योंकि वह कहीं सहेजा नहीं जाता।",
 "No goal set": "कोई लक्ष्य सेट नहीं है",
 "Set a goal in Finance Manager and it shows here.": "Finance Manager में लक्ष्य सेट करें, वह यहाँ दिखेगा।",
 "Unlock Finance Manager to see your goal.": "अपना लक्ष्य देखने के लिए Finance Manager अनलॉक करें।",
@@ -46,7 +48,7 @@ var HI = {
 "Security": "सुरक्षा",
 "Settings": "सेटिंग्स",
 "Backup": "बैकअप",
-"Help & Support": "सहायता",
+"Help & Support": "सहायता और समर्थन",
 "Open Source": "ओपन सोर्स",
 "Forever Free ❤️": "हमेशा मुफ़्त ❤️",
 "Language": "भाषा",

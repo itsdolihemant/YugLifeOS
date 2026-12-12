@@ -1059,7 +1059,7 @@ function saveGoalUI(){ saveAll(); renderDashboard(); alert(t("Settings saved."))
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
 /* ---- One complete backup: every tool's own store, vault always excluded ---- */
-const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.11.4";
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.11.5";
 const YM_BK_NEVER=[/^yg_vault/, /^yugmind_gemini_key/, /^yugmind_gemini_model/, /^yuglife_fmk$/];
 function ymBkSkipped(k){ return YM_BK_NEVER.some(function(r){ return r.test(String(k||"")); }); }
 function ymBkToolOf(k){
@@ -1149,7 +1149,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
 try{ if(window.YRem) YRem.init(); }catch(e){}
-const APP_VER="2.11.4";
+const APP_VER="2.11.5";
 function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
@@ -1272,7 +1272,7 @@ window.YugBack = function(){
 let setCardOpen = "";
 function setCardTitle(k){
   return k==="backup" ? t("Backup") : k==="notifications" ? t("Notifications") : k==="security" ? t("Security")
-    : k==="about" ? t("About") : k==="contact" ? t("Contact Us") : t("Privacy Policy");
+    : k==="about" ? t("About") : k==="contact" ? t("Contact Us") : k==="help" ? t("Help & Support") : t("Privacy Policy");
 }
 function setCardBody(k){
   if(k==="backup"){
@@ -1303,6 +1303,11 @@ function setCardBody(k){
       +'<p>'+t("It is from YugTools, and it is free.")+'</p>'
       +'<p class="muted">'+t("Version {v}",{v:APP_VER})+'</p>'
       +'<p>'+t("Made for you, by YugTools.")+'</p>';
+  }
+  if(k==="help"){
+    return '<p class="muted">'+t("YugLife OS: Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Your data stays on this device (except the general questions you type to YugMind AI, and files you choose to send to Gemini with your own key). Backups are saved as local files. Do not forget your Vault PIN, because it is not stored anywhere.")+'</p>'
+      +'<p>'+t("For anything you are stuck on, open Contact Us and write to me.")+'</p>'
+      +'<div class="flexrow"><button class="ghost" type="button" onclick="openSetCard(\'contact\')">'+t("Contact Us")+'</button></div>';
   }
   if(k==="contact"){
     return '<p>'+t("Write to me any time at")+' <a href="mailto:itsdolihemant@gmail.com">itsdolihemant@gmail.com</a></p>'
