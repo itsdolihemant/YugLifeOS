@@ -18,7 +18,6 @@ let learn = LS.get("yuglife_learn", []);
 let home = LS.get("yuglife_home", []);
 let family = LS.get("yuglife_family", []);
 let chat = []; /* history is encrypted: see YM.loadChat below */
-let goal = LS.get("yuglife_goal", 100000);
 let currency = LS.get("yuglife_currency", "INR");
 let theme = LS.get("yuglife_theme", "light");
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -30,6 +29,21 @@ function setText(id, v){ const el = document.getElementById(id); if(el) el.textC
 function money(n){ return C.formatMoney(Number(n)||0, currency); }
 // Adapters: read vendored tool storage live (same origin).
 let fmCachedTxs = [];
+/* The Financial goal lives in the Finance Manager tool only. Read it from the decrypted data when it is unlocked,
+   or from the older plain-text stores, and show nothing when there is none. */
+function fmGoalList(){
+  try{ const d=window.__yremFinData; if(d && Array.isArray(d.goals) && d.goals.length) return d.goals; }catch(e){}
+  try{ const v=vendoredFinance(); if(v && Array.isArray(v.goals)) return v.goals; }catch(e){}
+  return [];
+}
+function fmGoal(){
+  const list=fmGoalList().filter(g=>g && g.enabled!==false);
+  const g=list[0]; if(!g) return null;
+  const target=Number(g.targetAmount!=null?g.targetAmount:g.target)||0;
+  const current=Number(g.currentAmount!=null?g.currentAmount:g.current)||0;
+  if(!(target>0)) return null;
+  return {name:String(g.title||g.name||""), target:target, current:current};
+}
 function vendoredFinance(){ try { const raw = localStorage.getItem("yug_finance_v2_data") || localStorage.getItem("ultimateManagerData"); const base = C.adaptFinanceDb(raw ? JSON.parse(raw) : null); base.txs = base.txs.concat(fmCachedTxs); return base; } catch(e){ return {txs:fmCachedTxs.slice(),goals:[],budgets:[],accounts:[]}; } }
 function vendoredDuty(){ try { const raw = localStorage.getItem("wtp_single_user_data"); return C.adaptWorktimeDb(raw ? JSON.parse(raw) : null); } catch(e){ return {entries:[],profile:null}; } }
 function allFinanceTx(){ return finance.concat(vendoredFinance().txs); }
@@ -39,7 +53,7 @@ function saveAll(){
   LS.set("yuglife_calendar", cals); LS.set("yuglife_contacts", contacts); LS.set("yuglife_tasks", tasks);
   LS.set("yuglife_budgets", budgets); LS.set("yuglife_goals", goals); LS.set("yuglife_health", health);
   LS.set("yuglife_learn", learn); LS.set("yuglife_home", home); LS.set("yuglife_family", family);
-  try{ YM.saveChat(chat.slice(-50)); }catch(e){} LS.set("yuglife_goal", goal);
+  try{ YM.saveChat(chat.slice(-50)); }catch(e){}
   LS.set("yuglife_currency", currency); LS.set("yuglife_theme", theme);
   updateStorageInfo();
   try{ if(window.YRem) YRem.syncSoon(); }catch(e){}
@@ -77,7 +91,7 @@ function showView(id){
   if(id==="tasks") renderTasks(); if(id==="assistant") renderChat(); if(id==="health") renderHealth();
   if(id==="learn") renderLearn(); if(id==="home") renderHome(); if(id==="family") renderFamily();
   if(id==="docs") renderDocs(); if(id==="notifications") renderNotifs(); if(id==="search") renderSearchEmpty();
-  if(id==="settings"){ const g=document.getElementById("goalInput"); if(g) g.value=goal; const cu=document.getElementById("setCurrency"); if(cu) cu.value=currency; }
+  if(id==="settings"){ const cu=document.getElementById("setCurrency"); if(cu) cu.value=currency; }
 }
 // Dashboard live stats
 function renderNetWorthCard(){
@@ -106,10 +120,19 @@ function renderDashboard(){
   setText("statDuty", d.totalHours + "h"); setText("bellCount", String(evs.count));
   setText("dashFinance", t("{e} spending / {i} income",{e:money(f.expense),i:money(f.income)}));
   setText("dashDuty", t("{h}h duty / {o}h overtime",{h:d.totalHours,o:d.totalOvertime}));
-  const gp = C.goalProgress(allFinanceTx(), goal);
-  setText("goalPct", gp.percent + "%"); setText("goalText", money(gp.saved) + " / " + money(gp.goal));
-  const ring = document.getElementById("goalRing"); if(ring) ring.style.setProperty("--p", gp.percent + "%");
-  setText("goalMsg", gp.percent > 0 ? t("You are on track! 🎉") : t("Add data to see your progress."));
+  /* The goal is never typed here: it comes from the Finance Manager tool, and only when it is readable. */
+  const fg = fmGoal();
+  const ringEl = document.getElementById("goalRing");
+  if(fg && fg.target > 0){
+    const pct = Math.min(100, Math.round(fg.current / fg.target * 100));
+    setText("goalPct", pct + "%"); setText("goalText", money(fg.current) + " / " + money(fg.target));
+    if(ringEl) ringEl.style.setProperty("--p", pct + "%");
+    setText("goalMsg", fg.name ? fg.name : t("From Finance Manager"));
+  } else {
+    setText("goalPct", "0%"); setText("goalText", fmLocked() ? "—" : t("No goal set"));
+    if(ringEl) ringEl.style.setProperty("--p", "0%");
+    setText("goalMsg", fmLocked() ? t("Unlock Finance Manager to see your goal.") : t("Set a goal in Finance Manager and it shows here."));
+  }
   const todayCals = cals.filter(c=>c.date===todayISO());
   let html = "";
   todayCals.slice(0,3).forEach(c=>{ html += "<div class='row'><span>📅 "+esc(c.date)+"</span><span>"+esc(c.text)+"</span></div>"; });
@@ -606,10 +629,6 @@ function ymGoalList(){
 }
 function ymGoalAnswer(q){
   let list=ymGoalList();
-  if(!list.length){
-    const target=Number(goal)||0;
-    if(target){ const net=C.financeTotals(allFinanceTx(),null).net; list=[{name:"Financial goal",target:target,current:net,remaining:Math.max(0,target-net),pct:Math.min(100,Math.round(net/target*100)),targetDate:""}]; }
-  }
   if(!list.length) return t("No goal is set yet. Add one in Finance (Goals) with a target amount and I will track the percentage and what is still left.");
   const s=String(q||"").toLowerCase();
   let pick=list.filter(g=>s.indexOf(String(g.name).toLowerCase())>=0);
@@ -1036,11 +1055,11 @@ function ymClearChat(){ chat=[]; try{ YM.clearChat(); }catch(e){} saveAll(); ren
 // Settings / currency / theme
 function setCurrencyUI(){ currency = document.getElementById("setCurrency").value; saveAll(); renderDashboard(); renderFinance(); }
 function setThemeUI(){ applyTheme(document.getElementById("setTheme").value); saveAll(); }
-function saveGoalUI(){ goal = Number(document.getElementById("goalInput").value)||100000; saveAll(); renderDashboard(); alert(t("Settings saved.")); }
+function saveGoalUI(){ saveAll(); renderDashboard(); alert(t("Settings saved.")); }
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
 /* ---- One complete backup: every tool's own store, vault always excluded ---- */
-const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.11.3";
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.11.4";
 const YM_BK_NEVER=[/^yg_vault/, /^yugmind_gemini_key/, /^yugmind_gemini_model/, /^yuglife_fmk$/];
 function ymBkSkipped(k){ return YM_BK_NEVER.some(function(r){ return r.test(String(k||"")); }); }
 function ymBkToolOf(k){
@@ -1130,7 +1149,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
 })();
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
 try{ if(window.YRem) YRem.init(); }catch(e){}
-const APP_VER="2.11.3";
+const APP_VER="2.11.4";
 function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{

@@ -1,6 +1,10 @@
 /* YugLife OS language support: English (default) and Hindi (Devanagari). */
 (function(){
 var HI = {
+"No goal set": "कोई लक्ष्य सेट नहीं है",
+"Set a goal in Finance Manager and it shows here.": "Finance Manager में लक्ष्य सेट करें, वह यहाँ दिखेगा।",
+"Unlock Finance Manager to see your goal.": "अपना लक्ष्य देखने के लिए Finance Manager अनलॉक करें।",
+"From Finance Manager": "Finance Manager से",
 "AI reply language": "AI के जवाब की भाषा",
 "Gemini (optional: PDF/photo reading only)": "Gemini (वैकल्पिक: केवल PDF/फ़ोटो पढ़ने के लिए)",
 "Create a free key at aistudio.google.com and paste it here. The key stays in your browser's storage (not on any server). Note: this storage is shared with the other YugLife apps on the same website, so a browser extension or any script on this site could read it. The key is never included in this app's export or backup. On a shared phone or PC, choose \"this tab only\" and press \"Remove key\" when you are done. The other tools do not read the key (their code was checked). Finance, duty, vault and notes commands are never sent to Gemini; they always run on this device. Only files you choose to explain are sent to Google Gemini when you use a key. General chat uses YugMind AI instead.": "aistudio.google.com पर मुफ़्त key बनाएँ और यहाँ पेस्ट करें। key आपके ब्राउज़र की स्टोरेज में रहती है (किसी सर्वर पर नहीं)। ध्यान दें: यह स्टोरेज इसी वेबसाइट के दूसरे YugLife ऐप्स के साथ साझा है, इसलिए कोई ब्राउज़र एक्सटेंशन या इस साइट की कोई भी स्क्रिप्ट इसे पढ़ सकती है। key इस ऐप के निर्यात या बैकअप में कभी शामिल नहीं होती। साझा फ़ोन या PC पर \"केवल इस टैब के लिए\" चुनें और काम पूरा होने पर \"Key हटाएँ\" दबाएँ। दूसरे टूल key को नहीं पढ़ते (उनका कोड जाँचा गया है)। वित्त, ड्यूटी, वॉल्ट और नोट्स के कमांड कभी Gemini को नहीं भेजे जाते; वे हमेशा इसी डिवाइस पर चलते हैं। key इस्तेमाल करने पर केवल वही फ़ाइलें Google Gemini को भेजी जाती हैं जिन्हें आप समझाने के लिए चुनते हैं। सामान्य चैट के लिए YugMind AI इस्तेमाल होता है।",

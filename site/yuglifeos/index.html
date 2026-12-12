@@ -67,12 +67,8 @@
     <a href="#" onclick="showView('notes');return false">📝 Notes</a>
     <a href="#" onclick="showView('contacts');return false">👥 Contacts</a>
     <a href="#" onclick="showView('search');return false">🔎 Search</a>
-    <a href="#" onclick="showView('notifications');return false">🔔 Notifications</a>
-    <a href="#" onclick="showView('security');return false">🛡️ Security</a>
     <a href="#" onclick="showView('settings');return false">⚙️ Settings</a>
     <input type="file" id="ymRestoreFile" accept=".json,application/json" hidden onchange="ymRestoreRead(event)">
-    <a href="#" onclick="showView('help');return false">❓ Help &amp; Support</a>
-    <a href="#" onclick="showView('about');return false">ℹ️ About</a>
   </nav>
   <div class="free-pill">Open Source<br>Forever Free ❤️</div>
   <div class="ver">v2.8.0</div>
@@ -261,7 +257,7 @@
       <button class="setcard" type="button" onclick="openSetCard('privacy')"><span class="setico">🔒</span><span class="setttl">Privacy Policy</span><span class="setch">›</span></button>
     </div></section>
     <section class="panel"><h3>🔑 Gemini key</h3><label>API key <input id="gemKeyIn" type="password" autocomplete="off" placeholder="Paste key"></label><div class="flexrow"><button class="primary" onclick="saveGemSettings()">Save</button><button class="ghost" onclick="removeGemKey()">Remove key</button></div><p class="muted" id="gemStatus"></p></section>
-    <section class="panel"><label>Language <select id="setLang" onchange="setLang(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Financial Goal <input id="goalInput" type="number" placeholder="100000"></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
+    <section class="panel"><label>Language <select id="setLang" onchange="setLang(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option></select></label><label>Currency <select id="setCurrency" onchange="setCurrencyUI()"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label><label>Theme <select id="setTheme" onchange="setThemeUI()"><option value="light">Light</option><option value="dark">Dark</option></select></label><button class="primary" onclick="saveGoalUI()">Save Settings</button></section>
   </div></section>
 
 <!-- ASSISTANT -->
