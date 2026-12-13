@@ -1,0 +1,186 @@
+name: Verify the ads build of 1.4.0
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "APK to test: a URL, or draft-<version> to take that version from a draft release"
+        required: true
+        default: "draft-1.4.0-ads"
+      apk_md5:
+        description: "MD5 the downloaded APK must have"
+        required: true
+        default: "5eac68c753ecd886c5a5fc9524f84897"
+      old_apk_url:
+        description: "Previous build to install first (upgrade test)"
+        required: true
+        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.3.11/1-yuglifeos-1.3.11.apk"
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download both APKs
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+          APK_MD5: ${{ inputs.apk_md5 }}
+          GH_TOKEN: ${{ github.token }}
+          OLD_APK_URL: ${{ inputs.old_apk_url }}
+        run: |
+          if [[ "$APK_URL" == draft-* ]]; then
+            want="${APK_URL#draft-}"
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.draft) | .assets[] | select(.name | endswith(\"-$want.apk\")) | .id" | head -1)
+            if ! [[ "$id" =~ ^[0-9]+$ ]]; then echo "no draft asset for $want"; exit 1; fi
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > /tmp/app.apk
+          else
+            curl --proto '=https' -fsSL -o /tmp/app.apk "$APK_URL"
+          fi
+          curl --proto '=https' -fsSL -o /tmp/old.apk "$OLD_APK_URL"
+          echo "$APK_MD5  /tmp/app.apk" | md5sum -c -
+      - name: Write the check script
+        run: |
+          cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          PKG=in.yugtools.yuglifeos
+          ADACT=com.google.android.gms.ads.AdActivity
+          mkdir -p out
+          exec > >(tee out/summary.txt) 2>&1
+          fail=0
+          shot(){ adb exec-out screencap -p > "out/$1.png"; }
+          focus(){ adb shell dumpsys window | grep -m1 mCurrentFocus || true; }
+          adup(){ focus | grep -q "$ADACT"; }
+          ver(){ adb shell dumpsys package "$PKG" | sed -n '/versionCode=/{p;q;}'; }
+          logs(){ adb logcat -d -s YugLifeOS:I | grep 'ads:' || true; }
+
+          echo '=== upgrade in place: the published 1.3.11, then this build ==='
+          adb install -t /tmp/old.apk
+          echo "before: $(ver)"
+          ver | grep -q 'versionCode=17 ' || fail=1
+          adb install -r -t /tmp/app.apk
+          echo "after: $(ver)"
+          ver | grep -q 'versionCode=18 ' || fail=1
+          adb shell wm size 360x760
+          adb shell wm density 160
+          sleep 3
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+
+          echo '=== cold launch on sample ad units: no ad on app open ==='
+          adb logcat -c
+          adb shell am start -W -n "$PKG/.SplashActivity" --ez yugtest_testads true --ei yugtest_savedelay 14 --es yugtest_viewseq "20:notes,200:tasks,380:assistant,560:calendar,600:assistant" >/dev/null
+          sleep 8
+          if adup; then echo 'FAIL: an ad was on screen during the first launch'; fail=1; else echo 'PASS: no ad on the first launch'; fi
+          shot 1-launch
+
+          echo '=== the bottom banner ==='
+          for i in $(seq 1 20); do if logs | grep -q 'ads: banner loaded'; then break; fi; sleep 2; done
+          if logs | grep -q 'ads: banner loaded'; then echo "PASS: bottom banner loaded: $(logs | grep -m1 'ads: banner loaded')"; else echo 'FAIL: the bottom banner never loaded'; fail=1; fi
+          shot 2-banner
+
+          echo '=== a backup download: the ad comes first, then the write ==='
+          got=0
+          for i in $(seq 1 40); do if adup; then got=1; break; fi; sleep 1; done
+          if [ "$got" = 1 ]; then echo 'PASS: an interstitial appeared before the download'; shot 3-download-ad; else echo 'FAIL: no interstitial before the download'; fail=1; fi
+          adb shell input keyevent KEYCODE_BACK
+          sleep 4
+          echo "after dismissing the download ad: $(focus)"
+          sleep 6
+          if adb shell ls "/sdcard/Android/data/$PKG/files/Download/" 2>/dev/null | grep -q 'yug-test-backup.json'; then echo 'PASS: the backup file was written after the ad'; else echo 'FAIL: the backup file is missing'; fail=1; fi
+
+          echo '=== a second tool screen inside the cooldown ==='
+          sleep 8
+          if adup; then echo 'FAIL: a second ad appeared inside the cooldown'; fail=1; else echo 'PASS: no second ad inside the cooldown'; fi
+          if logs | grep -q 'interstitial skipped (cooldown) for screen'; then echo 'PASS: the cooldown was the reason it was skipped'; else echo 'WARN: no cooldown skip in the log'; fi
+          shot 4-notes-no-ad
+
+          echo '=== a tool screen after the cooldown ==='
+          got=0
+          for i in $(seq 1 200); do if adup; then got=1; break; fi; sleep 1; done
+          if [ "$got" = 1 ]; then echo 'PASS: an interstitial appeared before the tool screen'; shot 5-tool-ad; else echo 'FAIL: no interstitial before the tool screen'; fail=1; fi
+          adb shell input keyevent KEYCODE_BACK
+          sleep 3
+          echo "after dismissing the tool ad: $(focus)"
+
+          echo '=== YugMind AI is never interrupted ==='
+          sleep 180
+          if adup; then echo 'FAIL: an ad appeared for YugMind AI'; fail=1; else echo 'PASS: no ad for YugMind AI'; fi
+          if logs | grep -q 'ads: view=assistant plain'; then echo 'PASS: the assistant screen is marked plain'; else echo 'WARN: the assistant view was not logged'; fi
+          shot 6-assistant
+
+          echo '=== another tool screen, after the cooldown ==='
+          got=0
+          for i in $(seq 1 200); do if adup; then got=1; break; fi; sleep 1; done
+          if [ "$got" = 1 ]; then echo 'PASS: an interstitial appeared before the calendar screen'; shot 7-calendar-ad; else echo 'FAIL: no interstitial before the calendar screen'; fail=1; fi
+          adb shell input keyevent KEYCODE_BACK
+          sleep 3
+          echo "after dismissing: $(focus)"
+
+          echo '=== never an ad over the file picker ==='
+          sleep 200
+          echo "focus before the paperclip: $(focus)"
+          adb shell input tap 22 700
+          sleep 6
+          f=$(focus)
+          echo "after the paperclip: $f"
+          if echo "$f" | grep -qi documentsui; then echo 'PASS: the file picker opened'; else echo 'WARN: the file picker did not open'; fi
+          if adup; then echo 'FAIL: an ad covered the file picker'; fail=1; else echo 'PASS: no ad over the file picker'; fi
+          shot 8-picker
+          adb shell input keyevent KEYCODE_BACK
+          sleep 4
+          if adup; then echo 'FAIL: an ad appeared on the way back from the picker'; fail=1; else echo 'PASS: no ad on the way back from the picker'; fi
+          if logs | grep -q 'back from our own screen'; then echo 'PASS: the return from the picker was treated as our own screen'; else echo 'WARN: no external-activity skip in the log'; fi
+          shot 9-after-picker
+
+          echo '=== app open ad on coming back to the app ==='
+          adb logcat -c
+          adb shell am start -n com.android.settings/.Settings >/dev/null 2>&1
+          sleep 12
+          adb shell input keyevent KEYCODE_BACK
+          sleep 2
+          got=0
+          for i in $(seq 1 30); do if adup; then got=1; break; fi; sleep 1; done
+          if [ "$got" = 1 ]; then echo 'PASS: app open ad on returning to the app'; shot 10-app-open; else echo 'WARN: no app open ad on return (the unit may not fill; the app must still open)'; fi
+          adb shell input keyevent KEYCODE_BACK
+          sleep 3
+          echo "focus after the app open ad: $(focus)"
+          if focus | grep -q "$PKG"; then echo 'PASS: the app is open and usable after the ad'; else echo 'WARN: the app was not in front after the ad'; fi
+          shot 11-after-app-open
+
+          echo '=== the ad log for the whole run ==='
+          adb logcat -d -s YugLifeOS:I | grep 'ads:' | tail -40 || true
+          echo "result: $fail (0 means every required check passed)"
+          ls -l out
+          exit "$fail"
+          EOS
+          bash -n "$GITHUB_WORKSPACE/checks.sh"
+          wc -l "$GITHUB_WORKSPACE/checks.sh"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the ad checks on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$GITHUB_WORKSPACE/checks.sh"
+      - name: Publish the evidence on a public release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out 2>/dev/null || exit 0
+          gh release view verify-1.4.0-ads >/dev/null 2>&1 || gh release create verify-1.4.0-ads --title "Ads build of 1.4.0: device check" --notes "Screenshots and log." --prerelease
+          for f in *; do gh release upload verify-1.4.0-ads "$f" --clobber; done
