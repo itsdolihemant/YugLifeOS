@@ -1,0 +1,121 @@
+name: Check the moved interstitial in 1.2.2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the test build
+        run: |
+          curl --proto '=https' -fsSL -o /tmp/app.apk \
+            "https://github.com/itsdolihemant/YugTools/releases/download/resume-builder-v1.2.2-test/1-yug-resume-builder-1.2.2-test.apk"
+          echo "8626e51dffb19d3feb948d3117eee192  /tmp/app.apk" | md5sum -c -
+
+      - name: Write the check script
+        run: |
+          cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          PKG=in.yugtools.resumebuilder
+          ADACT=com.google.android.gms.ads.AdActivity
+          mkdir -p out
+          exec > >(tee out/summary.txt) 2>&1
+          fail=0
+          shot(){ adb exec-out screencap -p > "out/$1.png"; }
+          focus(){ adb shell dumpsys window | grep -m1 mCurrentFocus || true; }
+          adup(){ focus | grep -q "$ADACT"; }
+          logs(){ adb logcat -d -s YugResume:I | grep 'ads:' || true; }
+          wait_ad(){ for i in $(seq 1 "$1"); do if adup; then return 0; fi; sleep 1; done; return 1; }
+          no_ad_for(){ local i; for i in $(seq 1 "$1"); do if adup; then return 1; fi; sleep 1; done; return 0; }
+          close_ad(){
+            local i
+            for i in 1 2 3 4 5 6; do
+              if ! adup; then return 0; fi
+              adb shell input tap 350 12; sleep 2
+              if adup; then adb shell input tap 352 44; sleep 2; fi
+            done
+            ! adup
+          }
+          ui(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null; }
+
+          adb install -t /tmp/app.apk || fail=1
+          adb shell wm size 360x760
+          adb shell wm density 160
+          sleep 2
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb logcat -c
+          adb shell am force-stop "$PKG"; sleep 1
+          adb shell "am start -W -n $PKG/.SplashActivity --es yugtest_seq '6|window.YugApp.screen(\"home\");window.YugApp.screen(\"home\");;12|document.getElementById(\"btnDownload\").click();;26|setScreen(\"template\");;45|setScreen(\"home\");;62|window.YugApp.showRewarded(\"tpl:test\")'" | tail -2
+
+          echo '=== 1. Download PDF saves the file and shows no ad ==='
+          sleep 20
+          logs | grep -q 'pdf saved' && echo 'PASS: the PDF was saved' || { echo 'FAIL: no PDF saved'; fail=1; }
+          logs | grep -q 'download saved, interstitial waits' && echo 'PASS: the app parked the ad for the next screen change' || { echo 'FAIL: no parked-ad line'; fail=1; }
+          if adup; then echo 'FAIL: an ad appeared on the download tap'; fail=1; else echo 'PASS: no ad on the download tap'; fi
+          shot 1-download-no-ad
+
+          echo '=== 2. the next screen change shows one interstitial ==='
+          if wait_ad 30; then echo 'PASS: an interstitial appeared on the screen change after the save'; shot 2-interstitial-on-screen-change; else echo 'FAIL: no interstitial on the screen change'; fail=1; fi
+          logs | grep -q 'interstitial showing: screen template after a saved download' && echo 'PASS: it fired on the template screen, not on the builder' || { echo 'FAIL: wrong trigger in the log'; fail=1; }
+          close_ad && echo 'PASS: the interstitial closed' || { echo 'FAIL: it would not close'; fail=1; }
+          sleep 3
+          if focus | grep -q "$PKG"; then echo 'PASS: the app is in front after the ad'; else echo 'FAIL: the app was not in front'; fail=1; fi
+          ui
+          if grep -qi 'atlas\|crisp\|ledger\|scholar\|compact\|premium' /tmp/ui.xml; then echo 'PASS: the user landed on the template screen they were going to'; else echo 'WARN: could not confirm the template screen from the UI dump'; fi
+          shot 3-landed-on-template
+
+          echo '=== 3. a second screen change inside 45 seconds shows no ad ==='
+          if no_ad_for 22; then echo 'PASS: no ad on the second screen change'; else echo 'FAIL: a second ad appeared inside the cooldown'; fail=1; shot 4-second-ad; fi
+          logs | grep -q 'interstitial skipped (cooldown)' && echo 'PASS: the cooldown was the reason' || echo 'WARN: no cooldown line in the log'
+
+          echo '=== 4. the premium rewarded flow is unchanged ==='
+          if wait_ad 30; then echo 'PASS: rewarded ad appeared'; shot 5-rewarded; else echo 'FAIL: no rewarded ad'; fail=1; fi
+          sleep 12
+          close_ad || true
+          sleep 4
+          logs | grep -q 'rewarded earned for tpl:test' && echo 'PASS: the reward was earned' || { echo 'FAIL: no reward earned'; fail=1; }
+          logs | grep -q 'unlocked tpl:test' && echo 'PASS: the unlock was stored' || { echo 'FAIL: no unlock line'; fail=1; }
+          logs | grep -q 'rewarded dismissed for tpl:test' && echo 'PASS: the page was told the result' || echo 'WARN: no dismissal line'
+          shot 6-after-reward
+
+          echo '=== ad log ==='
+          logs | head -50
+          echo "result: $fail"
+          exit "$fail"
+          EOS
+          bash -n "$GITHUB_WORKSPACE/checks.sh"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the checks
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$GITHUB_WORKSPACE/checks.sh"
+
+      - name: Publish the evidence
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out 2>/dev/null || exit 0
+          gh release view verify-resume-122 >/dev/null 2>&1 || gh release create verify-resume-122 --title "Resume Builder 1.2.2: moved interstitial check" --notes "Screenshots and log." --prerelease
+          for f in *; do gh release upload verify-resume-122 "$f" --clobber; done
