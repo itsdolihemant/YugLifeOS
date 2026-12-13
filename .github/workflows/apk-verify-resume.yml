@@ -16,9 +16,9 @@ jobs:
       - name: Download the APK under test
         run: |
           curl --proto '=https' -fsSL -o /tmp/app.apk \
-            "https://github.com/itsdolihemant/YugTools/releases/download/resume-builder-v1.0.0/yug-resume-builder-1.0.0.apk"
+            "https://github.com/itsdolihemant/YugTools/releases/download/resume-builder-v1.0.1/3-yug-resume-builder-1.0.1.apk"
           ls -l /tmp/app.apk
-          echo "7646f435008551f6092d98ea5537e71c  /tmp/app.apk" | md5sum -c -
+          echo "d85f3f6e0fd8f252433ddc7da257b435  /tmp/app.apk" | md5sum -c -
 
       - name: Write the check script
         run: |
@@ -35,7 +35,8 @@ jobs:
           adup(){ focus | grep -q "$ADACT"; }
           logs(){ adb logcat -d -s YugResume:I | grep 'ads:' || true; }
           wait_ad(){ for i in $(seq 1 "$1"); do if adup; then return 0; fi; sleep 1; done; return 1; }
-          start(){ adb shell am start -W -n "$PKG/.SplashActivity" "$@" >/dev/null 2>&1; }
+          start(){ adb shell "am start -W -n $PKG/.SplashActivity" >/dev/null 2>&1; }
+          start_seq(){ adb shell "am start -W -n $PKG/.SplashActivity --es yugtest_seq '$1'" >/dev/null 2>&1; }
           close_ad(){
             local i
             for i in 1 2 3 4 5; do
@@ -83,11 +84,13 @@ jobs:
 
           echo '=== bridge, interstitial at Download PDF, cooldown, rewarded unlock ==='
           adb logcat -c
-          start --es yugtest_seq "6|window.YugApp.screen('home');window.YugApp.screen('home');window.YugApp.screen('home');window.YugApp.screen('home');window.YugApp.setBanner(true);;10|document.getElementById('btnDownload').click();;32|document.getElementById('btnDownload').click();;50|window.YugApp.showRewarded('tpl:test')"
+          start_seq '6|window.YugApp.screen("home");window.YugApp.screen("home");window.YugApp.screen("home");window.YugApp.setBanner(true);;10|document.getElementById("btnDownload").click();;32|document.getElementById("btnDownload").click();;50|window.YugApp.showRewarded("tpl:test")'
+          echo "seq sent"
           sleep 9
           if adup; then echo 'FAIL: an ad appeared before the download tap'; fail=1; fi
           logs | grep -q 'screen=home' && echo 'PASS: the page reached the app over the bridge' || { echo 'FAIL: the bridge call did not arrive'; fail=1; }
           if wait_ad 15; then echo 'PASS: interstitial appeared on Download PDF'; shot 3-download-ad; else echo 'FAIL: no interstitial on Download PDF'; fail=1; fi
+          logs | grep -q 'interstitial showing: download' && echo 'PASS: the app logged the download interstitial' || echo 'WARN: no interstitial line in the log'
           close_ad && echo 'PASS: the download ad closed' || { echo 'FAIL: the download ad would not close'; fail=1; }
           sleep 8
           if adb shell ls /sdcard/Download/ 2>/dev/null | grep -qi '\.pdf'; then echo "PASS: the PDF was saved behind the ad: $(adb shell ls /sdcard/Download/ | tr -d '\r' | head -2 | tr '\n' ' ')"; else echo 'FAIL: no PDF in Downloads'; fail=1; fi
