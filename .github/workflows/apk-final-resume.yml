@@ -1,0 +1,102 @@
+name: Check the download interstitial and its cooldown
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the test build
+        run: |
+          curl --proto '=https' -fsSL -o /tmp/app.apk \
+            "https://github.com/itsdolihemant/YugTools/releases/download/resume-builder-v1.2.0-test/2-yug-resume-builder-1.2.0-test.apk"
+          echo "1aa93f1b6231f71234d2da9c6716d117  /tmp/app.apk" | md5sum -c -
+
+      - name: Write the check script
+        run: |
+          cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          PKG=in.yugtools.resumebuilder
+          ADACT=com.google.android.gms.ads.AdActivity
+          mkdir -p out
+          exec > >(tee out/summary.txt) 2>&1
+          fail=0
+          shot(){ adb exec-out screencap -p > "out/$1.png"; }
+          focus(){ adb shell dumpsys window | grep -m1 mCurrentFocus || true; }
+          adup(){ focus | grep -q "$ADACT"; }
+          logs(){ adb logcat -d -s YugResume:I | grep 'ads:' || true; }
+          wait_ad(){ for i in $(seq 1 "$1"); do if adup; then return 0; fi; sleep 1; done; return 1; }
+          no_ad_for(){ local i; for i in $(seq 1 "$1"); do if adup; then return 1; fi; sleep 1; done; return 0; }
+          close_ad(){
+            local i
+            for i in 1 2 3 4 5 6; do
+              if ! adup; then return 0; fi
+              adb shell input tap 350 12; sleep 2
+              if adup; then adb shell input tap 352 44; sleep 2; fi
+            done
+            ! adup
+          }
+          adb install -t /tmp/app.apk || fail=1
+          adb shell wm size 360x760
+          adb shell wm density 160
+          sleep 2
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb logcat -c
+          adb shell am force-stop "$PKG"; sleep 1
+          adb shell "am start -W -n $PKG/.SplashActivity --es yugtest_seq '6|window.YugApp.screen(\"home\");window.YugApp.screen(\"home\");;14|document.getElementById(\"btnDownload\").click();;60|document.getElementById(\"btnDownload\").click()'" | tail -2
+          sleep 13
+          echo '=== first tap: an interstitial should follow (up to 45s) ==='
+          if wait_ad 45; then echo 'PASS: interstitial appeared on the first Download PDF tap'; shot 1-first-interstitial; else echo 'FAIL: no interstitial after 45s'; fail=1; fi
+          logs | grep -q 'interstitial showing: download' && echo 'PASS: the app logged the download interstitial' || { echo 'FAIL: no interstitial line in the log'; fail=1; }
+          if close_ad; then echo 'PASS: the interstitial closed'; else echo 'FAIL: the interstitial would not close'; fail=1; fi
+          echo '=== second tap about 30s later, inside the 45s cooldown ==='
+          for i in $(seq 1 20); do if ! adup; then break; fi; sleep 1; done
+          if no_ad_for 20; then echo 'PASS: no second interstitial inside the cooldown'; else echo 'FAIL: a second interstitial appeared inside the cooldown'; fail=1; shot 2-second-ad; fi
+          logs | grep -q 'interstitial skipped (cooldown)' && echo 'PASS: the cooldown was the reason' || echo 'WARN: no cooldown line in the log'
+          echo '=== the PDFs ==='
+          adb shell ls /sdcard/Download/ | tr -d '\r' | grep -i pdf || echo 'no pdf'
+          shot 3-after
+          echo '=== the page the app runs and its self-update ==='
+          logs | grep -c 'download tapped' || true
+          logs | grep 'page check' || echo 'no page check line'
+          echo '=== ad log ==='
+          logs | head -40
+          echo "result: $fail"
+          exit "$fail"
+          EOS
+          bash -n "$GITHUB_WORKSPACE/checks.sh"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the checks
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$GITHUB_WORKSPACE/checks.sh"
+
+      - name: Publish the evidence
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out 2>/dev/null || exit 0
+          gh release view verify-resume-cooldown >/dev/null 2>&1 || gh release create verify-resume-cooldown --title "Resume Builder: interstitial and cooldown check" --notes "Screenshots and log." --prerelease
+          for f in *; do gh release upload verify-resume-cooldown "$f" --clobber; done
