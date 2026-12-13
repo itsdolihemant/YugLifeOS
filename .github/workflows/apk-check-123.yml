@@ -1,0 +1,96 @@
+name: Check resume builder 1.2.3 over 1.2.2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download both test builds
+        run: |
+          curl --proto '=https' -fsSL -o /tmp/old.apk \
+            "https://github.com/itsdolihemant/YugTools/releases/download/resume-builder-v1.2.2-test/1-yug-resume-builder-1.2.2-test.apk"
+          curl --proto '=https' -fsSL -o /tmp/new.apk \
+            "https://github.com/itsdolihemant/YugTools/releases/download/resume-builder-v1.2.3-test/1-yug-resume-builder-1.2.3-test.apk"
+          echo "8626e51dffb19d3feb948d3117eee192  /tmp/old.apk" | md5sum -c -
+          echo "183a2d091490405b0957fece5ef2a5c8  /tmp/new.apk" | md5sum -c -
+
+      - name: Write the check script
+        run: |
+          cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          PKG=in.yugtools.resumebuilder
+          mkdir -p out
+          exec > >(tee out/summary.txt) 2>&1
+          fail=0
+          shot(){ adb exec-out screencap -p > "out/$1.png"; }
+          ver(){ adb shell dumpsys package "$PKG" | sed -n '/versionName=/p' | head -1; }
+          code(){ adb shell dumpsys package "$PKG" | sed -n '/versionCode=/p' | head -1; }
+          logs(){ adb logcat -d -s YugResume:I | grep 'ads:' || true; }
+          ui(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null; }
+
+          echo '=== install 1.2.2, then 1.2.3 over it ==='
+          adb install -t /tmp/old.apk || fail=1
+          echo "before: $(code) $(ver)"
+          adb install -r -t /tmp/new.apk || fail=1
+          echo "after:  $(code) $(ver)"
+          code | grep -q 'versionCode=7 ' && echo 'PASS: 1.2.3 installed over 1.2.2 without uninstalling' || { echo 'FAIL: upgrade did not land on versionCode 7'; fail=1; }
+          ver | grep -q 'versionName=1.2.3-test' && echo 'PASS: the app reports 1.2.3-test' || { echo 'FAIL: wrong versionName'; fail=1; }
+
+          echo '=== the app opens and shows the corrected sample ==='
+          adb shell wm size 360x760
+          adb shell wm density 160
+          sleep 2
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb logcat -c
+          adb shell am force-stop "$PKG"; sleep 1
+          adb shell "am start -W -n $PKG/.SplashActivity" | tail -2
+          sleep 14
+          logs | grep -q 'page ready' && echo 'PASS: the bundled page loaded' || { echo 'FAIL: the page did not load'; fail=1; }
+          shot 1-app
+          ui
+          if grep -q 'Sample Name' /tmp/ui.xml; then echo 'PASS: the screen shows the corrected sample (Sample Name)'; else echo 'WARN: Sample Name not in the UI dump'; fi
+          if grep -qi 'Aarav\|Sharma\|98765\|43210' /tmp/ui.xml; then echo 'FAIL: old sample data is on screen'; fail=1; else echo 'PASS: no old sample data on screen'; fi
+          echo '--- visible text ---'
+          tr '<' '\n' < /tmp/ui.xml | grep -o 'text="[^"]*"' | sed 's/text=//' | grep -v '^""$' | head -25
+          echo '=== ad log ==='
+          logs | head -20
+          echo "result: $fail"
+          exit "$fail"
+          EOS
+          bash -n "$GITHUB_WORKSPACE/checks.sh"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the checks
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$GITHUB_WORKSPACE/checks.sh"
+
+      - name: Publish the evidence
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out 2>/dev/null || exit 0
+          gh release view verify-resume-123 >/dev/null 2>&1 || gh release create verify-resume-123 --title "Resume Builder 1.2.3: upgrade and corrected sample" --notes "Screenshot and log." --prerelease
+          for f in *; do gh release upload verify-resume-123 "$f" --clobber; done
