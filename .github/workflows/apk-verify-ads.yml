@@ -58,6 +58,34 @@ jobs:
           ver(){ adb shell dumpsys package "$PKG" | sed -n '/versionCode=/{p;q;}'; }
           logs(){ adb logcat -d -s YugLifeOS:I | grep 'ads:' || true; }
 
+          # Tap the centre of the first node whose text or content-desc matches a pattern.
+          ui(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null; }
+          tap_node(){
+            ui
+            local node xy x y
+            node=$(tr '>' '\n' < /tmp/ui.xml | grep -i -m1 -- "$1" || true)
+            if [ -z "$node" ]; then echo "NOT FOUND: $1"; return 1; fi
+            xy=$(printf '%s' "$node" | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+            set -- $xy
+            if [ $# -ne 4 ]; then echo "NO BOUNDS: $1"; return 1; fi
+            x=$(( ($1 + $3) / 2 )); y=$(( ($2 + $4) / 2 ))
+            echo "tap $1 at $x,$y"
+            adb shell input tap "$x" "$y"
+            sleep 2
+          }
+
+          # Google's test interstitial closes with the small X in the top-right corner.
+          close_ad(){
+            local i
+            for i in 1 2 3 4; do
+              if ! adup; then return 0; fi
+              adb shell input tap 350 12
+              sleep 2
+              if adup; then adb shell input tap 352 44; sleep 2; fi
+            done
+            ! adup
+          }
+
           echo '=== upgrade in place: the published 1.3.11, then this build ==='
           adb install -t /tmp/old.apk
           echo "before: $(ver)"
@@ -70,11 +98,18 @@ jobs:
           sleep 3
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
+          adb shell input swipe 180 640 180 220
+          sleep 2
           adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+
+          echo '=== a PDF on the device, for the attach flow later ==='
+          printf '%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R>>endobj\n4 0 obj<</Length 44>>stream\nBT (YugLife OS attach test) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' > /tmp/attach-test.pdf
+          adb push /tmp/attach-test.pdf /sdcard/Download/attach-test.pdf >/dev/null 2>&1
+          adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/attach-test.pdf >/dev/null 2>&1
 
           echo '=== cold launch on sample ad units: no ad on app open ==='
           adb logcat -c
-          adb shell am start -W -n "$PKG/.SplashActivity" --ez yugtest_testads true --ei yugtest_savedelay 14 --es yugtest_viewseq "20:notes,200:tasks,380:assistant,560:calendar,600:assistant" >/dev/null
+          adb shell am start -W -n "$PKG/.SplashActivity" --ez yugtest_testads true --ei yugtest_savedelay 14 --es yugtest_viewseq "20:notes,200:tasks,380:assistant,560:calendar,610:assistant" >/dev/null
           sleep 8
           if adup; then echo 'FAIL: an ad was on screen during the first launch'; fail=1; else echo 'PASS: no ad on the first launch'; fi
           shot 1-launch
@@ -88,73 +123,77 @@ jobs:
           got=0
           for i in $(seq 1 40); do if adup; then got=1; break; fi; sleep 1; done
           if [ "$got" = 1 ]; then echo 'PASS: an interstitial appeared before the download'; shot 3-download-ad; else echo 'FAIL: no interstitial before the download'; fail=1; fi
-          adb shell input keyevent KEYCODE_BACK
-          sleep 4
-          echo "after dismissing the download ad: $(focus)"
-          sleep 6
+          if close_ad; then echo 'PASS: the download ad closed'; else echo 'FAIL: the download ad would not close'; fail=1; fi
+          echo "focus after closing: $(focus)"
+          sleep 5
           if adb shell ls "/sdcard/Android/data/$PKG/files/Download/" 2>/dev/null | grep -q 'yug-test-backup.json'; then echo 'PASS: the backup file was written after the ad'; else echo 'FAIL: the backup file is missing'; fail=1; fi
+          shot 4-after-download
 
           echo '=== a second tool screen inside the cooldown ==='
-          sleep 8
+          sleep 6
           if adup; then echo 'FAIL: a second ad appeared inside the cooldown'; fail=1; else echo 'PASS: no second ad inside the cooldown'; fi
-          if logs | grep -q 'interstitial skipped (cooldown) for screen'; then echo 'PASS: the cooldown was the reason it was skipped'; else echo 'WARN: no cooldown skip in the log'; fi
-          shot 4-notes-no-ad
+          if logs | grep -q 'interstitial skipped (cooldown)'; then echo 'PASS: the cooldown was the reason it was skipped'; else echo 'WARN: no cooldown skip in the log'; fi
+          shot 5-notes-no-ad
 
           echo '=== a tool screen after the cooldown ==='
           got=0
           for i in $(seq 1 200); do if adup; then got=1; break; fi; sleep 1; done
-          if [ "$got" = 1 ]; then echo 'PASS: an interstitial appeared before the tool screen'; shot 5-tool-ad; else echo 'FAIL: no interstitial before the tool screen'; fail=1; fi
-          adb shell input keyevent KEYCODE_BACK
-          sleep 3
-          echo "after dismissing the tool ad: $(focus)"
+          if [ "$got" = 1 ]; then echo 'PASS: an interstitial appeared before the tool screen'; shot 6-tool-ad; else echo 'FAIL: no interstitial before the tool screen'; fail=1; fi
+          if close_ad; then echo 'PASS: the tool ad closed'; else echo 'FAIL: the tool ad would not close'; fail=1; fi
+          echo "focus after closing: $(focus)"
 
           echo '=== YugMind AI is never interrupted ==='
-          sleep 180
+          sleep 175
           if adup; then echo 'FAIL: an ad appeared for YugMind AI'; fail=1; else echo 'PASS: no ad for YugMind AI'; fi
           if logs | grep -q 'ads: view=assistant plain'; then echo 'PASS: the assistant screen is marked plain'; else echo 'WARN: the assistant view was not logged'; fi
-          shot 6-assistant
+          shot 7-assistant
 
           echo '=== another tool screen, after the cooldown ==='
           got=0
           for i in $(seq 1 200); do if adup; then got=1; break; fi; sleep 1; done
-          if [ "$got" = 1 ]; then echo 'PASS: an interstitial appeared before the calendar screen'; shot 7-calendar-ad; else echo 'FAIL: no interstitial before the calendar screen'; fail=1; fi
-          adb shell input keyevent KEYCODE_BACK
-          sleep 3
-          echo "after dismissing: $(focus)"
+          if [ "$got" = 1 ]; then echo 'PASS: an interstitial appeared before the calendar screen'; shot 8-calendar-ad; else echo 'FAIL: no interstitial before the calendar screen'; fail=1; fi
+          if close_ad; then echo 'PASS: the calendar ad closed'; else echo 'FAIL: the calendar ad would not close'; fail=1; fi
+          echo "focus after closing: $(focus)"
 
-          echo '=== never an ad over the file picker ==='
-          sleep 200
+          echo '=== the attach flow, and never an ad over the file picker ==='
+          sleep 165
           echo "focus before the paperclip: $(focus)"
-          adb shell input tap 22 700
-          sleep 6
+          if tap_node 'attach|paperclip|📎'; then echo 'tapped the paperclip'; else adb shell input tap 22 700; fi
+          sleep 5
           f=$(focus)
           echo "after the paperclip: $f"
           if echo "$f" | grep -qi documentsui; then echo 'PASS: the file picker opened'; else echo 'WARN: the file picker did not open'; fi
           if adup; then echo 'FAIL: an ad covered the file picker'; fail=1; else echo 'PASS: no ad over the file picker'; fi
-          shot 8-picker
-          adb shell input keyevent KEYCODE_BACK
-          sleep 4
+          shot 9-picker
+          if echo "$f" | grep -qi documentsui; then
+            if tap_node 'attach-test'; then echo 'tapped the test file'; fi
+            sleep 3
+            if focus | grep -qi documentsui; then tap_node 'Open' || true; sleep 3; fi
+          fi
           if adup; then echo 'FAIL: an ad appeared on the way back from the picker'; fail=1; else echo 'PASS: no ad on the way back from the picker'; fi
           if logs | grep -q 'back from our own screen'; then echo 'PASS: the return from the picker was treated as our own screen'; else echo 'WARN: no external-activity skip in the log'; fi
-          shot 9-after-picker
+          sleep 4
+          shot 10-after-picker
+          if ui; then
+            if grep -qi 'attach-test' /tmp/ui.xml; then echo 'PASS: the picked file is on the chat screen'; else echo 'WARN: the picked file is not visible on the chat screen'; fi
+          fi
 
           echo '=== app open ad on coming back to the app ==='
-          adb logcat -c
           adb shell am start -n com.android.settings/.Settings >/dev/null 2>&1
           sleep 12
           adb shell input keyevent KEYCODE_BACK
           sleep 2
           got=0
           for i in $(seq 1 30); do if adup; then got=1; break; fi; sleep 1; done
-          if [ "$got" = 1 ]; then echo 'PASS: app open ad on returning to the app'; shot 10-app-open; else echo 'WARN: no app open ad on return (the unit may not fill; the app must still open)'; fi
-          adb shell input keyevent KEYCODE_BACK
-          sleep 3
+          if [ "$got" = 1 ]; then echo 'PASS: app open ad on returning to the app'; shot 11-app-open; else echo 'WARN: no app open ad on return (the unit may not fill; the app must still open)'; fi
+          close_ad || true
+          sleep 2
           echo "focus after the app open ad: $(focus)"
-          if focus | grep -q "$PKG"; then echo 'PASS: the app is open and usable after the ad'; else echo 'WARN: the app was not in front after the ad'; fi
-          shot 11-after-app-open
+          if focus | grep -q "$PKG"; then echo 'PASS: the app is open and usable after the ad'; else echo 'WARN: the app was not in front after the ad'; fail=1; fi
+          shot 12-after-app-open
 
           echo '=== the ad log for the whole run ==='
-          adb logcat -d -s YugLifeOS:I | grep 'ads:' | tail -40 || true
+          logs | head -60
           echo "result: $fail (0 means every required check passed)"
           ls -l out
           exit "$fail"
