@@ -1,0 +1,155 @@
+name: Verify the resume builder APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the APK under test
+        run: |
+          curl --proto '=https' -fsSL -o /tmp/app.apk \
+            "https://github.com/itsdolihemant/YugTools/releases/download/resume-builder-v1.0.1/3-yug-resume-builder-1.0.1.apk"
+          ls -l /tmp/app.apk
+          echo "d85f3f6e0fd8f252433ddc7da257b435  /tmp/app.apk" | md5sum -c -
+
+      - name: Write the check script
+        run: |
+          cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          PKG=in.yugtools.resumebuilder
+          ADACT=com.google.android.gms.ads.AdActivity
+          mkdir -p out
+          exec > >(tee out/summary.txt) 2>&1
+          fail=0
+          shot(){ adb exec-out screencap -p > "out/$1.png"; }
+          focus(){ adb shell dumpsys window | grep -m1 mCurrentFocus || true; }
+          adup(){ focus | grep -q "$ADACT"; }
+          logs(){ adb logcat -d -s YugResume:I | grep 'ads:' || true; }
+          wait_ad(){ for i in $(seq 1 "$1"); do if adup; then return 0; fi; sleep 1; done; return 1; }
+          start(){ adb shell "am start -W -n $PKG/.SplashActivity" >/dev/null 2>&1; }
+          start_seq(){ adb shell "am start -W -n $PKG/.SplashActivity --es yugtest_seq '$1'" >/dev/null 2>&1; }
+          close_ad(){
+            local i
+            for i in 1 2 3 4 5; do
+              if ! adup; then return 0; fi
+              adb shell input tap 350 12; sleep 2
+              if adup; then adb shell input tap 352 44; sleep 2; fi
+            done
+            ! adup
+          }
+          ui(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null; }
+          tap_node(){
+            ui
+            local node xy
+            node=$(tr '>' '\n' < /tmp/ui.xml | grep -i -m1 -- "$1" || true)
+            if [ -z "$node" ]; then echo "NOT FOUND: $1"; return 1; fi
+            xy=$(printf '%s' "$node" | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+            set -- $xy
+            if [ $# -ne 4 ]; then echo "NO BOUNDS"; return 1; fi
+            adb shell input tap "$(( ($1 + $3) / 2 ))" "$(( ($2 + $4) / 2 ))"
+            sleep 2
+          }
+
+          echo '=== install ==='
+          adb install -t /tmp/app.apk || fail=1
+          adb shell pm list packages | grep -q "$PKG" && echo "PASS: installed" || { echo "FAIL: not installed"; fail=1; }
+          adb shell wm size 360x760
+          adb shell wm density 160
+          sleep 2
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+
+          echo '=== first launch: no app open ad, page loads ==='
+          adb logcat -c
+          start
+          sleep 12
+          if adup; then echo 'FAIL: an ad appeared on the first launch'; fail=1; else echo 'PASS: no ad on the first launch'; fi
+          logs | grep -q 'app open skipped (first launches)' && echo 'PASS: first launches stay ad free' || echo 'WARN: no first-launch note in the log'
+          logs | grep -q 'page ready' && echo 'PASS: the bundled page loaded' || { echo 'FAIL: the page did not load'; fail=1; }
+          shot 1-first-launch
+
+          echo '=== banner ==='
+          for i in $(seq 1 30); do if logs | grep -q 'banner loaded'; then break; fi; sleep 2; done
+          logs | grep -q 'banner loaded' && echo 'PASS: banner loaded' || { echo 'FAIL: banner never loaded'; fail=1; }
+          shot 2-banner
+
+          echo '=== bridge, interstitial at Download PDF, cooldown, rewarded unlock ==='
+          adb logcat -c
+          start_seq '6|window.YugApp.screen("home");window.YugApp.screen("home");window.YugApp.screen("home");window.YugApp.setBanner(true);;10|document.getElementById("btnDownload").click();;32|document.getElementById("btnDownload").click();;50|window.YugApp.showRewarded("tpl:test")'
+          echo "seq sent"
+          sleep 9
+          if adup; then echo 'FAIL: an ad appeared before the download tap'; fail=1; fi
+          logs | grep -q 'screen=home' && echo 'PASS: the page reached the app over the bridge' || { echo 'FAIL: the bridge call did not arrive'; fail=1; }
+          if wait_ad 15; then echo 'PASS: interstitial appeared on Download PDF'; shot 3-download-ad; else echo 'FAIL: no interstitial on Download PDF'; fail=1; fi
+          logs | grep -q 'interstitial showing: download' && echo 'PASS: the app logged the download interstitial' || echo 'WARN: no interstitial line in the log'
+          close_ad && echo 'PASS: the download ad closed' || { echo 'FAIL: the download ad would not close'; fail=1; }
+          sleep 8
+          if adb shell ls /sdcard/Download/ 2>/dev/null | grep -qi '\.pdf'; then echo "PASS: the PDF was saved behind the ad: $(adb shell ls /sdcard/Download/ | tr -d '\r' | head -2 | tr '\n' ' ')"; else echo 'FAIL: no PDF in Downloads'; fail=1; fi
+          shot 4-after-download
+          sleep 18
+          if adup; then echo 'FAIL: a second ad appeared inside the cooldown'; fail=1; else echo 'PASS: no second ad inside the cooldown'; fi
+          logs | grep -q 'interstitial skipped (cooldown)' && echo 'PASS: the cooldown was the reason' || echo 'WARN: no cooldown skip in the log'
+          shot 5-cooldown
+          if wait_ad 25; then echo 'PASS: rewarded ad appeared'; shot 6-rewarded; else echo 'FAIL: no rewarded ad'; fail=1; fi
+          sleep 12
+          tap_node 'Close|close|Dismiss' >/dev/null 2>&1 || true
+          sleep 3
+          if adup; then close_ad || true; fi
+          sleep 3
+          logs | grep -q 'rewarded earned for tpl:test' && echo 'PASS: the reward was earned' || { echo 'FAIL: no reward earned in the log'; fail=1; }
+          logs | grep -q 'unlocked tpl:test' && echo 'PASS: the unlock was stored by the app' || echo 'WARN: no unlock line in the log'
+          logs | grep -q 'rewarded dismissed for tpl:test' && echo 'PASS: the page was told how the ad ended' || echo 'WARN: no dismissal line'
+          shot 7-after-reward
+
+          echo '=== third launch: app open ad, then the app is usable ==='
+          adb logcat -c
+          start
+          if wait_ad 20; then echo 'PASS: app open ad on launch'; shot 8-app-open; else echo 'FAIL: no app open ad on the third launch'; fail=1; fi
+          close_ad || true
+          sleep 3
+          if focus | grep -q "$PKG"; then echo 'PASS: the app is in front after the ad'; else echo 'FAIL: the app was not in front after the ad'; fail=1; fi
+          shot 9-after-app-open
+
+          echo '=== the ad log for the whole run ==='
+          logs | head -80
+          echo "result: $fail (0 means every required check passed)"
+          ls -l out
+          exit "$fail"
+          EOS
+          bash -n "$GITHUB_WORKSPACE/checks.sh"
+          wc -l "$GITHUB_WORKSPACE/checks.sh"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the checks on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$GITHUB_WORKSPACE/checks.sh"
+
+      - name: Publish the evidence on a public release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out 2>/dev/null || exit 0
+          gh release view verify-resume-1.0.0 >/dev/null 2>&1 || gh release create verify-resume-1.0.0 --title "Resume Builder 1.0.0: device check" --notes "Screenshots and the ad log from the emulator run." --prerelease
+          for f in *; do gh release upload verify-resume-1.0.0 "$f" --clobber; done
