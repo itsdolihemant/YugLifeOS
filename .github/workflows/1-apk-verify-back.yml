@@ -1,0 +1,176 @@
+name: Verify the phone back button in 1.4.1
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "New APK URL"
+        required: true
+        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.4.1/1-yuglifeos-1.4.1.apk"
+      apk_md5:
+        description: "MD5 the downloaded APK must have"
+        required: true
+        default: "083d07b8ab7943e3e52fcf3cf6213819"
+      old_apk_url:
+        description: "Previous build to install first (upgrade test)"
+        required: true
+        default: "https://github.com/itsdolihemant/YugTools/releases/download/yuglifeos-v1.4.0/1-yuglifeos-1.4.0.apk"
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download both APKs
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+          APK_MD5: ${{ inputs.apk_md5 }}
+          OLD_APK_URL: ${{ inputs.old_apk_url }}
+        run: |
+          curl --proto '=https' -fsSL -o /tmp/app.apk "$APK_URL"
+          curl --proto '=https' -fsSL -o /tmp/old.apk "$OLD_APK_URL"
+          echo "$APK_MD5  /tmp/app.apk" | md5sum -c -
+          ls -l /tmp/app.apk /tmp/old.apk
+      - name: Write the check script
+        run: |
+          cat > "$GITHUB_WORKSPACE/checks.sh" <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          PKG=in.yugtools.yuglifeos
+          ADACT=com.google.android.gms.ads.AdActivity
+          mkdir -p out
+          exec > >(tee out/summary.txt) 2>&1
+          fail=0
+          shot(){ adb exec-out screencap -p > "out/$1.png"; }
+          focus(){ adb shell dumpsys window | grep -m1 mCurrentFocus || true; }
+          adup(){ focus | grep -q "$ADACT"; }
+          alive(){ [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ]; }
+          ver(){ adb shell dumpsys package "$PKG" | sed -n '/versionCode=/{p;q;}'; }
+          ui(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null; }
+          tap_node(){ ui; local xy; xy=$(python3 - "$1" <<'PY'
+          import xml.etree.ElementTree as E, sys, re
+          pat=re.compile(sys.argv[1], re.I)
+          for n in E.parse('/tmp/ui.xml').iter('node'):
+              b=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+              if len(b)!=4: continue
+              if b[2]>b[0] and b[3]>b[1] and any(pat.search(n.get(k,'')) for k in ('text','content-desc')):
+                  print((b[0]+b[2])//2,(b[1]+b[3])//2); break
+          PY
+          ); if [[ -z "$xy" ]]; then echo "NOT FOUND: $1"; return 1; fi; echo "tap $1 at $xy"; read -r x y <<<"$xy"; adb shell input tap "$x" "$y"; sleep 2; }
+          has(){ ui; grep -q -i "$1" /tmp/ui.xml; }
+          dismiss_ad(){ local n=0; while adup && [ $n -lt 6 ]; do n=$((n+1)); shot "ad-$n"; if tap_node 'Close|✕|✖|Dismiss|Skip'; then sleep 2; else adb shell input keyevent KEYCODE_BACK; sleep 2; fi; done; if adup; then echo "FAIL: an ad would not close"; fail=1; fi; }
+          launch(){ adb shell am force-stop "$PKG"; sleep 2; adb shell am start -W -n "$PKG/.SplashActivity" >/dev/null 2>&1; sleep 9; dismiss_ad; }
+          back(){ adb shell input keyevent KEYCODE_BACK; sleep 3; }
+          echo "=== install over 1.4.0 (upgrade in place) ==="
+          adb install -t /tmp/old.apk >/dev/null; echo "before: $(ver)"; ver | grep -q 'versionCode=18 ' || fail=1
+          adb install -r -t /tmp/app.apk >/dev/null; echo "after: $(ver)"; ver | grep -q 'versionCode=19 ' || fail=1
+          echo "md5 on device build: $(md5sum /tmp/app.apk)"
+          adb shell wm size 360x760; adb shell wm density 160; sleep 3
+          adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+          adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+
+          echo "=== T1: back on the dashboard still exits the app (root behaviour kept) ==="
+          launch
+          if has 'All Applications'; then echo 'PASS: the dashboard is showing'; else echo 'FAIL: the dashboard did not render'; fail=1; fi
+          shot 1-dashboard
+          back
+          if alive; then echo 'FAIL: the app stayed open on back from the dashboard'; fail=1; else echo 'PASS: back from the dashboard closed the app'; fi
+
+          echo "=== T2: back from a tool screen returns to the dashboard ==="
+          launch
+          tap_node '☰' || adb shell input tap 22 60
+          sleep 2
+          tap_node '📅 Calendar|Calendar' || true
+          sleep 3; dismiss_ad
+          shot 2-calendar
+          if has 'Calendar'; then echo 'PASS: the calendar screen opened'; else echo 'WARN: the calendar text was not found'; fi
+          back
+          if ! alive; then echo 'FAIL: the app closed on back from the calendar'; fail=1; fi
+          if has 'All Applications'; then echo 'PASS: back from the calendar returned to the dashboard'; shot 3-back-to-dashboard; else echo 'FAIL: back from the calendar did not reach the dashboard'; shot 3-back-failed; fail=1; fi
+
+          echo "=== T3: back from the Vault returns to the OS instead of closing the app ==="
+          launch
+          tap_node 'YugLife Vault' || echo 'FAIL: the Vault card was not found'; fail=1
+          sleep 4; dismiss_ad
+          shot 4-vault-open
+          if has 'YugLife Vault'; then echo 'PASS: the Vault page opened'; else echo 'FAIL: the Vault page did not open'; fail=1; fi
+          echo "focus on the vault: $(focus)"
+          back
+          if alive; then echo 'PASS: the app is still running after back from the Vault'; else echo 'FAIL: the whole app closed on back from the Vault'; fail=1; fi
+          shot 5-after-back-from-vault
+          if has 'All Applications'; then echo 'PASS: back from the Vault landed on the OS dashboard'; else echo 'FAIL: back from the Vault did not land on the OS'; fail=1; fi
+          echo "focus after back from the vault: $(focus)"
+
+          echo "=== T4: the next back from the dashboard still exits ==="
+          back
+          if alive; then echo 'FAIL: the app stayed open on the second back'; fail=1; else echo 'PASS: the second back closed the app'; fi
+
+          echo "=== T5: inside the Vault, back closes the Vault menu before leaving ==="
+          launch
+          tap_node 'YugLife Vault' || true
+          sleep 4; dismiss_ad
+          if has 'Set PIN'; then
+            tap_node 'PIN / Master Password' || true
+            adb shell input text '1234'
+            tap_node 'Re-enter PIN' || true
+            adb shell input text '1234'
+            tap_node 'Set PIN' || true
+            sleep 4; dismiss_ad
+            shot 6-vault-unlocked
+          fi
+          tap_node '☰' || true
+          sleep 2
+          shot 7-vault-menu
+          if has 'Vault Menu'; then
+            echo 'PASS: the Vault menu opened'
+            back
+            if ! alive; then echo 'FAIL: the app closed on back inside the Vault'; fail=1; fi
+            if has 'Vault Menu'; then echo 'FAIL: back did not close the Vault menu'; fail=1; else echo 'PASS: back closed the Vault menu and kept the app open'; fi
+            shot 8-menu-closed
+          else
+            echo 'WARN: the Vault menu did not open (vault still locked), the menu step was skipped'
+          fi
+          back
+          if ! alive; then echo 'FAIL: the app closed on the second back inside the Vault'; fail=1; fi
+          if has 'All Applications'; then echo 'PASS: the second back left the Vault for the dashboard'; else echo 'FAIL: the second back did not leave the Vault'; fail=1; fi
+          shot 9-vault-to-dashboard
+
+          echo "=== what the screen shows at the end ==="
+          ui; python3 - <<'PY'
+          import xml.etree.ElementTree as E
+          texts=[n.get('text','') for n in E.parse('/tmp/ui.xml').iter('node')]
+          print(' | '.join(t for t in texts if t.strip())[:600])
+          PY
+          echo "result: $fail (0 means every required check passed)"
+          ls -l out
+          exit "$fail"
+          EOS
+          bash -n "$GITHUB_WORKSPACE/checks.sh"
+          wc -l "$GITHUB_WORKSPACE/checks.sh"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the back-button checks on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$GITHUB_WORKSPACE/checks.sh"
+      - name: Publish the evidence on a public release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out 2>/dev/null || exit 0
+          gh release view verify-back-1.4.1 >/dev/null 2>&1 || gh release create verify-back-1.4.1 --title "Back button check: 1.4.1" --notes "Screenshots and the check log." --prerelease
+          for f in *; do gh release upload verify-back-1.4.1 "$f" --clobber; done
