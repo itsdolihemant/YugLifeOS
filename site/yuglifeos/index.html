@@ -59,12 +59,10 @@
     <a href="#" onclick="showView('calendar');return false">📅 Calendar</a>
     <a href="#" onclick="showView('tasks');return false">✅ Tasks</a>
     <a href="#" onclick="showView('finance');return false">💰 Finance</a>
-    <a href="#" onclick="showView('docs');return false">📄 Documents</a>
     <a href="#" onclick="openSubApp('vault.html');return false">🔒 Vault</a>
     <a href="#" onclick="openSubApp('tools/worktime-pro.html');return false">⏰ WorkTime Pro</a>
     <a href="#" onclick="showView('notes');return false">📝 Notes</a>
     <a href="#" onclick="showView('contacts');return false">👥 Contacts</a>
-    <a href="#" onclick="showView('search');return false">🔎 Search</a>
     <a href="#" onclick="showView('settings');return false">⚙️ Settings</a>
     <input type="file" id="ymRestoreFile" accept=".json,application/json" hidden onchange="ymRestoreRead(event)">
   </nav>
@@ -192,18 +190,6 @@
   <section id="view-translate" class="view"><div class="view-wrap">
     <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTranslate</h2>
     <section class="panel"><p class="muted">The Roman ↔ Devanagari converter works offline. Full language translation needs an online service, so this tool only converts between Roman and Devanagari script.</p><button class="primary" onclick="openSubApp('tools/roman-devanagari.html')">Open Roman-Devanagari</button></section>
-  </div></section>
-
-  <!-- DOCS -->
-  <section id="view-docs" class="view"><div class="view-wrap">
-    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>YugTools Hub / Documents</h2>
-    <section class="panel"><p class="muted">All built-in tools in one place:</p><div id="docsList"></div></section>
-  </div></section>
-
-  <!-- SEARCH -->
-  <section id="view-search" class="view"><div class="view-wrap">
-    <button class="ghost" onclick="showView('dashboard')">← Dashboard</button><h2>Universal Search</h2>
-    <section class="panel"><input id="searchQ" class="searchbox" placeholder="Search notes, tasks, contacts, finance..." oninput="runSearch()"><div id="searchOut"></div><p class="muted">Vault data never appears in search (a locked vault is never searched).</p></section>
   </div></section>
 
   <!-- NOTIFICATIONS -->

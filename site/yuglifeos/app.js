@@ -62,7 +62,7 @@ function toggleSidebar(){ setSidebar(!document.getElementById("sidebar").classLi
 window.addEventListener("popstate", function(){ const sb=document.getElementById("sidebar"); if(sb && sb.classList.contains("open")){ sb.classList.remove("open"); document.body.classList.remove("menu-open"); const ov=document.getElementById("menuOverlay"); if(ov) ov.classList.remove("show"); } });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") setSidebar(false); });
 function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); try{ if(window.YRem) YRem.sync(true); }catch(e){} try{ refreshSetCard(); }catch(e){} }
-function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderDocs(); renderNotifs(); renderSearchEmpty();  refreshGemStatus(); updateStorageInfo(); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
+function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderNotifs();  refreshGemStatus(); updateStorageInfo(); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
 const YM_TOOL_NAMES={"worktime-pro":"WorkTime Pro","yugpdf":"YugPDF","yug-finance-manager":"Yug Finance Manager","roman-devanagari":"Roman-Devanagari","qr-pro":"QR Pro","yugkhata":"YugKhata","finance":"Yug Finance Manager","empty-diary":"Empty Diary","yug-calculator":"Yug Calculator"};
 const YM_TOOL_LOCAL={"../worktime-pro/":"tools/worktime-pro.html","../yug-finance-manager/":"tools/finance/index.html"};
 function ymToolName(path){ for(const k in YM_TOOL_NAMES){ if(path.indexOf(k)!==-1) return YM_TOOL_NAMES[k]; } return ""; }
@@ -85,7 +85,7 @@ function showView(id){
   if(id==="dashboard") renderDashboard(); if(id==="finance") renderFinance(); if(id==="duty") renderDuty();
   if(id==="notes") renderNotes(); if(id==="calendar") renderCalendar(); if(id==="contacts") renderContacts();
   if(id==="tasks") renderTasks(); if(id==="assistant") renderChat();
-  if(id==="docs") renderDocs(); if(id==="notifications") renderNotifs(); if(id==="search") renderSearchEmpty();
+  if(id==="notifications") renderNotifs();
   if(id==="settings"){ const cu=document.getElementById("setCurrency"); if(cu) cu.value=currency; }
 }
 // Dashboard live stats
@@ -299,30 +299,6 @@ function renderContacts(){ const el=document.getElementById("contactsList"); if(
 function addContact(){ try{ const c=C.validateContact({id:uid(),name:document.getElementById("contactName").value,phone:document.getElementById("contactPhone").value}); contacts.push(c); saveAll(); renderContacts(); }catch(e){ alert(t(e.message)); } }
 function exportContacts(){ download("yuglife-contacts.json", JSON.stringify(contacts,null,2)); }
 function importContacts(ev){ readJsonFile(ev, d=>{ if(Array.isArray(d)){ contacts=d; saveAll(); renderContacts(); alert(t("Contacts imported.")); } }); }
-// Docs / Hub
-function renderDocs(){
-  const tools = [
-    ["tools/finance/index.html","Yug Finance Manager","Income/expense/budget/goals"],
-    ["vault.html","YugLife Vault","PIN + AES-256-GCM"],
-    ["tools/worktime-pro.html","WorkTime Pro","Duty/shift/OT"],
-    ["tools/yugpdf/index.html","YugPDF","40+ PDF tools"],
-    ["tools/roman-devanagari.html","Roman-Devanagari","Roman to Devanagari"],
-    ["tools/qr-pro.html","QR Pro","QR tools"],
-    ["tools/empty-diary.html","Empty Diary","Write, keep, private"],
-    ["tools/yug-calculator.html","Yug Calculator","Fast, simple, offline"],
-    ["tools/yugkhata/index.html","YugKhata","Khata, udhaar, bill"]
-  ];
-  const el = document.getElementById("docsList");
-  if(el) el.innerHTML = tools.map(x=>"<div class='row'><a href='#' onclick=\"openSubApp('"+x[0]+"');return false\">"+x[1]+"</a><span class='muted'>"+esc(t(x[2]))+"</span></div>").join("");
-}
-// Search
-function renderSearchEmpty(){ setText("searchOut",""); }
-function runSearch(){
-  const q = document.getElementById("searchQ").value;
-  const out = C.universalSearch(q, { notes, tasks, events: cals, contacts, finance: allFinanceTx(), vault: [], vaultUnlocked: false });
-  const el = document.getElementById("searchOut");
-  if(el) el.innerHTML = out.length ? out.map(r=>"<div class='row'><span class='tagchip'>"+esc(t(r.module))+"</span><span>"+esc(r.title)+"</span></div>").join("") : "<p class='muted'>"+esc(t("No results."))+"</p>";
-}
 // Notifications
 function renderNotifs(){
   const list = C.buildNotifications({ tasks, events: cals }, { today: todayISO(), t: t });
@@ -499,7 +475,6 @@ function quickScan(){ showView("scan"); }
 function quickAddExpense(){ showView("finance"); document.getElementById("finAmount").focus(); }
 function quickCreateTask(){ showView("tasks"); document.getElementById("taskText").focus(); }
 function quickSetReminder(){ showView("calendar"); document.getElementById("calText").focus(); }
-function quickOpenMore(){ showView("docs"); }
 
 // Assistant (local rule-based)
 function msgHtml(m){ var lk=""; if(Array.isArray(m.links)&&m.links.length){ lk="<br>"+m.links.filter(function(x){return x&&/^https?:\/\//i.test(x.url);}).map(function(x){ return "<a href='"+esc(x.url)+"' target='_blank' rel='noopener'>"+esc(x.host||x.url)+"</a>"; }).join(", "); } var eg = (m.role!=="user" && m.engine) ? "<div class='msgeng'>"+esc(m.engine==="gemini"?t("Gemini"):(m.engine==="free"?t("Free AI"):t("Offline")))+"</div>" : "";

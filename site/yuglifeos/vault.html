@@ -727,7 +727,22 @@
             version: 1,
             items: []
         };
-        let vaultPin = null; // user-created PIN, never hardcoded
+        let vaultPin = null; // key for this device, made here, never typed by him
+        /* 1.5.5: the Vault opens without a password. The records stay encrypted
+           (AES-256-GCM) with a key this app makes once and keeps on the phone, so
+           there is nothing to type and nothing to forget. */
+        const DEVICE_KEY_STORE = 'yg_vault_device_key';
+        function deviceKey() {
+            try {
+                let k = localStorage.getItem(DEVICE_KEY_STORE);
+                if (!k || k.length < 32) {
+                    const b = window.crypto.getRandomValues(new Uint8Array(24));
+                    k = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+                    localStorage.setItem(DEVICE_KEY_STORE, k);
+                }
+                return k;
+            } catch (e) { return 'yg-vault-device-key-fallback-0001'; }
+        }
         const OLD_VAULT_KEY = "YugLifeDefaultMasterKey2026"; // legacy migration only (old vaults only)
         const LEGACY_KEYS = ["YugLifeDefaultMasterKey2026", "YugToolsDefaultMasterKey2026"]; // old builds used the YugTools name
         const PAYLOAD_KEY = "yg_vault_payload";
@@ -742,6 +757,7 @@
             document.getElementById('themeToggle').checked = (savedTheme === 'dark');
             document.getElementById('autoLockSelect').value = autoLockMinutes;
 
+            vaultPin = deviceKey();
             await loadVault();
             setupInactivityTracker();
         };
@@ -814,23 +830,31 @@
             const rawStored = localStorage.getItem(PAYLOAD_KEY);
             if (!rawStored) {
                 vaultState = { version: 1, items: [] };
-                if (vaultPin) { await persistVault(); renderAll(); return; }
-                showLockScreen('setup');
+                await persistVault();
+                renderAll();
                 return;
             }
             let payload = null;
             try { payload = JSON.parse(rawStored); } catch (e) { payload = null; }
-            if (!payload) { showLockScreen('unlock'); return; }
-            if (vaultPin) {
-                try { vaultState = await decryptVaultData(payload, vaultPin); renderAll(); }
-                catch (err) { showToast('Wrong PIN. Try again.'); showLockScreen('unlock'); }
+            if (!payload) {
+                vaultState = { version: 1, items: [] };
+                await persistVault();
+                renderAll();
                 return;
             }
-            // A vault exists on this device: try the old hardcoded keys only for legacy migration.
+            // 1. the key this app keeps on the phone (vaults from 1.5.5 on)
+            try { vaultState = await decryptVaultData(payload, vaultPin); renderAll(); return; }
+            catch (e) { /* not this key: an older vault */ }
+            // 2. the old hardcoded keys, only to carry old records over
             for (let i = 0; i < LEGACY_KEYS.length; i++) {
-                try { vaultState = await decryptVaultData(payload, LEGACY_KEYS[i]); migrated = true; showLockScreen('setup'); return; }
-                catch (e) { /* try next legacy key */ }
+                try {
+                    vaultState = await decryptVaultData(payload, LEGACY_KEYS[i]);
+                    await persistVault();
+                    renderAll();
+                    return;
+                } catch (e) { /* try next legacy key */ }
             }
+            // 3. a PIN vault from an earlier version: he types the old PIN one last time
             showLockScreen('unlock');
         }
 
@@ -1324,7 +1348,7 @@
             } else {
                 conf.style.display = 'none';
                 document.getElementById('lockTitle').innerText = '🛡️ Vault Locked';
-                document.getElementById('lockMsg').innerText = vt('The vault is locked. Enter the correct PIN.');
+                document.getElementById('lockMsg').innerText = vt('One last time: enter your old PIN. Your records move to this phone\'s own key and the Vault will open without a PIN after this.');
                 document.getElementById('lockActionBtn').innerText = 'Unlock';
             }
             setTimeout(()=>document.getElementById('pinInput').focus(), 50);
@@ -1348,8 +1372,9 @@
                 const rawStored = localStorage.getItem('yg_vault_payload');
                 const payload = JSON.parse(rawStored);
                 const state = await decryptVaultData(payload, pin);
-                vaultPin = pin;
                 vaultState = state;
+                vaultPin = deviceKey();
+                await persistVault(); // moved to the key this phone keeps: no PIN from now on
                 failCount = 0;
                 hideLockScreen();
                 renderAll();
@@ -1368,11 +1393,16 @@
             }
         }
         function lockVault() {
-            vaultPin = null;
+            // No entry password any more: the Vault stays open and reads its records again.
             vaultState = { version: 1, items: [] };
-            // encrypted payload stays on disk untouched; memory cleared only
+            try {
+                const raw = localStorage.getItem(PAYLOAD_KEY);
+                if (raw && vaultPin) {
+                    decryptVaultData(JSON.parse(raw), vaultPin).then(st => { vaultState = st; renderAll(); }).catch(() => renderAll());
+                    return;
+                }
+            } catch (e) {}
             renderAll();
-            showLockScreen('unlock');
         }
         async function copySecret(id) {
             const item = vaultState.items.find(i => i.id === id);
