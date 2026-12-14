@@ -332,6 +332,9 @@
             width: 100%; max-width: 420px; max-height: 85vh; border-radius: 16px; padding: 20px;
             box-shadow: var(--shadow); display: flex; flex-direction: column; overflow-y: auto;
         }
+        #aboutPolicyBody p, #privacyPolicyBody p { font-size:0.9rem; line-height:1.6; margin:0 0 10px; }
+        #aboutPolicyBody h3, #privacyPolicyBody h3 { font-size:1rem; margin:14px 0 8px; }
+        #aboutPolicyBody ul, #privacyPolicyBody ul { margin:0 0 10px 18px; padding:0; font-size:0.9rem; line-height:1.6; }
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
         .modal-header h3 { font-size: 1.05rem; color: var(--text-main); }
         .close-modal-btn { background: rgba(255,255,255,0.05); border: none; color: var(--text-main); width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; cursor: pointer; }
@@ -656,29 +659,10 @@
     <div id="aboutPopup" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>About YugLife Vault</h3>
+                <h3>About Us</h3>
                 <button class="close-modal-btn" onclick="closePopupModal('aboutPopup')">&times;</button>
             </div>
-            <div class="modal-body">
-                <p style="font-size:0.9rem; color:var(--text-main); margin-bottom:12px;"><strong>YugLife Vault v1.0.0</strong></p>
-                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-bottom:12px;">
-                    YugLife Vault is a professional, privacy-first offline credential manager engineered with Web Crypto AES-GCM local encryption. Designed for maximum security with zero external dependencies.
-                </p>
-                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-bottom:12px;">
-                    <strong>Key Features:</strong><br>
-                    ✓ 100% Local Encryption (No Remote Servers)<br>
-                    ✓ AES-256 GCM Encryption Standard<br>
-                    ✓ Secure Password Generator<br>
-                    ✓ Encrypted Backups (.ygvault format)<br>
-                    ✓ Dark & Light Theme Support<br>
-                    ✓ Completely Offline Operation
-                </p>
-                <p style="font-size:0.85rem; color:var(--text-muted);">
-                    <strong>Developed by:</strong> YugLife Development Team<br>
-                    <strong>License:</strong> Proprietary Private Software<br>
-                    <strong>Support:</strong> Visit YugLife.com for assistance
-                </p>
-            </div>
+            <div class="modal-body" id="aboutPolicyBody"></div>
         </div>
     </div>
 
@@ -689,32 +673,7 @@
                 <h3>Privacy Policy</h3>
                 <button class="close-modal-btn" onclick="closePopupModal('privacyPopup')">&times;</button>
             </div>
-            <div class="modal-body">
-                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6;">
-                    <strong>1. Data Storage & Sovereignty</strong><br>
-                    All vault data is stored exclusively on your device's local storage. YugLife Vault operates as a completely offline application with zero remote connectivity. Your data never leaves your device.
-                </p>
-                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
-                    <strong>2. Encryption & Security</strong><br>
-                    Every entry in your vault is encrypted using AES-256-GCM encryption standard. Data is secured using robust local key derivation making your information safe.
-                </p>
-                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
-                    <strong>3. No Analytics or Tracking</strong><br>
-                    Zero analytics, telemetry, or usage tracking is performed. We do not collect, transmit, or analyze any information about your usage patterns or behavior.
-                </p>
-                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
-                    <strong>4. Backup & Recovery</strong><br>
-                    Encrypted backups are created and stored locally on your device. Backups are encrypted securely using the same AES-GCM local storage system.
-                </p>
-                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
-                    <strong>5. Third-Party Access</strong><br>
-                    YugLife Vault does not integrate with third-party services, does not share data with partners, and is not subject to surveillance or data requests as it operates completely independently.
-                </p>
-                <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
-                    <strong>6. Your Rights</strong><br>
-                    You have complete control over all your data. You can export encrypted backups, modify records, or permanently wipe your vault at any time. There is no account system, no registration, and no subscription required.
-                </p>
-            </div>
+            <div class="modal-body" id="privacyPolicyBody"></div>
         </div>
     </div>
 
@@ -743,13 +702,14 @@
                     A: All local data will be lost unless you have an exported backup (.ygvault file). This is why regular backups are essential.
                 </p>
                 <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6; margin-top:10px;">
-                    <strong>For more support,</strong> visit <strong>YugLife.com</strong> or contact our support team.
+                    <strong>For more support,</strong> write to <strong>itsdolihemant@gmail.com</strong>, or open Contact Us in YugLife OS (menu &rarr; Settings &rarr; Contact Us).
                 </p>
             </div>
         </div>
     </div>
 
     <!-- JavaScript Core & Encryption Architecture -->
+    <script src="policy.js"></script>
     <script>
         var VT_HI = {
           'Old vault found (opened with the old key). Create a new PIN. Your data will be re-encrypted with the new PIN. The old key will no longer be used.':'पुराना वॉल्ट मिला (पुरानी key से खुला)। नया PIN बनाएँ। आपका डेटा नए PIN से दोबारा एन्क्रिप्ट होगा। पुरानी key अब इस्तेमाल नहीं होगी।',
@@ -1434,7 +1394,17 @@
             localStorage.setItem('yg_theme', theme);
         }
 
-        function openPopupModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function openPopupModal(id) {
+            try {
+                var key = id === 'aboutPopup' ? 'about' : id === 'privacyPopup' ? 'privacy' : '';
+                if (key && window.YM_POLICY) {
+                    var box = document.getElementById(key === 'about' ? 'aboutPolicyBody' : 'privacyPolicyBody');
+                    var hi = false; try { hi = localStorage.getItem('yuglife_lang') === 'hi'; } catch (e) {}
+                    if (box) box.innerHTML = (hi && YM_POLICY.hi[key]) || YM_POLICY.en[key] || '';
+                }
+            } catch (e) {}
+            document.getElementById(id).style.display = 'flex';
+        }
         function closePopupModal(id) { document.getElementById(id).style.display = 'none'; }
 
         function escapeHtml(str) {
