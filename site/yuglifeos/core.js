@@ -122,7 +122,7 @@ if(p.intent==="duty_add")return T("Add: Duty {h} hours",{h:p.hours});
 if(p.intent==="duty_add_times")return T("Duty: {a} to {b} ({date})",{a:p.inTime,b:p.outTime,date:p.date||todayStr()});
 if(p.intent==="pdf_help")return T("For PDFs, open YugPDF. It can merge, split, compress and rotate. OCR and full conversion are limited.");
 if(p.intent==="idea_help")return T("Quick tip: check your spending by category, set a budget, and count overtime in half-hour steps. This comes from your own data and nothing is sent anywhere.");
-if(p.intent==="help_tool")return T("I can help with Finance, WorkTime Pro, Vault and YugPDF, plus Notes, Calendar, Tasks, Contacts, Health, Learn, Home, Family, Scan, Translate, Docs, Search and Settings. Your Vault never shows up in my answers.");
+if(p.intent==="help_tool")return T("I can help with Finance, WorkTime Pro, Vault, YugPDF and the tools in Documents, plus Notes, Calendar, Tasks, Contacts, Search and Settings. Your Vault never shows up in my answers.");
 return T("Hmm, I didn't catch that. You can say things like 'spending this month', 'duty total', '500 tea expense' or 'pending tasks'.");}
 function pendingTasks(notesList){if(!Array.isArray(notesList))return{count:0,items:[]};const items=notesList.filter(n=>!n.done);return{count:items.length,items};}
 function upcomingEvents(cals,today){if(!Array.isArray(cals))return{count:0,items:[]};const td=today||todayStr();const items=cals.filter(c=>String(c.date||"")>=td).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));return{count:items.length,items};}

@@ -13,10 +13,6 @@ let contacts = LS.get("yuglife_contacts", []);
 let tasks = LS.get("yuglife_tasks", []);
 let budgets = LS.get("yuglife_budgets", []);
 let goals = LS.get("yuglife_goals", []);
-let health = LS.get("yuglife_health", []);
-let learn = LS.get("yuglife_learn", []);
-let home = LS.get("yuglife_home", []);
-let family = LS.get("yuglife_family", []);
 let chat = []; /* history is encrypted: see YM.loadChat below */
 let currency = LS.get("yuglife_currency", "INR");
 let theme = LS.get("yuglife_theme", "light");
@@ -51,8 +47,7 @@ function allDuty(){ return duty.concat(vendoredDuty().entries.filter(e=>e.comput
 function saveAll(){
   LS.set("yuglife_finance", finance); LS.set("yuglife_duty", duty); LS.set("yuglife_notes", notes);
   LS.set("yuglife_calendar", cals); LS.set("yuglife_contacts", contacts); LS.set("yuglife_tasks", tasks);
-  LS.set("yuglife_budgets", budgets); LS.set("yuglife_goals", goals); LS.set("yuglife_health", health);
-  LS.set("yuglife_learn", learn); LS.set("yuglife_home", home); LS.set("yuglife_family", family);
+  LS.set("yuglife_budgets", budgets); LS.set("yuglife_goals", goals);
   try{ YM.saveChat(chat.slice(-50)); }catch(e){}
   LS.set("yuglife_currency", currency); LS.set("yuglife_theme", theme);
   updateStorageInfo();
@@ -67,7 +62,7 @@ function toggleSidebar(){ setSidebar(!document.getElementById("sidebar").classLi
 window.addEventListener("popstate", function(){ const sb=document.getElementById("sidebar"); if(sb && sb.classList.contains("open")){ sb.classList.remove("open"); document.body.classList.remove("menu-open"); const ov=document.getElementById("menuOverlay"); if(ov) ov.classList.remove("show"); } });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") setSidebar(false); });
 function setLang(v){ if(v!=="hi") v="en"; I18N.set(v); ["langSel","setLang"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=v; }); rerenderAll(); try{ if(window.YRem) YRem.sync(true); }catch(e){} try{ refreshSetCard(); }catch(e){} }
-function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderHealth(); renderLearn(); renderHome(); renderFamily(); renderDocs(); renderNotifs(); renderSearchEmpty();  refreshGemStatus(); updateStorageInfo(); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
+function rerenderAll(){ try{ renderDashboard(); renderFinance(); renderDuty(); renderNotes(); renderCalendar(); renderTasks(); renderContacts(); renderDocs(); renderNotifs(); renderSearchEmpty();  refreshGemStatus(); updateStorageInfo(); const dk=document.getElementById("aiPanel"); openDock(!!(dk&&dk.classList.contains("open"))); }catch(e){} }
 const YM_TOOL_NAMES={"worktime-pro":"WorkTime Pro","yugpdf":"YugPDF","yug-finance-manager":"Yug Finance Manager","roman-devanagari":"Roman-Devanagari","qr-pro":"QR Pro","yugkhata":"YugKhata","finance":"Yug Finance Manager","empty-diary":"Empty Diary","yug-calculator":"Yug Calculator"};
 const YM_TOOL_LOCAL={"../worktime-pro/":"tools/worktime-pro.html","../yug-finance-manager/":"tools/finance/index.html"};
 function ymToolName(path){ for(const k in YM_TOOL_NAMES){ if(path.indexOf(k)!==-1) return YM_TOOL_NAMES[k]; } return ""; }
@@ -89,8 +84,7 @@ function showView(id){
   setSidebar(false); window.scrollTo(0,0); document.body.classList.toggle("on-assistant", id==="assistant");
   if(id==="dashboard") renderDashboard(); if(id==="finance") renderFinance(); if(id==="duty") renderDuty();
   if(id==="notes") renderNotes(); if(id==="calendar") renderCalendar(); if(id==="contacts") renderContacts();
-  if(id==="tasks") renderTasks(); if(id==="assistant") renderChat(); if(id==="health") renderHealth();
-  if(id==="learn") renderLearn(); if(id==="home") renderHome(); if(id==="family") renderFamily();
+  if(id==="tasks") renderTasks(); if(id==="assistant") renderChat();
   if(id==="docs") renderDocs(); if(id==="notifications") renderNotifs(); if(id==="search") renderSearchEmpty();
   if(id==="settings"){ const cu=document.getElementById("setCurrency"); if(cu) cu.value=currency; }
 }
@@ -118,9 +112,9 @@ function renderDashboard(){
   const evs = C.upcomingEvents(cals, todayISO());
   const lk = fmLocked(); setText("statIncome", lk ? "🔒" : money(f.income)); setText("statExpense", lk ? "🔒" : money(f.expense));
   setText("statTasks", String(tasksPending)); renderNetWorthCard();
-  setText("statDuty", d.totalHours + "h"); setText("bellCount", String(evs.count));
+  setText("statDuty", fmtH(d.totalHours) + "h"); setText("bellCount", String(evs.count));
   setText("dashFinance", t("{e} spending / {i} income",{e:money(f.expense),i:money(f.income)}));
-  setText("dashDuty", t("{h}h duty / {o}h overtime",{h:d.totalHours,o:d.totalOvertime}));
+  setText("dashDuty", t("{h}h duty / {o}h overtime",{h:fmtH(d.totalHours),o:fmtH(d.totalOvertime)}));
   /* The goal is never typed here: it comes from the Finance Manager tool, and only when it is readable. */
   const fg = fmGoal();
   const ringEl = document.getElementById("goalRing");
@@ -141,7 +135,23 @@ function renderDashboard(){
   if(!html) html = "<p class='muted'>"+esc(t("Nothing planned for today. Add items in Calendar or Tasks."))+"</p>";
   const ov = document.getElementById("todayOverview"); if(ov) ov.innerHTML = html;
   renderNotifs();
+  try{ fitStatNumbers(); }catch(e){}
 }
+/* A money figure is never broken across two lines: shrink it until it fits its
+   card, and only let it wrap if even the smallest size is still too wide. */
+function fitStatNumbers(){
+  const boxes = document.querySelectorAll(".stats .stat b");
+  for(const el of boxes){
+    el.style.whiteSpace = "nowrap";
+    let size = window.innerWidth <= 600 ? 20 : 22;
+    el.style.fontSize = size + "px";
+    let guard = 0;
+    while (el.scrollWidth > el.clientWidth + 1 && size > 12 && guard++ < 24) { size -= 1; el.style.fontSize = size + "px"; }
+    if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = "normal";
+  }
+}
+let _fitTimer = 0;
+window.addEventListener("resize", function(){ clearTimeout(_fitTimer); _fitTimer = setTimeout(function(){ try{ fitStatNumbers(); }catch(e){} }, 150); });
 // Finance
 function renderFinance(){
   const m = (document.getElementById("finMonth") && document.getElementById("finMonth").value) || monthNow();
@@ -171,10 +181,10 @@ function importFinance(ev){ readJsonFile(ev, d=>{ if(Array.isArray(d)){ finance=
 function renderDuty(){
   const m = (document.getElementById("dutyMonth") && document.getElementById("dutyMonth").value) || monthNow();
   const d = C.dutySummary(allDuty(), m);
-  setText("dutySummary", t("Total {h}h • Overtime {o}h • Days {d} • Normal {n}h ({m})",{h:d.totalHours,o:d.totalOvertime,d:d.days,n:d.normalHours,m:m}));
+  setText("dutySummary", t("Total {h}h • Overtime {o}h • Days {d} • Normal {n}h ({m})",{h:fmtH(d.totalHours),o:fmtH(d.totalOvertime),d:d.days,n:fmtH(d.normalHours),m:m}));
   const list = allDuty().filter(x=>C.monthKey(x.date)===m).slice().reverse().slice(0,50);
   const dl = document.getElementById("dutyList");
-  if(dl) dl.innerHTML = list.map(x=>"<div class='row'><span>"+esc(x.date)+"</span><span>"+esc(x.note||"")+"</span><b>"+Number(x.hours)+"h / OT "+Number(x.ot||0)+"h</b></div>").join("") || "<p class='muted'>"+esc(t("No duty entries this month."))+"</p>";
+  if(dl) dl.innerHTML = list.map(x=>"<div class='row'><span>"+esc(x.date)+"</span><span>"+esc(x.note||"")+"</span><b>"+fmtH(x.hours)+"h / OT "+fmtH(x.ot||0)+"h</b></div>").join("") || "<p class='muted'>"+esc(t("No duty entries this month."))+"</p>";
 }
 function addDuty(){
   try{ const d = C.validateDuty({ date: document.getElementById("dutyDate").value || todayISO(), hours: Number(document.getElementById("dutyHours").value), note: document.getElementById("dutyNote").value }); d.id = uid(); duty.push(d); saveAll(); renderDuty(); renderDashboard(); }
@@ -289,16 +299,6 @@ function renderContacts(){ const el=document.getElementById("contactsList"); if(
 function addContact(){ try{ const c=C.validateContact({id:uid(),name:document.getElementById("contactName").value,phone:document.getElementById("contactPhone").value}); contacts.push(c); saveAll(); renderContacts(); }catch(e){ alert(t(e.message)); } }
 function exportContacts(){ download("yuglife-contacts.json", JSON.stringify(contacts,null,2)); }
 function importContacts(ev){ readJsonFile(ev, d=>{ if(Array.isArray(d)){ contacts=d; saveAll(); renderContacts(); alert(t("Contacts imported.")); } }); }
-// Health / Learn / Home / Family
-function calcBmi(){ try{ const r=C.bmiCalc(document.getElementById("hCm").value, document.getElementById("hKg").value); setText("bmiOut",t("BMI {b} ({c}). This is not a medical diagnosis.",{b:r.bmi,c:t(r.category)})); }catch(e){ alert(t(e.message)); } }
-function saveHealth(){ health.push({id:uid(),date:todayISO(),water:Number(document.getElementById("waterGlass").value)||0,sleep:Number(document.getElementById("sleepH").value)||0,med:document.getElementById("medName").value}); saveAll(); renderHealth(); }
-function renderHealth(){ const el=document.getElementById("healthList"); if(el) el.innerHTML = health.slice().reverse().slice(0,20).map(h=>"<div class='row'><span>"+esc(h.date)+"</span><span>"+esc(t("Water {n} glasses",{n:h.water}))+"</span><span>"+esc(t("Sleep {n}h",{n:h.sleep}))+"</span><span>"+esc(h.med||"")+"</span></div>").join("") || "<p class='muted'>"+esc(t("No health entries yet."))+"</p>"; }
-function renderLearn(){ const el=document.getElementById("learnList"); if(el) el.innerHTML = learn.slice().reverse().map(l=>"<div class='row'><span>"+esc(l.text)+"</span><b>"+esc(l.pct||"0")+"%</b></div>").join("") || "<p class='muted'>"+esc(t("No goals yet."))+"</p>"; }
-function addLearn(){ learn.push({id:uid(),text:document.getElementById("learnText").value,pct:Number(document.getElementById("learnPct").value)||0}); saveAll(); renderLearn(); }
-function renderHome(){ const el=document.getElementById("homeList"); if(el) el.innerHTML = home.slice().reverse().map(h=>"<div class='row'><span>"+esc(h.text)+"</span><span>"+(h.done?t("Done"):t("Pending"))+"</span></div>").join("") || "<p class='muted'>"+esc(t("No items yet."))+"</p>"; }
-function addHome(){ home.push({id:uid(),text:document.getElementById("homeText").value,done:!!document.getElementById("homeDone").checked}); saveAll(); renderHome(); }
-function renderFamily(){ const el=document.getElementById("famList"); if(el) el.innerHTML = family.slice().reverse().map(f=>"<div class='row'><span>"+esc(f.date||"")+"</span><span>"+esc(f.text)+"</span></div>").join("") || "<p class='muted'>"+esc(t("No events yet."))+"</p>"; }
-function addFam(){ family.push({id:uid(),text:document.getElementById("famText").value,date:document.getElementById("famDate").value}); saveAll(); renderFamily(); }
 // Docs / Hub
 function renderDocs(){
   const tools = [
@@ -319,13 +319,13 @@ function renderDocs(){
 function renderSearchEmpty(){ setText("searchOut",""); }
 function runSearch(){
   const q = document.getElementById("searchQ").value;
-  const out = C.universalSearch(q, { notes, tasks, events: cals, contacts, finance: allFinanceTx(), health, learn, home, family, vault: [], vaultUnlocked: false });
+  const out = C.universalSearch(q, { notes, tasks, events: cals, contacts, finance: allFinanceTx(), vault: [], vaultUnlocked: false });
   const el = document.getElementById("searchOut");
   if(el) el.innerHTML = out.length ? out.map(r=>"<div class='row'><span class='tagchip'>"+esc(t(r.module))+"</span><span>"+esc(r.title)+"</span></div>").join("") : "<p class='muted'>"+esc(t("No results."))+"</p>";
 }
 // Notifications
 function renderNotifs(){
-  const list = C.buildNotifications({ tasks, events: cals, meds: health.map(h=>({name:h.med,reminderDay:h.date})) }, { today: todayISO(), t: t });
+  const list = C.buildNotifications({ tasks, events: cals }, { today: todayISO(), t: t });
   const el = document.getElementById("notifList"); if(el) el.innerHTML = list.map(n=>"<div class='row'><span class='tagchip'>"+esc(t(n.type))+"</span><span>"+esc(n.text)+"</span><span class='muted'>"+esc(n.date)+"</span></div>").join("") || "<p class='muted'>"+esc(t("No notifications right now."))+"</p>";
   try{ if(window.YRem) YRem.render(); }catch(e){}
 }
@@ -578,6 +578,7 @@ function ymVaultWord(s){
 }
 /* ---- WorkTime Pro sessions (read-only) ---- */
 function ymWtpDb(){ try{ const raw=localStorage.getItem("wtp_single_user_data"); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+function fmtH(h){const n=Number(h)||0;return n.toFixed(2);}
 function ymHoursTxt(h){
   h=Math.round((Number(h)||0)*100)/100;
   if(!h) return "0 hours";
@@ -1157,16 +1158,27 @@ function setThemeUI(){ applyTheme(document.getElementById("setTheme").value); sa
 function saveGoalUI(){ saveAll(); renderDashboard(); alert(t("Settings saved.")); }
 // Backup / wipe
 function download(name, text){ const b = new Blob([text],{type:"application/json"}); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
-/* ---- One complete backup: every tool's own store, vault always excluded ---- */
-const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=2, YM_BK_APP_VERSION="2.13.1";
-const YM_BK_NEVER=[/^yg_vault/, /^yugmind_gemini_key/, /^yugmind_gemini_model/, /^yuglife_fmk$/];
-function ymBkSkipped(k){ return YM_BK_NEVER.some(function(r){ return r.test(String(k||"")); }); }
+/* ---- Encrypted backup (version 3): one AES-GCM file holding every tool's store ----
+   The file is a small plaintext header (format, version, salt, iv, store count) plus one
+   AES-GCM ciphertext. The key is PBKDF2-SHA256 over the passphrase the user types at backup
+   time; nothing else can open the file, so the passphrase is never stored anywhere.
+   Inside the container: every localStorage key of the app (Vault keys and the Gemini key
+   included, because the container itself is encrypted) and the YugMind chat as plain text.
+   The chat's own ciphertext is skipped and the text is re-encrypted with this phone's key on
+   restore, so the thread opens on a new phone too. */
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=3, YM_BK_APP_VERSION="2.13.1", YMBK_ITER=150000;
+const YM_BK_SKIP=[/^yuglife_chat_enc$/, /^yuglife_chat$/];
 function ymBkToolOf(k){
   k=String(k||"");
   if(/^yug_finance|^ultimateManagerData|^yuglife_finance|^yuglife_budgets|^yuglife_goals/.test(k)) return "Finance Manager";
   if(/^wtp_/.test(k)) return "WorkTime Pro";
+  if(/^yg_vault|^yg_autolock|^yg_theme/.test(k)) return "Vault";
+  if(/^yugmind_gemini/.test(k)) return "Gemini key";
+  if(/^empty_diary/.test(k)) return "Empty Diary";
+  if(/^yugpdf/.test(k)) return "YugPDF";
   if(/^yugkhata/.test(k)) return "YugKhata";
   if(/^yugmind/.test(k)) return "YugMind AI";
+  if(/^yuglife_reminders/.test(k)) return "Reminders";
   if(/^yuglife_/.test(k)) return "YugLife OS";
   return "Other tool";
 }
@@ -1174,31 +1186,185 @@ function ymBkRecords(v){
   try{ const p=JSON.parse(v); if(Array.isArray(p)) return p.length; if(p&&typeof p==="object") return Object.keys(p).length; }catch(e){}
   return String(v||"").length;
 }
-function ymBackupBuild(){
+function ymBkB64(buf){ const u=new Uint8Array(buf); let s=""; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(s); }
+function ymBkUnb64(str){ const s=atob(String(str||"")), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+async function ymBkKey(pass,salt,iters){
+  const enc=new TextEncoder();
+  const mat=await crypto.subtle.importKey("raw", enc.encode(String(pass)), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt:salt, iterations:iters, hash:"SHA-256"}, mat, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function ymBkSeal(inner,pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await ymBkKey(pass,salt,YMBK_ITER);
+  const pt=new TextEncoder().encode(JSON.stringify(inner));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, pt);
+  return {salt:ymBkB64(salt), iv:ymBkB64(iv), ciphertext:ymBkB64(ct)};
+}
+async function ymBkOpen(file,pass){
+  const salt=ymBkUnb64(file.kdf && file.kdf.salt), iv=ymBkUnb64(file.cipher && file.cipher.iv), ct=ymBkUnb64(file.ciphertext);
+  const iters=Number(file.kdf && file.kdf.iterations)||YMBK_ITER;
+  const key=await ymBkKey(pass,salt,iters);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM", iv:iv}, key, ct);
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function ymBkCollect(){
   const data={}, contents=[], tools={};
   for(let i=0;i<localStorage.length;i++){
-    const k=localStorage.key(i); if(!k || ymBkSkipped(k)) continue;
-    const v=localStorage.getItem(k); data[k]=v;
+    const k=localStorage.key(i); if(!k) continue;
+    if(YM_BK_SKIP.some(function(r){ return r.test(k); })) continue;
+    let v=null; try{ v=localStorage.getItem(k); }catch(e){ continue; }
+    data[k]=v;
     const tool=ymBkToolOf(k); (tools[tool]=tools[tool]||[]).push(k);
     contents.push({key:k, tool:tool, records:ymBkRecords(v), bytes:String(v||"").length});
   }
-  const obj={format:YM_BK_FORMAT, version:YM_BK_VERSION, app:"YugLife OS", app_version:YM_BK_APP_VERSION,
-    created_at:new Date().toISOString(), tool_count:Object.keys(tools).length, tools:tools, contents:contents,
-    vault:{included:false, note:"Vault data never leaves this device, so vault keys are left out of every backup."},
-    data:data};
-  obj.check={vault_keys_in_file:(JSON.stringify(obj).match(/yg_vault/g)||[]).length};
-  return obj;
+  contents.sort(function(a,b){ return a.tool===b.tool ? (a.key<b.key?-1:1) : (a.tool<b.tool?-1:1); });
+  return {data:data, contents:contents, tools:tools};
+}
+/* In-app dialog. The phone's WebView answers window.prompt() with nothing and window.confirm()
+   with false (MainActivity only handles alert), so the passphrase box and the restore
+   confirmation have to be real page elements rather than browser prompts. */
+function ymBkDialog(o){
+  const ov=document.createElement("div");
+  ov.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px";
+  const box=document.createElement("div");
+  box.style.cssText="background:var(--card,#fff);color:var(--text,#111);border:1px solid var(--line,#ddd);border-radius:14px;padding:16px;width:100%;max-width:420px;max-height:86vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)";
+  box.innerHTML='<h3 style="margin:0 0 10px;font-size:1rem">'+o.title+'</h3>'+o.body
+    +'<div style="display:flex;gap:8px;margin-top:14px"><button id="ymDlgOk" class="primary" type="button" style="flex:1">'+o.okLabel+'</button><button id="ymDlgCancel" class="ghost" type="button" style="flex:1">'+t("Cancel")+'</button></div>';
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  const okBtn=box.querySelector("#ymDlgOk"), cancelBtn=box.querySelector("#ymDlgCancel"), errEl=box.querySelector("#ymBkErr");
+  let busy=false;
+  const api={
+    close:function(){ try{ document.body.removeChild(ov); }catch(e){} },
+    setError:function(m){ if(errEl){ errEl.textContent=String(m||""); errEl.style.color="var(--danger-color,#d33)"; } },
+    setBusy:function(b){ busy=!!b; okBtn.disabled=!!b; okBtn.textContent=b?t("Working..."):o.okLabel; }
+  };
+  cancelBtn.onclick=function(){ if(!busy) api.close(); };
+  okBtn.onclick=function(){ if(busy) return; if(errEl) errEl.textContent=""; try{ o.onOk(api); }catch(e){ api.setError(e&&e.message?e.message:e); } };
+  setTimeout(function(){ const f=box.querySelector("input"); if(f) f.focus(); },60);
+  return api;
 }
 function ymBackupNow(){
-  let obj;
-  try{ obj=ymBackupBuild(); }catch(e){ alert(t("Backup could not be built: {m}",{m:e.message})); return; }
-  if(obj.check.vault_keys_in_file>0){ alert(t("Backup stopped: the file would have contained vault data. Nothing was saved.")); return; }
-  if(!obj.contents.length){ alert(t("There is nothing stored on this device yet, so there is nothing to back up.")); return; }
-  const stamp=new Date().toISOString().slice(0,19).replace(/[:T]/g,"-");
-  download("yuglife-os-backup-"+stamp+".json", JSON.stringify(obj,null,1));
-  alert(t("Backup saved: {n} stores from {t} tools. The vault is not in it.",{n:obj.contents.length,t:obj.tool_count}));
+  if(!(window.crypto && crypto.subtle && window.TextEncoder)){
+    alert(t("This phone cannot encrypt the backup here, so nothing was saved."));
+    return;
+  }
+  const col=ymBkCollect();
+  if(!col.contents.length && !(chat||[]).length){
+    alert(t("There is nothing stored on this device yet, so there is nothing to back up."));
+    return;
+  }
+  const warn=t("This passphrase is not stored anywhere. If you forget it, this file cannot be opened again, by you or by anyone else.");
+  ymBkDialog({
+    title:t("Set a passphrase for this backup"),
+    body:'<p>'+t("Everything on this phone goes into one encrypted file: every tool's data, the Vault and the YugMind chat.")+'</p>'
+      +'<p style="font-weight:600">'+warn+'</p>'
+      +'<input id="ymBkPass1" type="password" autocomplete="new-password" placeholder="'+t("Passphrase")+'" style="width:100%;margin-bottom:8px">'
+      +'<input id="ymBkPass2" type="password" autocomplete="new-password" placeholder="'+t("Type the same passphrase again")+'" style="width:100%">'
+      +'<p class="muted" id="ymBkErr" style="min-height:1em;margin:8px 0 0"></p>',
+    okLabel:t("Create the encrypted backup"),
+    onOk:function(dlg){
+      const p1=document.getElementById("ymBkPass1").value, p2=document.getElementById("ymBkPass2").value;
+      if(!p1){ dlg.setError(t("Type a passphrase first.")); return; }
+      if(p1.length<8){ dlg.setError(t("Use at least 8 characters, so the file is really protected.")); return; }
+      if(p1!==p2){ dlg.setError(t("The two passphrases are not the same.")); return; }
+      ymBkWrite(p1,col,dlg);
+    }
+  });
+}
+async function ymBkWrite(pass,col,dlg){
+  try{
+    dlg.setBusy(true);
+    const stamp=new Date().toISOString().slice(0,19).replace(/[:T]/g,"-");
+    const inner={app:"YugLife OS", app_version:YM_BK_APP_VERSION, created_at:new Date().toISOString(),
+      contents:col.contents, tools:col.tools,
+      vault_included:col.contents.some(function(c){ return /^yg_vault/.test(c.key); }),
+      chat:(chat||[]).slice(-500), data:col.data};
+    const sealed=await ymBkSeal(inner,pass);
+    const file={format:YM_BK_FORMAT, version:YM_BK_VERSION, app:"YugLife OS", app_version:YM_BK_APP_VERSION,
+      created_at:inner.created_at, encrypted:true,
+      kdf:{name:"PBKDF2-SHA256", iterations:YMBK_ITER, salt:sealed.salt},
+      cipher:{name:"AES-GCM", iv:sealed.iv},
+      ciphertext:sealed.ciphertext};
+    download("yuglife-os-backup-"+stamp+".json", JSON.stringify(file,null,1));
+    dlg.close();
+    alert(t("Encrypted backup saved: {n} stores from {t} tools, the Vault and the chat. Keep the passphrase safe.",{n:col.contents.length,t:Object.keys(col.tools).length}));
+  }catch(e){
+    dlg.setBusy(false);
+    dlg.setError(t("The backup could not be encrypted: {m}",{m:(e&&e.message)||e}));
+  }
 }
 function ymRestorePick(){ const f=document.getElementById("ymRestoreFile"); if(f) f.click(); }
+function ymBkRestoreEncrypted(obj){
+  ymBkDialog({
+    title:t("Passphrase for this backup"),
+    body:'<p>'+t("This backup is encrypted. Type the passphrase you set when you made it.")+'</p>'
+      +'<input id="ymBkPass1" type="password" autocomplete="current-password" placeholder="'+t("Passphrase")+'" style="width:100%">'
+      +'<p class="muted" id="ymBkErr" style="min-height:1em;margin:8px 0 0"></p>',
+    okLabel:t("Open the backup"),
+    onOk:async function(dlg){
+      const p=document.getElementById("ymBkPass1").value;
+      if(!p){ dlg.setError(t("Type the passphrase first.")); return; }
+      dlg.setBusy(true);
+      let inner=null;
+      try{ inner=await ymBkOpen(obj,p); }
+      catch(e){ dlg.setBusy(false); dlg.setError(t("That passphrase does not open this file. Nothing was changed.")); return; }
+      dlg.close();
+      ymBkConfirm(inner,true);
+    }
+  });
+}
+function ymBkConfirm(inner,encrypted){
+  const list=(inner.contents||[]).map(function(c){ return "\u2022 "+c.tool+" \u2014 "+c.key+" ("+c.records+")"; }).slice(0,60).join("<br>");
+  const chatLine=(inner.chat&&inner.chat.length)?('<p class="muted">'+t("YugMind chat: {n} messages",{n:inner.chat.length})+'</p>'):"";
+  const warn=encrypted
+    ? '<p class="muted">'+t("This backup is encrypted with your passphrase.")+'</p>'
+    : '<p style="font-weight:700;color:var(--danger-color,#d33);border:2px solid var(--danger-color,#d33);border-radius:10px;padding:10px">'+t("WARNING: this is an old unencrypted backup. Anyone who has this file can read everything in it. Make a new encrypted backup once you have restored it.")+'</p>';
+  ymBkDialog({
+    title:t("Restore this backup?"),
+    body:warn+'<p>'+t("Restoring replaces the current data of the stores listed here. Nothing else on the phone is touched.")+'</p>'
+      +'<div class="muted" style="max-height:34vh;overflow:auto;font-size:.8rem;line-height:1.5">'+list+'</div>'+chatLine
+      +'<p class="muted" id="ymBkErr" style="min-height:1em;margin:8px 0 0"></p>',
+    okLabel:t("Restore now"),
+    onOk:function(dlg){ ymBkApply(inner,dlg); }
+  });
+}
+async function ymBkApply(inner,dlg){
+  try{
+    if(dlg) dlg.setBusy(true);
+    const data=inner.data||{}; const keys=Object.keys(data);
+    let ok=0, fail=0;
+    keys.forEach(function(k){ try{ localStorage.setItem(k,data[k]); ok++; }catch(e){ fail++; } });
+    let chatOk=false;
+    try{
+      if(Array.isArray(inner.chat) && window.YM && window.YM.saveChat){
+        chat=inner.chat.slice();
+        const r=await window.YM.saveChat(chat);
+        chatOk=(r!==false);
+      }
+    }catch(e){}
+    if(!ok && !chatOk){
+      if(dlg){ dlg.setBusy(false); dlg.setError(t("Nothing could be restored. Your current data is unchanged.")); }
+      else alert(t("Nothing could be restored. Your current data is unchanged."));
+      return;
+    }
+    if(dlg) dlg.close();
+    alert(t("Restored {n} stores{s}{c}. Reloading now.",{n:ok,s:(fail?(" ("+fail+" skipped)"):""),c:(chatOk?" "+t("and the chat"):"")}));
+    setTimeout(function(){ try{ location.reload(); }catch(e){} }, 500);
+  }catch(e){
+    if(dlg){ dlg.setBusy(false); dlg.setError(t("The restore failed: {m}",{m:(e&&e.message)||e})); }
+  }
+}
+function ymBkRestorePlain(obj){
+  const data=obj.data||{}; const keys=Object.keys(data);
+  if(!keys.length){ alert(t("This backup file is empty. Nothing was changed.")); return; }
+  const bad=keys.filter(function(k){ return /^yg_vault/.test(k); });
+  let blob=""; try{ blob=JSON.stringify(data); }catch(e){ alert(t("This backup file could not be read. Nothing was changed.")); return; }
+  if(bad.length || /yg_vault/.test(blob)){ alert(t("This file contains Vault data, which an unencrypted backup must never carry, so it was refused. Nothing was changed.")); return; }
+  const contents=obj.contents||keys.map(function(k){ return {key:k, tool:ymBkToolOf(k), records:ymBkRecords(data[k])}; });
+  ymBkConfirm({data:data, contents:contents, chat:null, created_at:obj.created_at}, false);
+}
 function ymRestoreRead(ev){
   const f=ev && ev.target && ev.target.files && ev.target.files[0]; if(ev&&ev.target) ev.target.value="";
   if(!f) return;
@@ -1206,37 +1372,58 @@ function ymRestoreRead(ev){
   r.onload=function(e){
     let obj=null;
     try{ obj=JSON.parse(e.target.result); }catch(err){ alert(t("This is not a valid backup file. Nothing was changed.")); return; }
-    if(obj && obj.app==="yugmind-ai-backup"){ // file from the old chat-only backup, still supported here
-      ymRestore(f).then(function(){ /* ymRestore writes chat and settings itself */ });
-      return;
-    }
+    if(obj && obj.app==="yugmind-ai-backup"){ ymRestore(f).then(function(){}); return; }
     if(!obj || obj.format!==YM_BK_FORMAT){
       try{ const d=C.restoreAll(JSON.stringify(obj)); if(d&&(d.finance||d.duty||d.notes||d.tasks)){ if(d.finance) finance=d.finance; if(d.duty) duty=d.duty; if(d.notes) notes=d.notes; if(d.tasks) tasks=d.tasks; saveAll(); renderDashboard(); alert(t("Old backup restored. Reload the page to see everything.")); return; } }catch(err2){}
       alert(t("This file is not a YugLife OS backup. Nothing was changed.")); return;
     }
-    if(Number(obj.version)>YM_BK_VERSION){ alert(t("This backup was made by a newer version of YugLife OS. Update first, then restore.")); return; }
-    const data=obj.data||{}; const keys=Object.keys(data);
-    if(!keys.length){ alert(t("This backup file is empty. Nothing was changed.")); return; }
-    const bad=keys.filter(ymBkSkipped);
-    let blob=""; try{ blob=JSON.stringify(data); }catch(err3){ alert(t("This backup file could not be read. Nothing was changed.")); return; }
-    if(bad.length || /yg_vault/.test(blob)){ alert(t("This file contains vault data, so it was refused. Nothing was changed.")); return; }
-    const lines=(obj.contents||[]).map(function(c){ return "\u2022 "+c.tool+" \u2014 "+c.key+" ("+c.records+")"; }).slice(0,40);
-    const head=t("Backup made {d}",{d:obj.created_at||"?"})+"\n"+t("{n} stores from {t} tools:",{n:keys.length,t:obj.tool_count||keys.length});
-    if(!confirm(head+"\n\n"+lines.join("\n")+"\n\n"+t("Restoring replaces the current data of these tools. Continue?"))) return;
-    let ok=0, fail=0;
-    keys.forEach(function(k){ try{ localStorage.setItem(k,data[k]); ok++; }catch(err4){ fail++; } });
-    if(!ok){ alert(t("Nothing could be restored. Your current data is unchanged.")); return; }
-    alert(t("Restored {n} stores{s}. Reloading now.",{n:ok,s:fail?(" ("+fail+" skipped)"):""}));
-    location.reload();
+    const v=Number(obj.version)||0;
+    if(v>YM_BK_VERSION){ alert(t("This backup was made by a newer version of YugLife OS. Update the app first, then restore.")); return; }
+    if(obj.encrypted){ ymBkRestoreEncrypted(obj); return; }
+    ymBkRestorePlain(obj);
   };
   r.readAsText(f);
 }
 function backupAllUI(){ ymBackupNow(); }
 function restoreAllUI(ev){ ymRestoreRead(ev); }
-
-function restoreAllUI(ev){ readJsonFile(ev, txt=>{ const d = C.restoreAll(txt); if(d.finance) finance=d.finance; if(d.duty) duty=d.duty; if(d.notes) notes=d.notes; if(d.cals) cals=d.cals; if(d.tasks) tasks=d.tasks; if(d.contacts) contacts=d.contacts; if(d.budgets) budgets=d.budgets; if(d.goals) goals=d.goals; if(d.health) health=d.health; if(d.goal!==undefined) goal=d.goal; saveAll(); renderDashboard(); alert(t("Backup restored.")); }); }
 function readJsonFile(ev, cb){ const f = ev.target.files && ev.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = e=>{ try{ const t = e.target.result; const parsed = JSON.parse(t); cb(parsed && parsed.data ? t : parsed); }catch(err){ try{ cb(JSON.parse(e.target.result)); }catch(e2){ alert(t("This file is not valid JSON.")); } } }; r.readAsText(f); }
-function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the data of the built-in apps). Are you sure?")) && confirm(t("Confirm again: delete everything?"))){ ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_health","yuglife_learn","yuglife_home","yuglife_family","yuglife_chat","yuglife_chat_enc","yuglife_ym_notice","yuglife_ym_lang","yuglife_ym_web","yuglife_goal","yuglife_currency","yugmind_gemini_key","yugmind_gemini_model","yugmind_voice_srv_ok"].forEach(k=>localStorage.removeItem(k)); try{ sessionStorage.removeItem("yugmind_gemini_key"); }catch(e){} location.reload(); } }
+function ymClearData(){
+  ymBkDialog({
+    title: t("Clear all data"),
+    body: '<p>'+t("This deletes everything YugLife OS keeps on this phone: finance entries, duty hours, notes, calendar, tasks, contacts, budgets, goals, the YugMind chat, reminder settings and the saved Gemini key.")+'</p>'
+      +'<p>'+t("It does not touch the Vault, the Finance Manager or WorkTime Pro, and it does not delete backup files you already saved.")+'</p>'
+      +'<p>'+t("Your app password stays as it is.")+'</p>'
+      +'<p style="font-weight:700;color:#b91c1c">'+t("This cannot be undone.")+'</p>'
+      +'<label style="display:block;font-size:13px;opacity:.8;margin-top:6px">'+t("Type DELETE to confirm")+'</label>'
+      +'<input id="ymClearWord" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE" style="width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px">',
+    okLabel: t("Delete everything"),
+    onOk: function(api){
+      const el = document.getElementById("ymClearWord");
+      const w = el ? String(el.value||"").trim().toUpperCase() : "";
+      if(w !== "DELETE"){ api.setError(t("Type DELETE to confirm.")); return; }
+      ymClearDataNow();
+    }
+  });
+}
+function ymClearDataNow(){
+  ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_chat","yuglife_chat_enc","yuglife_ym_notice","yuglife_ym_lang","yuglife_ym_web","yuglife_goal","yuglife_currency","yugmind_gemini_key","yugmind_gemini_model","yugmind_voice_srv_ok","yuglife_reminders_v1","yuglife_lead30"].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+  try{ sessionStorage.removeItem("yugmind_gemini_key"); }catch(e){}
+  try{ if(window.YRem && YRem.sync) YRem.sync(true); }catch(e){}
+  location.reload();
+}
+function ymSetAppPw(){
+  if(!window.Sec) return;
+  Sec.setupFlow({ scope:"applock", title:"YugLife OS",
+    setTitle: t("Set your app password"),
+    setSub: t("You will type this every time you open YugLife OS."),
+    onSaved: function(){ alert(t("App password set.")); refreshSetCard(); } });
+}
+function ymChangeAppPw(){
+  if(!window.Sec) return;
+  Sec.changeFlow({ scope:"applock", title: t("Change app password"),
+    onSaved: function(){ alert(t("App password changed.")); refreshSetCard(); } });
+}
+function wipeAll(){ if(confirm(t("All YugLife OS data will be deleted (not the data of the built-in apps). Are you sure?")) && confirm(t("Confirm again: delete everything?"))){ ["yuglife_finance","yuglife_duty","yuglife_notes","yuglife_calendar","yuglife_contacts","yuglife_tasks","yuglife_budgets","yuglife_goals","yuglife_chat","yuglife_chat_enc","yuglife_ym_notice","yuglife_ym_lang","yuglife_ym_web","yuglife_goal","yuglife_currency","yugmind_gemini_key","yugmind_gemini_model","yugmind_voice_srv_ok"].forEach(k=>localStorage.removeItem(k)); try{ sessionStorage.removeItem("yugmind_gemini_key"); }catch(e){} location.reload(); } }
 // init
 document.body.dataset.theme = theme;
 try{ themeLabel(); }catch(e){}
@@ -1435,12 +1622,21 @@ function setCardTitle(k){
   return k==="backup" ? t("Backup") : k==="notifications" ? t("Notifications") : k==="security" ? t("Security")
     : k==="about" ? t("About") : k==="contact" ? t("Contact Us") : k==="help" ? t("Help & Support") : t("Privacy Policy");
 }
+/* The three policy pages carry the user's own wording in English and a faithful
+   Hindi rendering of the same text. URLs and email addresses are identical in both.
+   Only the card titles around them follow the language setting on their own. */
+const YM_POLICY = {"en": {"privacy": "<h3>Privacy Policy – YugLife OS</h3><h3>Last Updated: December 14, 2026</h3><p>YugLife OS is designed with a privacy-first approach. Our goal is to provide useful personal productivity and life-management tools while keeping users in control of their personal information.</p><p>This Privacy Policy explains how YugLife OS handles information, stores data, uses artificial intelligence services, accesses device features, and interacts with third-party services.</p><p>By using YugLife OS through our website or Android application, you acknowledge this Privacy Policy.</p><h3>1. Our Privacy Principles</h3><p>YugLife OS follows these core privacy principles:</p><ul><li>Your personal data is primarily stored on your own device.</li><li>Local data analysis is performed locally on your device.</li><li>Personal data stored in YugLife OS is not uploaded to cloud servers during local analysis.</li><li>We do not operate a central account system that requires users to register or sign in.</li><li>We do not intentionally collect personal information for advertising or user profiling.</li><li>Users remain in control of their locally stored information.</li><li>External AI and research services are used only when their functionality is required.</li></ul><h3>2. Information Stored on Your Device</h3><p>YugLife OS provides multiple tools for managing different aspects of everyday life.</p><p>Depending on the features you use, information stored locally may include:</p><ul><li>Personal notes and diary entries.</li><li>Tasks, reminders, and calendar information.</li><li>Financial records, income, expenses, budgets, and savings goals.</li><li>Work schedules, attendance, duty hours, and overtime records.</li><li>Contacts and family-related information.</li><li>Health, fitness, and personal tracking information.</li><li>Documents and files managed through YugPDF.</li><li>Passwords, identification details, and other protected information stored in YugTools Vault.</li><li>Application preferences, settings, and configuration information.</li><li>AI preferences and user-provided API configuration.</li></ul><p>This information is intended to remain within your device's local storage.</p><p>The application uses local storage mechanisms, which may include browser storage or other device-local storage technologies, depending on the platform and feature.</p><h3>3. Local Data Processing and AI Analysis</h3><p>One of the most important features of YugLife OS is its local-first data-processing architecture.</p><p>When you ask YugMind AI to analyse information already stored inside YugLife OS, such as:</p><ul><li>Your monthly income.</li><li>Your total expenses.</li><li>Your savings progress.</li><li>Your work hours.</li><li>Your attendance records.</li><li>Your reminders and tasks.</li><li>Your other locally stored personal information.</li></ul><p>The application processes the relevant information locally on your device.</p><p>During this local analysis, your stored personal data is not sent to Gemini, Pollinations Cloud AI, or any other cloud-based AI service.</p><p>For example, if you ask, \"How much money did I spend this month?\", YugMind AI can calculate the answer using locally stored financial records without uploading those records to an external AI service.</p><p>This separation is a fundamental part of the YugLife OS privacy approach.</p><h3>4. YugMind AI and Artificial Intelligence Services</h3><p>YugMind AI supports different AI and information-retrieval methods depending on the user's configuration and the nature of the request.</p><h3>A. Local AI and Personal Data Analysis</h3><p>When a question can be answered using information already available inside YugLife OS, the application uses its local processing functionality.</p><p>This allows users to obtain answers about their personal records without sending those records to external AI providers.</p><h3>B. Pollinations Cloud AI</h3><p>When Gemini API is not configured and an AI response requires an external AI service, YugMind AI may use Pollinations Cloud AI.</p><p>Pollinations Cloud AI is an external service. When this service is used, the relevant user prompt or request required to generate the response may be transmitted to its service infrastructure.</p><p>Users should avoid including passwords, confidential documents, financial account credentials, or other sensitive information in prompts intended for external AI services.</p><p>Pollinations Cloud AI is not used to perform the local analysis of personal records stored inside YugLife OS.</p><h3>C. Gemini API – User-Provided API Key</h3><p>YugLife OS allows users to configure their own Gemini API key through application settings.</p><p>The API key is provided and controlled by the user.</p><p>When Gemini is configured, YugMind AI may use Gemini for internet-based research, external information retrieval, and AI-assisted responses that require information from the internet.</p><p>The locally stored personal data analysis remains a separate local operation.</p><p>Local personal records are not uploaded to Gemini during local data analysis.</p><p>When a user requests internet research, the relevant research query may be sent to Google's Gemini service. Google's handling of that request is governed by Google's own terms and privacy policies.</p><p>Users are responsible for obtaining and managing their own API key and understanding any applicable usage limits or charges.</p><h3>D. Internet Research Without Gemini</h3><p>If a user has not configured a Gemini API key, YugMind AI may use other external services to retrieve online information.</p><p>These may include:</p><h3>DuckDuckGo</h3><p>DuckDuckGo may be used to search for relevant web information in response to an internet-research request.</p><p>The search terms necessary to perform the search may be transmitted to DuckDuckGo.</p><h3>Jina Reader</h3><p>Jina Reader may be used to retrieve or extract readable content from publicly accessible web pages.</p><p>When this functionality is used, the relevant webpage address or retrieval request may be transmitted to Jina Reader.</p><p>The content returned by these services may be used by YugMind AI to prepare an answer.</p><p>These services are used for external information retrieval, not for uploading or analysing the user's locally stored personal records.</p><h3>E. Third-Party AI and Research Services</h3><p>YugLife OS does not own or control the infrastructure, data-retention practices, or privacy policies of third-party services.</p><p>Users should review the relevant third-party privacy policies before using their services.</p><p>Third-party services may change their terms, functionality, or data-handling practices independently of YugLife OS.</p><h3>5. API Keys and User Configuration</h3><p>Users may enter their own API keys in application settings to enable supported external AI services.</p><p>API keys are configuration credentials and should be treated as confidential.</p><p>YugLife OS is designed to keep user configuration on the device rather than maintaining a central account or API-key database.</p><p>Users should protect their devices and avoid sharing their API keys with others.</p><p>The security of an API key may also depend on the device, browser, operating system, and storage environment in which it is kept.</p><h3>6. YugTools Vault and Sensitive Information</h3><p>YugTools Vault is designed to help users store sensitive information within YugLife OS.</p><p>Vault information is intended to remain separate from ordinary AI and internet-research operations.</p><p>Vault contents are not intentionally submitted to Pollinations Cloud AI, Gemini, DuckDuckGo, or Jina Reader as part of normal AI requests or local data analysis.</p><p>Users should maintain secure Vault credentials and use the application's available security features.</p><p>No digital storage system can guarantee absolute security under every possible circumstance.</p><h3>7. Data Encryption and Security</h3><p>YugLife OS incorporates security mechanisms intended to protect locally stored information and backup data.</p><p>Depending on the feature, these mechanisms may include encryption, password-based protection, and secure backup and restoration processes.</p><p>The purpose of these protections is to reduce unauthorized access to personal information.</p><p>Users are encouraged to:</p><ul><li>Use strong and unique passwords.</li><li>Keep their device protected with a screen lock.</li><li>Never share Vault credentials or backup passwords.</li><li>Keep backup files in a secure location.</li><li>Avoid using weak or easily guessed passwords.</li></ul><p>Although reasonable security measures are implemented, no application, storage mechanism, or encryption system can guarantee complete protection against every threat.</p><h3>8. Backup and Restore</h3><p>YugLife OS may provide backup and restoration functionality for supported application data.</p><p>Backup files may contain personal information from the application's connected tools and modules.</p><p>Where encrypted backup functionality is provided, the backup is protected using the application's encryption mechanism and the password supplied by the user.</p><p>The user is responsible for keeping the backup password safe.</p><p>If the password is lost, recovery may not be possible.</p><p>Users should store backup files securely and should not share them with untrusted individuals or services.</p><h3>9. Permissions Used by the Application</h3><p>Depending on the platform and enabled features, YugLife OS may request certain device permissions.</p><p>These may include:</p><p>Internet Access: Required for external AI services, online research, and internet-dependent functionality.</p><p>Notifications: Used to deliver reminders, alerts, and scheduled notifications.</p><p>Boot Completed: May be used by supported Android functionality to restore or reschedule reminders after the device restarts.</p><p>Vibration: May be used for notification feedback.</p><p>Exact Alarm: May be used by supported Android functionality for scheduled reminders and alerts.</p><p>Permissions are intended to support application functionality. Users can manage available permissions through their device settings.</p><h3>10. Data Collection, Advertising, and Tracking</h3><p>YugLife OS is designed as a privacy-focused application.</p><p>We do not require users to create an account or submit personal details to a central YugLife OS server to use the core application features.</p><p>We do not intentionally sell personal information or use personal records stored in the application for advertising purposes.</p><p>We do not intentionally build advertising profiles from users' personal financial, Vault, work, or personal records.</p><p>Any information transmitted to an external service is subject to the functionality being used and the privacy practices of that service.</p><h3>11. Data Retention and Deletion</h3><p>Since application information is primarily stored locally, users have control over much of their data.</p><p>Users may manage or delete information through the relevant application features.</p><p>Uninstalling the application, clearing browser storage, resetting the application, or clearing device data may permanently remove locally stored information.</p><p>Users should create a secure backup before performing actions that may delete application data.</p><p>Deleting locally stored information does not necessarily delete information already transmitted to a third-party service as part of a separate external request. Such information is subject to that provider's applicable policies.</p><h3>12. Children's Privacy</h3><p>YugLife OS is a general-purpose productivity and personal-management application.</p><p>It is not specifically designed to collect personal information from children.</p><p>Parents and guardians should supervise children's use of the application, especially when external AI or internet-research services are enabled.</p><h3>13. Third-Party Websites and Services</h3><p>YugLife OS may interact with or provide access to third-party services, websites, and AI providers.</p><p>These services operate independently and may have their own privacy policies and terms of service.</p><p>YugTools and YugLife OS are not responsible for the independent data-handling practices of external providers.</p><p>Users should review third-party policies before submitting information to those services.</p><h3>14. Changes to This Privacy Policy</h3><p>This Privacy Policy may be updated from time to time to reflect changes in application functionality, security practices, external integrations, or applicable requirements.</p><p>The latest version will be made available through the YugLife OS website and/or application.</p><p>Users are encouraged to review this page periodically.</p><h3>15. Contact Us</h3><p>If you have questions, concerns, or requests relating to this Privacy Policy or the privacy practices of YugLife OS, you can contact us:</p><p>Email: <a href=\"mailto:itsdolihemant@gmail.com\">itsdolihemant@gmail.com</a></p><p>Instagram: <a href=\"https://www.instagram.com/itsdolihemant?knvt=MWkwOTE1eWR6ZGJhbQ==\" target=\"_blank\" rel=\"noopener\">https://www.instagram.com/itsdolihemant?knvt=MWkwOTE1eWR6ZGJhbQ==</a></p><p>YouTube: <a href=\"https://youtube.com/@yugtools?si=sSksI7UwO_F_jS3G\" target=\"_blank\" rel=\"noopener\">https://youtube.com/@yugtools?si=sSksI7UwO_F_jS3G</a></p><p>Website: <a href=\"https://itsdolihemant.github.io/YugLifeOS/\" target=\"_blank\" rel=\"noopener\">https://itsdolihemant.github.io/YugLifeOS/</a></p><hr><p>YugLife OS – Your Life, Your Data, Your Control.</p><p>Made with care by YugTools.</p>", "contact": "<h3>Contact Us</h3><h3>Get in Touch with YugLife OS</h3><p>We value your feedback, suggestions, questions, and ideas.</p><p>If you have questions about YugLife OS, need assistance, want to report an issue, or would like to suggest a new feature, feel free to contact us through any of the channels below.</p><h3>Email Support</h3><p>For general enquiries, feedback, technical questions, privacy-related concerns, or suggestions:</p><p>Email: <a href=\"mailto:itsdolihemant@gmail.com\">itsdolihemant@gmail.com</a></p><h3>Instagram</h3><p>Follow us on Instagram for updates, announcements, and communication.</p><p>Instagram: <a href=\"https://www.instagram.com/itsdolihemant?knvt=MWkwOTE1eWR6ZGJhbQ==\" target=\"_blank\" rel=\"noopener\">https://www.instagram.com/itsdolihemant?knvt=MWkwOTE1eWR6ZGJhbQ==</a></p><h3>YouTube</h3><p>Visit our YugTools YouTube channel for updates, demonstrations, and information about our projects.</p><p>YouTube: <a href=\"https://youtube.com/@yugtools?si=sSksI7UwO_F_jS3G\" target=\"_blank\" rel=\"noopener\">https://youtube.com/@yugtools?si=sSksI7UwO_F_jS3G</a></p><h3>Official Website</h3><p>YugLife OS: <a href=\"https://itsdolihemant.github.io/YugLifeOS/\" target=\"_blank\" rel=\"noopener\">https://itsdolihemant.github.io/YugLifeOS/</a></p><h3>What Can You Contact Us About?</h3><ul><li>Technical support and troubleshooting.</li><li>Reporting bugs or application issues.</li><li>Feature requests and suggestions.</li><li>Privacy and data protection questions.</li><li>Feedback about YugLife OS.</li><li>Collaboration and general enquiries.</li></ul><h3>Developer Information</h3><h3>Project: YugLife OS</h3><h3>Developer: Hemant</h3><h3>Developed Under: YugTools</h3><p>We appreciate every suggestion and every user who helps us improve our projects.</p><p>Thank you for supporting YugTools.</p><p>YugLife OS – Your Life, Your Data, Your Control.</p><p>Made by YugTools.</p>", "about": "<h3>About YugLife OS</h3><p>One Platform. Many Aspects of Life.</p><p>YugLife OS is an all-in-one personal life-management platform developed under the YugTools initiative.</p><p>Our vision is to bring essential everyday management tools together in one convenient place, helping people organise their personal, financial, professional, and daily activities without depending on multiple applications.</p><p>We believe useful digital tools should be accessible, practical, privacy-conscious, and affordable.</p><p>YugLife OS is built around a simple philosophy:</p><p>Your life should be organised by you, and your personal data should remain under your control.</p><h3>Our Mission</h3><p>Our mission is to make everyday digital life management simpler for everyone.</p><p>We aim to provide useful tools without unnecessary subscriptions, complicated registrations, or unnecessary collection of personal information.</p><p>YugLife OS focuses on local-first data management, practical features, and user-controlled functionality.</p><h3>What Can You Do With YugLife OS?</h3><p>YugLife OS brings together multiple tools designed for different areas of everyday life.</p><h3>1. Yug Finance Manager</h3><p>Manage personal finances in one place.</p><p>Features may include:</p><ul><li>Income and expense tracking.</li><li>Account and balance management.</li><li>Budget planning.</li><li>Savings goals.</li><li>Financial summaries.</li><li>Personal financial records.</li></ul><h3>2. YugTools Vault</h3><p>A personal storage space for sensitive information.</p><p>Designed to help users organise and protect important information such as passwords, identification details, and other private records.</p><h3>3. WorkTime Pro</h3><p>Manage work-related time and attendance.</p><p>Features may include:</p><ul><li>Duty-hour tracking.</li><li>Attendance records.</li><li>Overtime calculations.</li><li>Work schedules.</li><li>Work-related summaries.</li></ul><h3>4. YugPDF</h3><p>A document utility designed to help users work with PDF files and supported document operations.</p><h3>5. Notes and Diary</h3><p>Keep important thoughts, notes, and personal records organised.</p><h3>6. Tasks and Reminders</h3><p>Plan daily activities, remember important tasks, and stay organised with reminders.</p><h3>7. Calendar</h3><p>Keep track of important dates, events, and schedules.</p><h3>8. Contacts and Family Management</h3><p>Organise useful contact information and family-related records.</p><h3>9. Health and Personal Tracking</h3><p>Maintain personal records and track selected aspects of everyday wellbeing.</p><h3>10. YugMind AI</h3><p>YugMind AI is the intelligent assistant within the YugLife OS ecosystem.</p><p>It is designed to help users understand information, answer questions, and interact with supported application features.</p><p>A key feature of YugMind AI is its local-first approach to personal-data analysis.</p><p>When users ask questions about information already stored inside YugLife OS, the relevant data is analysed locally on the device.</p><p>For example, users may ask about their monthly expenses, savings progress, work hours, or other personal records without uploading those records to a cloud AI service.</p><p>For questions requiring external information, YugMind AI can use supported AI and internet-research services.</p><p>Depending on the user's configuration, these may include:</p><ul><li>Google Gemini API, using a user-provided API key.</li><li>Pollinations Cloud AI.</li><li>DuckDuckGo for web search.</li><li>Jina Reader for retrieving readable webpage content.</li></ul><p>External services are used for relevant AI and research functionality, not for performing local analysis of the user's stored personal records.</p><h3>Our Privacy-First Approach</h3><p>Privacy is an important part of YugLife OS.</p><p>We believe users should have control over their own information.</p><p>Our approach includes:</p><ul><li>Local-first storage for application data.</li><li>Local processing of stored personal information.</li><li>No mandatory account registration for core application use.</li><li>User-controlled API configuration.</li><li>Security mechanisms for supported sensitive data and backups.</li><li>Clear separation between local personal-data analysis and external internet-based services.</li></ul><p>Our objective is to minimise unnecessary data transmission and give users greater control over their digital information.</p><h3>Built for Everyday People</h3><p>YugLife OS is intended for people who want a simpler way to manage everyday life.</p><p>Whether you want to track expenses, organise work hours, save important information, manage reminders, or understand your personal records, YugLife OS aims to bring these activities together.</p><p>We want useful digital tools to be accessible to ordinary people, not just those who can afford expensive subscriptions.</p><h3>Developed Under YugTools</h3><p>YugLife OS is developed under the YugTools initiative.</p><p>YugTools focuses on building practical digital tools that solve everyday problems and make technology more accessible.</p><h3>Developer: Hemant</h3><h3>Project: YugLife OS</h3><h3>Brand: YugTools</h3><p>Website: <a href=\"https://itsdolihemant.github.io/YugLifeOS/\" target=\"_blank\" rel=\"noopener\">https://itsdolihemant.github.io/YugLifeOS/</a></p><h3>Our Vision</h3><p>We envision a future where people can manage more aspects of their lives through simple, useful, and privacy-conscious digital tools.</p><p>YugLife OS will continue to evolve with new features, improvements, and better user experiences.</p><p>Thank you for being part of the YugLife OS journey.</p><p>YugLife OS – Your Life, Your Data, Your Control.</p><p>Made by YugTools.</p>"}, "hi": {"privacy": "<h3>गोपनीयता नीति – YugLife OS</h3><h3>अंतिम अद्यतन: 14 दिसंबर, 2026</h3><p>YugLife OS को गोपनीयता-प्राथमिक दृष्टिकोण के साथ बनाया गया है। हमारा लक्ष्य उपयोगी व्यक्तिगत उत्पादकता और जीवन-प्रबंधन उपकरण उपलब्ध कराना है, जबकि उपयोगकर्ताओं को उनकी व्यक्तिगत जानकारी पर नियंत्रण बना रहे।</p><p>यह गोपनीयता नीति बताती है कि YugLife OS जानकारी को कैसे संभालता है, डेटा कैसे संग्रहीत करता है, कृत्रिम बुद्धिमत्ता सेवाओं का उपयोग कैसे करता है, डिवाइस सुविधाओं तक कैसे पहुँचता है, और तृतीय-पक्ष सेवाओं के साथ कैसे संवाद करता है।</p><p>हमारी वेबसाइट या Android एप्लिकेशन के माध्यम से YugLife OS का उपयोग करके आप इस गोपनीयता नीति को स्वीकार करते हैं।</p><h3>1. हमारी गोपनीयता के सिद्धांत</h3><p>YugLife OS इन मूल गोपनीयता सिद्धांतों का पालन करता है:</p><ul><li>आपका व्यक्तिगत डेटा मुख्य रूप से आपके ही डिवाइस पर संग्रहीत होता है।</li><li>स्थानीय डेटा विश्लेषण आपके डिवाइस पर ही स्थानीय रूप से किया जाता है।</li><li>स्थानीय विश्लेषण के दौरान YugLife OS में संग्रहीत व्यक्तिगत डेटा क्लाउड सर्वर पर अपलोड नहीं किया जाता।</li><li>हम ऐसी केंद्रीय खाता प्रणाली नहीं चलाते जिसके लिए उपयोगकर्ताओं को पंजीकरण या साइन इन करना पड़े।</li><li>हम विज्ञापन या उपयोगकर्ता प्रोफाइलिंग के लिए जानबूझकर व्यक्तिगत जानकारी एकत्र नहीं करते।</li><li>स्थानीय रूप से संग्रहीत जानकारी पर नियंत्रण उपयोगकर्ताओं के पास रहता है।</li><li>बाहरी AI और शोध सेवाओं का उपयोग केवल तब किया जाता है जब उनकी कार्यक्षमता आवश्यक हो।</li></ul><h3>2. आपके डिवाइस पर संग्रहीत जानकारी</h3><p>YugLife OS रोज़मर्रा के जीवन के विभिन्न पहलुओं को प्रबंधित करने के लिए कई उपकरण प्रदान करता है।</p><p>आप जिन सुविधाओं का उपयोग करते हैं, उनके आधार पर स्थानीय रूप से संग्रहीत जानकारी में शामिल हो सकता है:</p><ul><li>व्यक्तिगत नोट्स और डायरी प्रविष्टियाँ।</li><li>कार्य, अनुस्मारक और कैलेंडर जानकारी।</li><li>वित्तीय रिकॉर्ड, आय, व्यय, बजट और बचत लक्ष्य।</li><li>कार्य समय-सारणी, उपस्थिति, ड्यूटी घंटे और ओवरटाइम रिकॉर्ड।</li><li>संपर्क और परिवार से जुड़ी जानकारी।</li><li>स्वास्थ्य, फिटनेस और व्यक्तिगत ट्रैकिंग जानकारी।</li><li>YugPDF के माध्यम से प्रबंधित दस्तावेज़ और फ़ाइलें।</li><li>YugTools Vault में संग्रहीत पासवर्ड, पहचान संबंधी विवरण और अन्य सुरक्षित जानकारी।</li><li>एप्लिकेशन प्राथमिकताएँ, सेटिंग और कॉन्फ़िगरेशन जानकारी।</li><li>AI प्राथमिकताएँ और उपयोगकर्ता द्वारा दी गई API सेटिंग।</li></ul><p>यह जानकारी आपके डिवाइस के स्थानीय भंडारण में ही रहने के लिए है।</p><p>एप्लिकेशन स्थानीय भंडारण तंत्र का उपयोग करता है, जिसमें प्लेटफ़ॉर्म और सुविधा के आधार पर ब्राउज़र भंडारण या अन्य डिवाइस-स्थानीय भंडारण तकनीकें शामिल हो सकती हैं।</p><h3>3. स्थानीय डेटा प्रसंस्करण और AI विश्लेषण</h3><p>YugLife OS की सबसे महत्वपूर्ण विशेषताओं में से एक इसकी स्थानीय-प्राथमिक डेटा-प्रसंस्करण संरचना है।</p><p>जब आप YugMind AI से YugLife OS के भीतर पहले से संग्रहीत जानकारी का विश्लेषण करने के लिए कहते हैं, जैसे:</p><ul><li>आपकी मासिक आय।</li><li>आपके कुल व्यय।</li><li>आपकी बचत की प्रगति।</li><li>आपके काम के घंटे।</li><li>आपके उपस्थिति रिकॉर्ड।</li><li>आपके अनुस्मारक और कार्य।</li><li>आपकी अन्य स्थानीय रूप से संग्रहीत व्यक्तिगत जानकारी।</li></ul><p>तो एप्लिकेशन संबंधित जानकारी को आपके डिवाइस पर ही स्थानीय रूप से संसाधित करता है।</p><p>इस स्थानीय विश्लेषण के दौरान आपका संग्रहीत व्यक्तिगत डेटा Gemini, Pollinations Cloud AI या किसी अन्य क्लाउड-आधारित AI सेवा को नहीं भेजा जाता।</p><p>उदाहरण के लिए, यदि आप पूछते हैं, \"इस महीने मैंने कितना पैसा खर्च किया?\", तो YugMind AI स्थानीय रूप से संग्रहीत वित्तीय रिकॉर्ड का उपयोग करके उत्तर की गणना कर सकता है, बिना उन रिकॉर्ड को किसी बाहरी AI सेवा पर अपलोड किए।</p><p>यह अलगाव YugLife OS की गोपनीयता-कार्यप्रणाली का एक मूल हिस्सा है।</p><h3>4. YugMind AI और कृत्रिम बुद्धिमत्ता सेवाएँ</h3><p>YugMind AI उपयोगकर्ता की सेटिंग और अनुरोध की प्रकृति के आधार पर विभिन्न AI और जानकारी-प्राप्ति विधियों का समर्थन करता है।</p><h3>A. स्थानीय AI और व्यक्तिगत डेटा विश्लेषण</h3><p>जब किसी प्रश्न का उत्तर YugLife OS के भीतर पहले से उपलब्ध जानकारी से दिया जा सकता है, तो एप्लिकेशन अपनी स्थानीय प्रसंस्करण कार्यक्षमता का उपयोग करता है।</p><p>इससे उपयोगकर्ता अपने व्यक्तिगत रिकॉर्ड के बारे में उत्तर पा सकते हैं, बिना उन रिकॉर्ड को बाहरी AI प्रदाताओं को भेजे।</p><h3>B. Pollinations Cloud AI</h3><p>जब Gemini API सेट नहीं है और AI उत्तर के लिए बाहरी AI सेवा आवश्यक होती है, तो YugMind AI Pollinations Cloud AI का उपयोग कर सकता है।</p><p>Pollinations Cloud AI एक बाहरी सेवा है। जब इस सेवा का उपयोग किया जाता है, तो उत्तर उत्पन्न करने के लिए आवश्यक संबंधित उपयोगकर्ता प्रॉम्प्ट या अनुरोध उसकी सेवा अवसंरचना को भेजा जा सकता है।</p><p>उपयोगकर्ताओं को बाहरी AI सेवाओं के लिए दिए जाने वाले प्रॉम्प्ट में पासवर्ड, गोपनीय दस्तावेज़, वित्तीय खाता क्रेडेंशियल या अन्य संवेदनशील जानकारी शामिल करने से बचना चाहिए।</p><p>YugLife OS के भीतर संग्रहीत व्यक्तिगत रिकॉर्ड के स्थानीय विश्लेषण के लिए Pollinations Cloud AI का उपयोग नहीं किया जाता।</p><h3>C. Gemini API – उपयोगकर्ता द्वारा दी गई API कुंजी</h3><p>YugLife OS उपयोगकर्ताओं को एप्लिकेशन सेटिंग के माध्यम से अपनी Gemini API कुंजी सेट करने देता है।</p><p>API कुंजी उपयोगकर्ता द्वारा दी जाती है और उसी के नियंत्रण में होती है।</p><p>जब Gemini सेट होता है, तो YugMind AI इंटरनेट-आधारित शोध, बाहरी जानकारी-प्राप्ति और ऐसे AI-सहायित उत्तरों के लिए Gemini का उपयोग कर सकता है जिनके लिए इंटरनेट से जानकारी आवश्यक होती है।</p><p>स्थानीय रूप से संग्रहीत व्यक्तिगत डेटा का विश्लेषण एक अलग स्थानीय प्रक्रिया बना रहता है।</p><p>स्थानीय डेटा विश्लेषण के दौरान स्थानीय व्यक्तिगत रिकॉर्ड Gemini पर अपलोड नहीं किए जाते।</p><p>जब कोई उपयोगकर्ता इंटरनेट शोध का अनुरोध करता है, तो संबंधित शोध क्वेरी Google की Gemini सेवा को भेजी जा सकती है। उस अनुरोध को Google द्वारा संभालना Google की अपनी शर्तों और गोपनीयता नीतियों के अधीन है।</p><p>अपनी API कुंजी प्राप्त करना और उसका प्रबंधन करना, तथा लागू उपयोग सीमाओं या शुल्कों को समझना उपयोगकर्ताओं की जिम्मेदारी है।</p><h3>D. Gemini के बिना इंटरनेट शोध</h3><p>यदि किसी उपयोगकर्ता ने Gemini API कुंजी सेट नहीं की है, तो YugMind AI ऑनलाइन जानकारी प्राप्त करने के लिए अन्य बाहरी सेवाओं का उपयोग कर सकता है।</p><p>इनमें शामिल हो सकते हैं:</p><h3>DuckDuckGo</h3><p>इंटरनेट-शोध अनुरोध के उत्तर में प्रासंगिक वेब जानकारी खोजने के लिए DuckDuckGo का उपयोग किया जा सकता है।</p><p>खोज करने के लिए आवश्यक खोज शब्द DuckDuckGo को भेजे जा सकते हैं।</p><h3>Jina Reader</h3><p>सार्वजनिक रूप से सुलभ वेबपेजों से पठनीय सामग्री प्राप्त करने या निकालने के लिए Jina Reader का उपयोग किया जा सकता है।</p><p>जब इस कार्यक्षमता का उपयोग किया जाता है, तो संबंधित वेबपेज का पता या प्राप्ति अनुरोध Jina Reader को भेजा जा सकता है।</p><p>इन सेवाओं द्वारा लौटाई गई सामग्री का उपयोग YugMind AI उत्तर तैयार करने के लिए कर सकता है।</p><p>इन सेवाओं का उपयोग बाहरी जानकारी-प्राप्ति के लिए किया जाता है, उपयोगकर्ता के स्थानीय रूप से संग्रहीत व्यक्तिगत रिकॉर्ड को अपलोड करने या उनका विश्लेषण करने के लिए नहीं।</p><h3>E. तृतीय-पक्ष AI और शोध सेवाएँ</h3><p>YugLife OS तृतीय-पक्ष सेवाओं की अवसंरचना, डेटा-प्रतिधारण प्रथाओं या गोपनीयता नीतियों का स्वामी या नियंत्रक नहीं है।</p><p>उपयोगकर्ताओं को उन सेवाओं का उपयोग करने से पहले संबंधित तृतीय-पक्ष गोपनीयता नीतियों की समीक्षा करनी चाहिए।</p><p>तृतीय-पक्ष सेवाएँ YugLife OS से स्वतंत्र रूप से अपनी शर्तें, कार्यक्षमता या डेटा-प्रबंधन प्रथाएँ बदल सकती हैं।</p><h3>5. API कुंजियाँ और उपयोगकर्ता कॉन्फ़िगरेशन</h3><p>उपयोगकर्ता समर्थित बाहरी AI सेवाओं को सक्षम करने के लिए एप्लिकेशन सेटिंग में अपनी API कुंजियाँ दर्ज कर सकते हैं।</p><p>API कुंजियाँ कॉन्फ़िगरेशन क्रेडेंशियल हैं और इन्हें गोपनीय माना जाना चाहिए।</p><p>YugLife OS उपयोगकर्ता कॉन्फ़िगरेशन को डिवाइस पर ही रखने के लिए बनाया गया है, न कि केंद्रीय खाता या API-कुंजी डेटाबेस बनाए रखने के लिए।</p><p>उपयोगकर्ताओं को अपने डिवाइस की सुरक्षा करनी चाहिए और अपनी API कुंजियाँ दूसरों के साथ साझा नहीं करनी चाहिए।</p><p>API कुंजी की सुरक्षा उस डिवाइस, ब्राउज़र, ऑपरेटिंग सिस्टम और भंडारण वातावरण पर भी निर्भर हो सकती है जिसमें वह रखी जाती है।</p><h3>6. YugTools Vault और संवेदनशील जानकारी</h3><p>YugTools Vault उपयोगकर्ताओं को YugLife OS के भीतर संवेदनशील जानकारी संग्रहीत करने में मदद करने के लिए बनाया गया है।</p><p>Vault की जानकारी सामान्य AI और इंटरनेट-शोध कार्यों से अलग रहने के लिए है।</p><p>सामान्य AI अनुरोधों या स्थानीय डेटा विश्लेषण के हिस्से के रूप में Vault की सामग्री जानबूझकर Pollinations Cloud AI, Gemini, DuckDuckGo या Jina Reader को नहीं भेजी जाती।</p><p>उपयोगकर्ताओं को Vault क्रेडेंशियल सुरक्षित रखने चाहिए और एप्लिकेशन की उपलब्ध सुरक्षा सुविधाओं का उपयोग करना चाहिए।</p><p>कोई भी डिजिटल भंडारण प्रणाली हर संभावित परिस्थिति में पूर्ण सुरक्षा की गारंटी नहीं दे सकती।</p><h3>7. डेटा एन्क्रिप्शन और सुरक्षा</h3><p>YugLife OS में ऐसे सुरक्षा तंत्र शामिल हैं जो स्थानीय रूप से संग्रहीत जानकारी और बैकअप डेटा की सुरक्षा के लिए हैं।</p><p>सुविधा के आधार पर इन तंत्रों में एन्क्रिप्शन, पासवर्ड-आधारित सुरक्षा, और सुरक्षित बैकअप तथा पुनर्स्थापन प्रक्रियाएँ शामिल हो सकती हैं।</p><p>इन सुरक्षाओं का उद्देश्य व्यक्तिगत जानकारी तक अनधिकृत पहुँच को कम करना है।</p><p>उपयोगकर्ताओं को प्रोत्साहित किया जाता है कि:</p><ul><li>मजबूत और अलग-अलग पासवर्ड का उपयोग करें।</li><li>अपने डिवाइस को स्क्रीन लॉक से सुरक्षित रखें।</li><li>Vault क्रेडेंशियल या बैकअप पासवर्ड कभी साझा न करें।</li><li>बैकअप फ़ाइलें सुरक्षित स्थान पर रखें।</li><li>कमज़ोर या आसानी से अनुमान लगाए जा सकने वाले पासवर्ड के उपयोग से बचें।</li></ul><p>हालाँकि उचित सुरक्षा उपाय लागू किए गए हैं, कोई भी एप्लिकेशन, भंडारण तंत्र या एन्क्रिप्शन प्रणाली हर ख़तरे के विरुद्ध पूर्ण सुरक्षा की गारंटी नहीं दे सकती।</p><h3>8. बैकअप और पुनर्स्थापन</h3><p>YugLife OS समर्थित एप्लिकेशन डेटा के लिए बैकअप और पुनर्स्थापन कार्यक्षमता प्रदान कर सकता है।</p><p>बैकअप फ़ाइलों में एप्लिकेशन के जुड़े उपकरणों और मॉड्यूल की व्यक्तिगत जानकारी हो सकती है।</p><p>जहाँ एन्क्रिप्टेड बैकअप कार्यक्षमता प्रदान की जाती है, वहाँ बैकअप एप्लिकेशन के एन्क्रिप्शन तंत्र और उपयोगकर्ता द्वारा दिए गए पासवर्ड से सुरक्षित रहता है।</p><p>बैकअप पासवर्ड को सुरक्षित रखना उपयोगकर्ता की जिम्मेदारी है।</p><p>यदि पासवर्ड खो जाए, तो पुनर्प्राप्ति संभव नहीं हो सकती।</p><p>उपयोगकर्ताओं को बैकअप फ़ाइलें सुरक्षित रूप से रखनी चाहिए और उन्हें अविश्वसनीय व्यक्तियों या सेवाओं के साथ साझा नहीं करना चाहिए।</p><h3>9. एप्लिकेशन द्वारा उपयोग की जाने वाली अनुमतियाँ</h3><p>प्लेटफ़ॉर्म और सक्षम सुविधाओं के आधार पर YugLife OS कुछ डिवाइस अनुमतियों का अनुरोध कर सकता है।</p><p>इनमें शामिल हो सकते हैं:</p><p>इंटरनेट एक्सेस: बाहरी AI सेवाओं, ऑनलाइन शोध और इंटरनेट-आधारित कार्यक्षमता के लिए आवश्यक।</p><p>सूचनाएँ: अनुस्मारक, अलर्ट और निर्धारित सूचनाएँ पहुँचाने के लिए उपयोग की जाती हैं।</p><p>बूट पूर्ण: डिवाइस पुनः चालू होने के बाद अनुस्मारक बहाल करने या पुनः निर्धारित करने के लिए समर्थित Android कार्यक्षमता द्वारा उपयोग किया जा सकता है।</p><p>वाइब्रेशन: सूचना प्रतिक्रिया के लिए उपयोग किया जा सकता है।</p><p>सटीक अलार्म: निर्धारित अनुस्मारकों और अलर्टों के लिए समर्थित Android कार्यक्षमता द्वारा उपयोग किया जा सकता है।</p><p>अनुमतियाँ एप्लिकेशन की कार्यक्षमता को सहयोग देने के लिए हैं। उपयोगकर्ता अपने डिवाइस सेटिंग के माध्यम से उपलब्ध अनुमतियों का प्रबंधन कर सकते हैं।</p><h3>10. डेटा संग्रह, विज्ञापन और ट्रैकिंग</h3><p>YugLife OS को गोपनीयता-केंद्रित एप्लिकेशन के रूप में बनाया गया है।</p><p>मुख्य एप्लिकेशन सुविधाओं का उपयोग करने के लिए हम उपयोगकर्ताओं से खाता बनाने या किसी केंद्रीय YugLife OS सर्वर पर व्यक्तिगत विवरण जमा करने की आवश्यकता नहीं रखते।</p><p>हम विज्ञापन उद्देश्यों के लिए जानबूझकर व्यक्तिगत जानकारी नहीं बेचते और न ही एप्लिकेशन में संग्रहीत व्यक्तिगत रिकॉर्ड का उपयोग करते हैं।</p><p>हम उपयोगकर्ताओं के व्यक्तिगत वित्तीय, Vault, कार्य या व्यक्तिगत रिकॉर्ड से जानबूझकर विज्ञापन प्रोफाइल नहीं बनाते।</p><p>किसी बाहरी सेवा को भेजी गई कोई भी जानकारी उपयोग की जा रही कार्यक्षमता और उस सेवा की गोपनीयता प्रथाओं के अधीन होती है।</p><h3>11. डेटा प्रतिधारण और विलोपन</h3><p>चूँकि एप्लिकेशन की जानकारी मुख्य रूप से स्थानीय रूप से संग्रहीत होती है, उपयोगकर्ताओं का अपने अधिकांश डेटा पर नियंत्रण होता है।</p><p>उपयोगकर्ता संबंधित एप्लिकेशन सुविधाओं के माध्यम से जानकारी प्रबंधित या हटा सकते हैं।</p><p>एप्लिकेशन को अनइंस्टॉल करना, ब्राउज़र भंडारण साफ़ करना, एप्लिकेशन रीसेट करना, या डिवाइस डेटा साफ़ करना स्थानीय रूप से संग्रहीत जानकारी को स्थायी रूप से हटा सकता है।</p><p>एप्लिकेशन डेटा को हटाने वाली कार्रवाइयाँ करने से पहले उपयोगकर्ताओं को सुरक्षित बैकअप बनाना चाहिए।</p><p>स्थानीय रूप से संग्रहीत जानकारी को हटाना उस जानकारी को अनिवार्य रूप से नहीं हटाता जो किसी अलग बाहरी अनुरोध के हिस्से के रूप में पहले ही किसी तृतीय-पक्ष सेवा को भेजी जा चुकी है। ऐसी जानकारी उस प्रदाता की लागू नीतियों के अधीन होती है।</p><h3>12. बच्चों की गोपनीयता</h3><p>YugLife OS एक सामान्य-उद्देश्य वाला उत्पादकता और व्यक्तिगत-प्रबंधन एप्लिकेशन है।</p><p>यह विशेष रूप से बच्चों से व्यक्तिगत जानकारी एकत्र करने के लिए नहीं बनाया गया है।</p><p>माता-पिता और अभिभावकों को बच्चों के एप्लिकेशन उपयोग की निगरानी करनी चाहिए, विशेष रूप से तब जब बाहरी AI या इंटरनेट-शोध सेवाएँ सक्षम हों।</p><h3>13. तृतीय-पक्ष वेबसाइटें और सेवाएँ</h3><p>YugLife OS तृतीय-पक्ष सेवाओं, वेबसाइटों और AI प्रदाताओं के साथ संवाद कर सकता है या उन तक पहुँच प्रदान कर सकता है।</p><p>ये सेवाएँ स्वतंत्र रूप से संचालित होती हैं और इनकी अपनी गोपनीयता नीतियाँ तथा सेवा शर्तें हो सकती हैं।</p><p>YugTools और YugLife OS बाहरी प्रदाताओं की स्वतंत्र डेटा-प्रबंधन प्रथाओं के लिए जिम्मेदार नहीं हैं।</p><p>उपयोगकर्ताओं को उन सेवाओं को जानकारी भेजने से पहले तृतीय-पक्ष नीतियों की समीक्षा करनी चाहिए।</p><h3>14. इस गोपनीयता नीति में परिवर्तन</h3><p>यह गोपनीयता नीति एप्लिकेशन की कार्यक्षमता, सुरक्षा प्रथाओं, बाहरी एकीकरणों या लागू आवश्यकताओं में परिवर्तन को दर्शाने के लिए समय-समय पर अद्यतन की जा सकती है।</p><p>नवीनतम संस्करण YugLife OS की वेबसाइट और/या एप्लिकेशन के माध्यम से उपलब्ध कराया जाएगा।</p><p>उपयोगकर्ताओं को इस पृष्ठ की समय-समय पर समीक्षा करने के लिए प्रोत्साहित किया जाता है।</p><h3>15. संपर्क करें</h3><p>यदि इस गोपनीयता नीति या YugLife OS की गोपनीयता प्रथाओं से संबंधित आपके प्रश्न, चिंताएँ या अनुरोध हैं, तो आप हमसे संपर्क कर सकते हैं:</p><p>Email: <a href=\"mailto:itsdolihemant@gmail.com\">itsdolihemant@gmail.com</a></p><p>Instagram: <a href=\"https://www.instagram.com/itsdolihemant?knvt=MWkwOTE1eWR6ZGJhbQ==\" target=\"_blank\" rel=\"noopener\">https://www.instagram.com/itsdolihemant?knvt=MWkwOTE1eWR6ZGJhbQ==</a></p><p>YouTube: <a href=\"https://youtube.com/@yugtools?si=sSksI7UwO_F_jS3G\" target=\"_blank\" rel=\"noopener\">https://youtube.com/@yugtools?si=sSksI7UwO_F_jS3G</a></p><p>Website: <a href=\"https://itsdolihemant.github.io/YugLifeOS/\" target=\"_blank\" rel=\"noopener\">https://itsdolihemant.github.io/YugLifeOS/</a></p><hr><p>YugLife OS – आपका जीवन, आपका डेटा, आपका नियंत्रण।</p><p>YugTools द्वारा निर्मित।</p>", "contact": "<h3>संपर्क करें</h3><h3>YugLife OS से संपर्क करें</h3><p>हम आपके सुझावों, प्रश्नों, विचारों और प्रतिक्रिया को महत्व देते हैं।</p><p>यदि आपके पास YugLife OS के बारे में प्रश्न हैं, आपको सहायता चाहिए, आप कोई समस्या रिपोर्ट करना चाहते हैं, या कोई नई सुविधा सुझाना चाहते हैं, तो नीचे दिए गए किसी भी माध्यम से हमसे संपर्क करें।</p><h3>ईमेल सहायता</h3><p>सामान्य पूछताछ, प्रतिक्रिया, तकनीकी प्रश्न, गोपनीयता से जुड़ी चिंताओं या सुझावों के लिए:</p><p>Email: <a href=\"mailto:itsdolihemant@gmail.com\">itsdolihemant@gmail.com</a></p><h3>Instagram</h3><p>अपडेट, घोषणाओं और संवाद के लिए हमें Instagram पर फ़ॉलो करें।</p><p>Instagram: <a href=\"https://www.instagram.com/itsdolihemant?knvt=MWkwOTE1eWR6ZGJhbQ==\" target=\"_blank\" rel=\"noopener\">https://www.instagram.com/itsdolihemant?knvt=MWkwOTE1eWR6ZGJhbQ==</a></p><h3>YouTube</h3><p>अपडेट, प्रदर्शन और हमारी परियोजनाओं की जानकारी के लिए हमारे YugTools YouTube चैनल पर जाएँ।</p><p>YouTube: <a href=\"https://youtube.com/@yugtools?si=sSksI7UwO_F_jS3G\" target=\"_blank\" rel=\"noopener\">https://youtube.com/@yugtools?si=sSksI7UwO_F_jS3G</a></p><h3>आधिकारिक वेबसाइट</h3><p>YugLife OS: <a href=\"https://itsdolihemant.github.io/YugLifeOS/\" target=\"_blank\" rel=\"noopener\">https://itsdolihemant.github.io/YugLifeOS/</a></p><h3>आप हमसे किन विषयों पर संपर्क कर सकते हैं?</h3><ul><li>तकनीकी सहायता और समस्या-समाधान।</li><li>बग या एप्लिकेशन संबंधी समस्याओं की रिपोर्टिंग।</li><li>नई सुविधाओं के अनुरोध और सुझाव।</li><li>गोपनीयता और डेटा सुरक्षा से जुड़े प्रश्न।</li><li>YugLife OS के बारे में प्रतिक्रिया।</li><li>सहयोग और सामान्य पूछताछ।</li></ul><h3>डेवलपर जानकारी</h3><h3>परियोजना: YugLife OS</h3><h3>डेवलपर: हेमंत</h3><h3>विकास: YugTools के अंतर्गत</h3><p>हम हर सुझाव और हर उस उपयोगकर्ता का आभार व्यक्त करते हैं जो हमें हमारी परियोजनाओं को बेहतर बनाने में मदद करता है।</p><p>YugTools का समर्थन करने के लिए धन्यवाद।</p><p>YugLife OS – आपका जीवन, आपका डेटा, आपका नियंत्रण।</p><p>YugTools द्वारा निर्मित।</p>", "about": "<h3>YugLife OS के बारे में</h3><p>एक मंच। जीवन के कई पहलू।</p><p>YugLife OS एक ऑल-इन-वन व्यक्तिगत जीवन-प्रबंधन मंच है, जिसे YugTools पहल के अंतर्गत विकसित किया गया है।</p><p>हमारी दृष्टि आवश्यक रोज़मर्रा के प्रबंधन उपकरणों को एक सुविधाजनक स्थान पर एक साथ लाना है, ताकि लोग कई अलग-अलग एप्लिकेशन पर निर्भर रहे बिना अपनी व्यक्तिगत, वित्तीय, पेशेवर और दैनिक गतिविधियों को व्यवस्थित कर सकें।</p><p>हमारा मानना है कि उपयोगी डिजिटल उपकरण सुलभ, व्यावहारिक, गोपनीयता के प्रति सजग और किफ़ायती होने चाहिए।</p><p>YugLife OS एक सरल दर्शन पर बनाया गया है:</p><p>आपका जीवन आपके द्वारा व्यवस्थित होना चाहिए, और आपका व्यक्तिगत डेटा आपके नियंत्रण में रहना चाहिए।</p><h3>हमारा मिशन</h3><p>हमारा मिशन हर किसी के लिए रोज़मर्रा के डिजिटल जीवन-प्रबंधन को आसान बनाना है।</p><p>हमारा लक्ष्य अनावश्यक सदस्यताओं, जटिल पंजीकरणों या व्यक्तिगत जानकारी के अनावश्यक संग्रह के बिना उपयोगी उपकरण उपलब्ध कराना है।</p><p>YugLife OS स्थानीय-प्राथमिक डेटा प्रबंधन, व्यावहारिक सुविधाओं और उपयोगकर्ता-नियंत्रित कार्यक्षमता पर केंद्रित है।</p><h3>YugLife OS के साथ आप क्या कर सकते हैं?</h3><p>YugLife OS कई उपकरणों को एक साथ लाता है, जो रोज़मर्रा के जीवन के अलग-अलग क्षेत्रों के लिए बनाए गए हैं।</p><h3>1. Yug Finance Manager</h3><p>व्यक्तिगत वित्त को एक ही स्थान पर प्रबंधित करें।</p><p>सुविधाओं में शामिल हो सकते हैं:</p><ul><li>आय और व्यय की ट्रैकिंग।</li><li>खातों और शेष राशि का प्रबंधन।</li><li>बजट योजना।</li><li>बचत लक्ष्य।</li><li>वित्तीय सारांश।</li><li>व्यक्तिगत वित्तीय रिकॉर्ड।</li></ul><h3>2. YugTools Vault</h3><p>संवेदनशील जानकारी के लिए एक व्यक्तिगत भंडारण स्थान।</p><p>यह उपयोगकर्ताओं को पासवर्ड, पहचान संबंधी विवरण और अन्य निजी रिकॉर्ड जैसी महत्वपूर्ण जानकारी को व्यवस्थित और सुरक्षित रखने में मदद करने के लिए बनाया गया है।</p><h3>3. WorkTime Pro</h3><p>काम से जुड़े समय और उपस्थिति का प्रबंधन करें।</p><p>सुविधाओं में शामिल हो सकते हैं:</p><ul><li>ड्यूटी-घंटों की ट्रैकिंग।</li><li>उपस्थिति रिकॉर्ड।</li><li>ओवरटाइम गणना।</li><li>कार्य समय-सारणी।</li><li>काम से जुड़े सारांश।</li></ul><h3>4. YugPDF</h3><p>एक दस्तावेज़ उपयोगिता, जो उपयोगकर्ताओं को PDF फ़ाइलों और समर्थित दस्तावेज़ कार्यों के साथ काम करने में मदद करने के लिए बनाई गई है।</p><h3>5. नोट्स और डायरी</h3><p>महत्वपूर्ण विचारों, नोट्स और व्यक्तिगत रिकॉर्ड को व्यवस्थित रखें।</p><h3>6. कार्य और अनुस्मारक</h3><p>दैनिक गतिविधियों की योजना बनाएँ, महत्वपूर्ण कार्यों को याद रखें, और अनुस्मारकों के साथ व्यवस्थित रहें।</p><h3>7. कैलेंडर</h3><p>महत्वपूर्ण तिथियों, आयोजनों और समय-सारणी पर नज़र रखें।</p><h3>8. संपर्क और परिवार प्रबंधन</h3><p>उपयोगी संपर्क जानकारी और परिवार से जुड़े रिकॉर्ड व्यवस्थित करें।</p><h3>9. स्वास्थ्य और व्यक्तिगत ट्रैकिंग</h3><p>व्यक्तिगत रिकॉर्ड बनाए रखें और रोज़मर्रा के स्वास्थ्य के चुने हुए पहलुओं को ट्रैक करें।</p><h3>10. YugMind AI</h3><p>YugMind AI, YugLife OS पारिस्थितिकी तंत्र के भीतर एक बुद्धिमान सहायक है।</p><p>इसे उपयोगकर्ताओं को जानकारी समझने, प्रश्नों के उत्तर पाने और समर्थित एप्लिकेशन सुविधाओं के साथ काम करने में मदद करने के लिए बनाया गया है।</p><p>YugMind AI की एक प्रमुख विशेषता व्यक्तिगत-डेटा विश्लेषण के प्रति इसका स्थानीय-प्राथमिक दृष्टिकोण है।</p><p>जब उपयोगकर्ता YugLife OS के भीतर पहले से संग्रहीत जानकारी के बारे में प्रश्न पूछते हैं, तो संबंधित डेटा का विश्लेषण डिवाइस पर ही स्थानीय रूप से किया जाता है।</p><p>उदाहरण के लिए, उपयोगकर्ता अपने मासिक खर्चों, बचत की प्रगति, काम के घंटों या अन्य व्यक्तिगत रिकॉर्ड के बारे में पूछ सकते हैं, बिना उन रिकॉर्ड को किसी क्लाउड AI सेवा पर अपलोड किए।</p><p>जिन प्रश्नों के लिए बाहरी जानकारी आवश्यक होती है, उनके लिए YugMind AI समर्थित AI और इंटरनेट-शोध सेवाओं का उपयोग कर सकता है।</p><p>उपयोगकर्ता की सेटिंग के आधार पर, इनमें शामिल हो सकते हैं:</p><ul><li>Google Gemini API, उपयोगकर्ता द्वारा दी गई API कुंजी के साथ।</li><li>Pollinations Cloud AI।</li><li>वेब खोज के लिए DuckDuckGo।</li><li>पठनीय वेबपेज सामग्री प्राप्त करने के लिए Jina Reader।</li></ul><p>बाहरी सेवाएँ संबंधित AI और शोध कार्यक्षमता के लिए उपयोग की जाती हैं, उपयोगकर्ता के संग्रहीत व्यक्तिगत रिकॉर्ड के स्थानीय विश्लेषण के लिए नहीं।</p><h3>हमारा गोपनीयता-प्राथमिक दृष्टिकोण</h3><p>गोपनीयता YugLife OS का एक महत्वपूर्ण हिस्सा है।</p><p>हमारा मानना है कि उपयोगकर्ताओं का अपनी जानकारी पर नियंत्रण होना चाहिए।</p><p>हमारे दृष्टिकोण में शामिल है:</p><ul><li>एप्लिकेशन डेटा के लिए स्थानीय-प्राथमिक भंडारण।</li><li>संग्रहीत व्यक्तिगत जानकारी का स्थानीय प्रसंस्करण।</li><li>मुख्य एप्लिकेशन उपयोग के लिए कोई अनिवार्य खाता पंजीकरण नहीं।</li><li>उपयोगकर्ता-नियंत्रित API सेटिंग।</li><li>समर्थित संवेदनशील डेटा और बैकअप के लिए सुरक्षा तंत्र।</li><li>स्थानीय व्यक्तिगत-डेटा विश्लेषण और बाहरी इंटरनेट-आधारित सेवाओं के बीच स्पष्ट अलगाव।</li></ul><p>हमारा उद्देश्य अनावश्यक डेटा संचरण को कम करना और उपयोगकर्ताओं को उनकी डिजिटल जानकारी पर अधिक नियंत्रण देना है।</p><h3>आम लोगों के लिए बनाया गया</h3><p>YugLife OS उन लोगों के लिए है जो रोज़मर्रा के जीवन को प्रबंधित करने का सरल तरीका चाहते हैं।</p><p>चाहे आप खर्चों पर नज़र रखना चाहते हों, काम के घंटे व्यवस्थित करना चाहते हों, महत्वपूर्ण जानकारी सहेजना चाहते हों, अनुस्मारक प्रबंधित करना चाहते हों, या अपने व्यक्तिगत रिकॉर्ड समझना चाहते हों, YugLife OS इन सभी गतिविधियों को एक साथ लाने का लक्ष्य रखता है।</p><p>हम चाहते हैं कि उपयोगी डिजिटल उपकरण आम लोगों के लिए सुलभ हों, केवल उन लोगों के लिए नहीं जो महँगी सदस्यताएँ वहन कर सकते हैं।</p><h3>YugTools के अंतर्गत विकसित</h3><p>YugLife OS को YugTools पहल के अंतर्गत विकसित किया गया है।</p><p>YugTools रोज़मर्रा की समस्याओं को हल करने और तकनीक को अधिक सुलभ बनाने वाले व्यावहारिक डिजिटल उपकरण बनाने पर केंद्रित है।</p><h3>डेवलपर: हेमंत</h3><h3>परियोजना: YugLife OS</h3><h3>ब्रांड: YugTools</h3><p>वेबसाइट: <a href=\"https://itsdolihemant.github.io/YugLifeOS/\" target=\"_blank\" rel=\"noopener\">https://itsdolihemant.github.io/YugLifeOS/</a></p><h3>हमारी दृष्टि</h3><p>हम एक ऐसे भविष्य की कल्पना करते हैं जहाँ लोग सरल, उपयोगी और गोपनीयता के प्रति सजग डिजिटल उपकरणों के माध्यम से अपने जीवन के अधिक पहलुओं को प्रबंधित कर सकें।</p><p>YugLife OS नई सुविधाओं, सुधारों और बेहतर उपयोगकर्ता अनुभव के साथ विकसित होता रहेगा।</p><p>YugLife OS की यात्रा का हिस्सा बनने के लिए धन्यवाद।</p><p>YugLife OS – आपका जीवन, आपका डेटा, आपका नियंत्रण।</p><p>YugTools द्वारा निर्मित।</p>"}};
+function ymPolicyPage(k){ let hi=null; try{ if(window.I18N && I18N.get && I18N.get()==='hi') hi=YM_POLICY.hi[k]; }catch(e){} return hi || YM_POLICY.en[k] || ''; }
 function setCardBody(k){
   if(k==="backup"){
-    return '<p>'+t("One file with everything on this phone: finance, duty, notes, calendar, tasks, contacts, budgets, goals, health and lists, plus the Finance Manager and WorkTime Pro data. The Vault and the Gemini key are never included.")+'</p>'
+    return '<p>'+t("One encrypted file with everything on this phone: finance, duty, notes, calendar, tasks, contacts, budgets, goals, health and lists, the Finance Manager and WorkTime Pro data, the Vault, the Gemini key and the YugMind chat.")+'</p>'
       +'<div class="flexrow"><button class="primary" type="button" onclick="ymBackupNow()">'+t("Backup now")+'</button><button class="ghost" type="button" onclick="ymRestorePick()">'+t("Restore from a file")+'</button></div>'
       +'<input type="file" id="ymRestoreFile" accept=".json,application/json" hidden onchange="ymRestoreRead(event)">'
-      +'<p class="muted">'+t("Keep the backup file somewhere safe. Restoring replaces what is in the app right now.")+'</p>';
+      +'<p class="muted">'+t("The file is locked with a passphrase you choose. That passphrase is not stored anywhere: if you forget it, the file cannot be opened again.")+'</p>'
+      +'<p class="muted">'+t("Restoring replaces what is in the app right now.")+'</p>'
+      +'<div style="border-top:1px solid var(--line);margin:16px 0 10px"></div>'
+      +'<button class="ghost" type="button" style="color:#b91c1c;border-color:#fca5a5" onclick="ymClearData()">'+t("Clear all data")+'</button>'
+      +'<p class="muted">'+t("Deletes everything in the app on this phone. It asks you to type DELETE first.")+'</p>';
   }
   if(k==="notifications"){
     return '<p class="muted">'+t("Schedules, tasks, money you lent or borrowed and EMIs become real phone notifications. They arrive even when the app is closed and after a phone restart, and they use the language you picked.")+'</p>'
@@ -1451,30 +1647,24 @@ function setCardBody(k){
       +'<p class="muted" id="remNext"></p>';
   }
   if(k==="security"){
-    return '<p>'+t("YugLife OS has no login of its own. Opening the app does not ask for a password.")+'</p>'
-      +'<p>'+t("Two things inside it are locked. The Vault has its own PIN. The Finance Manager is encrypted with AES-256 behind a 4-digit PIN, with a security answer for recovery.")+'</p>'
+    const hasLock = !!(window.Sec && Sec.has("applock"));
+    return '<p>'+t("YugLife OS opens with a password you set yourself. It is stored only as a salted hash on this phone, and four security questions let you set a new one if you forget it.")+'</p>'
+      +'<div class="flexrow">'+(hasLock
+        ? '<button class="primary" type="button" onclick="ymChangeAppPw()">'+t("Change app password")+'</button>'
+        : '<button class="primary" type="button" onclick="ymSetAppPw()">'+t("Set app password")+'</button>')+'</div>'
+      +'<p>'+t("Two more things inside it are locked. The Vault has its own PIN. The Finance Manager is encrypted with AES-256 behind a 4-digit PIN, with a security answer for recovery.")+'</p>'
       +'<p>'+t("To change either PIN, open that tool: the Vault from the menu, the Finance Manager from the Finance screen. The PINs are not stored anywhere readable, so if both the PIN and the answer are lost, that data cannot be recovered.")+'</p>'
       +'<p>'+t("Everything else, like notes, tasks, contacts, calendar and duty, is stored in this app on this phone and is not locked. Anyone holding your unlocked phone can open it. Backups are plain files, so keep them safe.")+'</p>'
       +'<div class="flexrow"><button class="ghost" type="button" onclick="closeSetCard();openSubApp(\'vault.html\')">'+t("Open the Vault")+'</button></div>';
   }
-  if(k==="about"){
-    return '<p>'+t("YugLife OS is your own app: one place for the things you keep track of every day.")+'</p>'
-      +'<p>'+t("Everything you type stays on this phone. There is no account, no sign-in, and no server of ours holding your data.")+'</p>'
-      +'<p>'+t("It holds your calendar, tasks, notes, contacts, documents and duty hours, the Vault, the YugMind AI assistant, and the tools built in: Finance Manager, WorkTime Pro, YugKhata, YugPDF, QR Pro, Roman to Devanagari and a calculator.")+'</p>'
-      +'<p>'+t("It is from YugTools, and it is free.")+'</p>'
-      +'<p class="muted">'+t("Version {v}",{v:APP_VER})+'</p>'
-      +'<p>'+t("Made for you, by YugTools.")+'</p>';
-  }
+  if(k==="about"){ return ymPolicyPage("about"); }
   if(k==="help"){
     return '<p class="muted">'+t("YugLife OS: Free Forever • Open Source • Offline First • Privacy First • No Mandatory Login. Your data stays on this device (except the general questions you type to YugMind AI, and files you choose to send to Gemini with your own key). Backups are saved as local files. Do not forget your Vault PIN, because it is not stored anywhere.")+'</p>'
       +'<p>'+t("For anything you are stuck on, open Contact Us and write to me.")+'</p>'
       +'<div class="flexrow"><button class="ghost" type="button" onclick="openSetCard(\'contact\')">'+t("Contact Us")+'</button></div>';
   }
-  if(k==="contact"){
-    return '<p>'+t("Write to me any time at")+' <a href="mailto:itsdolihemant@gmail.com">itsdolihemant@gmail.com</a></p>'
-      +'<div class="flexrow"><a class="ghost" href="mailto:itsdolihemant@gmail.com?subject=YugLife%20OS">'+t("Send an email")+'</a><button class="ghost" type="button" onclick="copyMailAddr()">'+t("Copy email address")+'</button></div>'
-      +'<p class="muted" id="mailCopyMsg"></p>';
-  }
+  if(k==="privacy"){ return ymPolicyPage("privacy"); }
+  if(k==="contact"){ return ymPolicyPage("contact"); }
   return '<p>'+t("Your notes, tasks, contacts, calendar, duty, finance and Vault stay on this phone.")+'</p>'
     +'<p>'+t("Two things leave it: general questions you type in the YugMind AI chat, and a file you pick and confirm there, which goes to Google Gemini with your own key.")+'</p>'
     +'<p>'+t("Reminders are saved on the phone so notifications still arrive when the app is closed.")+'</p>'
@@ -1484,6 +1674,7 @@ function openSetCard(k){
   const m=document.getElementById("setPop"), ttl=document.getElementById("setPopTitle"), body=document.getElementById("setPopBody");
   if(!m||!ttl||!body) return;
   setCardOpen=k; ttl.textContent=setCardTitle(k); body.innerHTML=setCardBody(k);
+  const bt=document.getElementById("setPopBackTxt"); if(bt) bt.textContent = (window.I18N && I18N.get && I18N.get()==="hi") ? "वापस" : "Back";
   m.style.display="flex"; body.scrollTop=0;
   if(k==="notifications"){ try{ if(window.YRem) YRem.render(); }catch(e){} }
 }
@@ -1537,7 +1728,7 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ const v=
 
 /* ---- On-device answers from every YugLife tool's data. Nothing here is ever sent to the cloud. ---- */
 function ymChipsHtml(){
-  const ex=["analyse my data","spending this month","duty total","pending tasks","contacts","health","home list","family","learn"];
+  const ex=["analyse my data","spending this month","duty total","pending tasks","contacts"];
   return "<div class='ymchips'><p class='ymchipst'>Ask me about any of your YugLife tools (answered on this device):</p>"+
     ex.map(function(x){ return "<button type='button' onclick=\"ymTry('"+x+"')\">"+x+"</button>"; }).join("")+"</div>";
 }
@@ -1552,23 +1743,15 @@ function ymAnalysis(){
   const bud=C.budgetStatus(txs,budgets,mo);
   const over=bud.filter(function(b){return Number(b.spent)>Number(b.limit);});
   const gl=C.goalProgressList(txs,goals);
-  const hLast=health.length?health[health.length-1]:null;
-  const homePend=home.filter(function(x){return !x.done;}).length;
-  const famNext=family.filter(function(x){return String(x.date||"")>=todayISO();}).sort(function(x,y){return String(x.date).localeCompare(String(y.date));})[0];
-  const learnAvg=learn.length?Math.round(learn.reduce(function(s,x){return s+(Number(x.pct)||0);},0)/learn.length):0;
   L.push("On-device analysis for "+mo+" (this stays on your phone):");
   L.push("\u2022 Finance: spent "+money(f.expense)+", income "+money(f.income)+", net "+money((f.income||0)-(f.expense||0))+(cats.length?"; top category "+tc(cats[0].category)+" ("+money(cats[0].total)+")":""));
-  L.push("\u2022 WorkTime Pro / duty: "+duty.days+" day(s), "+duty.totalHours+"h total, OT "+duty.totalOvertime+"h");
+  L.push("\u2022 WorkTime Pro / duty: "+duty.days+" day(s), "+fmtH(duty.totalHours)+"h total, OT "+fmtH(duty.totalOvertime)+"h");
   L.push("\u2022 Tasks: "+pend.count+" pending, "+doneTasks+" done");
   L.push("\u2022 Calendar: "+up.count+" upcoming"+(up.count?" - next: "+up.items[0].text+" on "+up.items[0].date:""));
   L.push("\u2022 Budgets: "+bud.length+" set"+(over.length?", "+over.length+" over limit ("+over.map(function(b){return tc(b.category);}).join(", ")+")":", none over limit"));
   if(gl.length) L.push("\u2022 Goals: "+gl.slice(0,3).map(function(g){return g.name+" "+g.pct+"%";}).join(", "));
   L.push("\u2022 Notes: "+notes.length);
   L.push("\u2022 Contacts: "+contacts.length);
-  L.push("\u2022 Health: "+(hLast?"last entry "+hLast.date+" - water "+(hLast.water||0)+" glasses, sleep "+(hLast.sleep||0)+"h"+(hLast.med?", "+hLast.med:""):"no entries yet"));
-  L.push("\u2022 Home: "+homePend+" pending of "+home.length);
-  L.push("\u2022 Family: "+family.length+" event(s)"+(famNext?", next: "+famNext.text+" on "+famNext.date:""));
-  L.push("\u2022 Learn: "+learn.length+" item(s)"+(learn.length?", average "+learnAvg+"%":""));
   return L.join("\n");
 }
 function ymToolAnswer(clean){
@@ -1582,28 +1765,6 @@ function ymToolAnswer(clean){
     if(words.length && hit.length===1) return hit[0].name+": "+(hit[0].phone||"no number saved")+" (from your contacts on this device).";
     if(words.length && hit.length>1) return "Matches in your contacts: "+hit.slice(0,5).map(function(c){return c.name+" - "+(c.phone||"-");}).join(", ");
     return "You have "+contacts.length+" contacts on this device: "+contacts.slice(-5).map(function(c){return c.name;}).join(", ")+".\nAsk 'contact <name>' for a number.";
-  }
-  if(/\b(health|sehat|water|sleep|neend|medicine|dawai)\b/.test(s)){
-    if(!health.length) return "No health entries on this device yet.";
-    const last=health[health.length-1], rec=health.slice(-7);
-    const aw=Math.round(rec.reduce(function(a,b){return a+(Number(b.water)||0);},0)/rec.length*10)/10;
-    const as=Math.round(rec.reduce(function(a,b){return a+(Number(b.sleep)||0);},0)/rec.length*10)/10;
-    return "Health (on this device): last entry "+last.date+" - water "+(last.water||0)+" glasses, sleep "+(last.sleep||0)+"h"+(last.med?", "+last.med:"")+".\nLast "+rec.length+" entries average: water "+aw+" glasses, sleep "+as+"h.";
-  }
-  if(/\b(home|ghar)\b/.test(s) && /\b(item|items|kaam|work|list|pending|done)\b/.test(s)){
-    if(!home.length) return "No Home & Family list items on this device yet.";
-    const p=home.filter(function(x){return !x.done;}), d=home.filter(function(x){return x.done;});
-    return "Home list: "+p.length+" pending, "+d.length+" done."+(p.length?"\nPending: "+p.slice(0,5).map(function(x){return x.text;}).join(", "):"");
-  }
-  if(/\b(family|parivar)\b/.test(s)){
-    if(!family.length) return "No family events saved on this device yet.";
-    const nx=family.filter(function(f){return String(f.date||"")>=todayISO();}).sort(function(a,b){return String(a.date).localeCompare(String(b.date));});
-    return "Family: "+family.length+" event(s) saved."+(nx.length?"\nNext: "+nx[0].text+" on "+nx[0].date:"\nNothing upcoming.");
-  }
-  if(/\b(learn|learning|seekh|skill|course)\b/.test(s)){
-    if(!learn.length) return "No Learn items on this device yet.";
-    const avg=Math.round(learn.reduce(function(a,b){return a+(Number(b.pct)||0);},0)/learn.length);
-    return "Learn: "+learn.length+" item(s), average "+avg+"%.\n"+learn.slice(-3).map(function(l){return l.text+" - "+(l.pct||0)+"%";}).join("\n");
   }
   return null;
 }
@@ -1651,7 +1812,7 @@ function ymAnalysisContext(){
   L.push("Top expense categories: "+(cats||"none yet"));
   L.push("Budgets: "+(bud||"none set"));
   L.push("Goals: "+(gl||"none set"));
-  L.push("Duty: "+duty.days+" days, "+duty.totalHours+"h total, OT "+duty.totalOvertime+"h");
+  L.push("Duty: "+duty.days+" days, "+fmtH(duty.totalHours)+"h total, OT "+fmtH(duty.totalOvertime)+"h");
   L.push("Tasks: "+pend.count+" pending, "+doneT+" done");
   L.push("Calendar: "+up.count+" upcoming events");
   L.push("Notes: "+notes.length+" saved (text not shared)");
@@ -1664,3 +1825,12 @@ function ymAnalysisContext(){
   ctx=ctx.replace(/\b\d{9,}\b/g,"[redacted]");
   return ctx;
 }
+
+/* App lock: the app does not open until his own password is entered.
+   First launch asks him to set it. No password is built into this app. */
+(function(){
+  try{
+    if(!window.Sec || !Sec.supported()) return;
+    Sec.lockGate({ scope:"applock", title:"YugLife OS" });
+  }catch(e){}
+})();

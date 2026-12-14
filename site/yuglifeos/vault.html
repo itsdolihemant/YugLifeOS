@@ -1440,6 +1440,25 @@
         function escapeHtml(str) {
             return String(str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         }
+
+        /* Phone back button: the app wrapper asks this before it closes the app.
+           The Vault is its own page, so back closes an open popup first, then goes
+           back to the YugLife OS screen the Vault was opened from. */
+        window.YugBack = function () {
+            try {
+                var modals = document.querySelectorAll('.modal');
+                for (var i = modals.length - 1; i >= 0; i--) {
+                    var m = modals[i];
+                    if (!m || m.id === 'lockScreen') continue;
+                    if (m.style && m.style.display && m.style.display !== 'none') { m.style.display = 'none'; return true; }
+                }
+                var drawer = document.getElementById('sidebarDrawer');
+                if (drawer && drawer.classList.contains('open')) { toggleSidebar(false); return true; }
+            } catch (e) { }
+            try { if (window.history.length > 1) { window.history.back(); return true; } } catch (e) { }
+            try { window.location.replace('index.html'); } catch (e) { }
+            return true;
+        };
     </script>
 
     <!-- PIN Lock / Setup Screen -->
@@ -1455,5 +1474,6 @@
             </div>
         </div>
     </div>
+<script src="sec.js"></script>
 </body>
 </html>
