@@ -1141,7 +1141,7 @@ function download(name, text){ const b = new Blob([text],{type:"application/json
    included, because the container itself is encrypted) and the YugMind chat as plain text.
    The chat's own ciphertext is skipped and the text is re-encrypted with this phone's key on
    restore, so the thread opens on a new phone too. */
-const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=3, YM_BK_APP_VERSION="2.13.1", YMBK_ITER=150000;
+const YM_BK_FORMAT="yuglife-os-backup", YM_BK_VERSION=3, YM_BK_APP_VERSION="1.5.5", YMBK_ITER=150000;
 const YM_BK_SKIP=[/^yuglife_chat_enc$/, /^yuglife_chat$/];
 function ymBkToolOf(k){
   k=String(k||"");
@@ -1411,7 +1411,7 @@ I18N.init(); (function(){ const v=I18N.get(); ["langSel","setLang"].forEach(id=>
 renderDashboard(); updateStorageInfo(); renderToolStatus(); fmRestore().then(function(){ syncTools(false); });
 calLeadMigrate();
 try{ if(window.YRem) YRem.init(); }catch(e){}
-const APP_VER="2.13.1";
+const APP_VER="1.5.5";
 function showUpd(){ /* silent update: new version applies on next launch */ }
 document.querySelectorAll(".ver").forEach(e=>e.textContent="v"+APP_VER); setText("aboutVer","v"+APP_VER);
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){ try{
